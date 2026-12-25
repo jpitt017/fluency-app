@@ -655,6 +655,8 @@ export default function GrammarPractice({
             unfixedCount={unfixedCount}
             groups={endGroups(stepPlans.flatMap((plan) => plan.items.map((item) => ({ label: plan.title, correct: results[item.id] }))))}
             onOpenFix={() => setFixOpen((open) => !open)}
+            onFinishAgain={finish}
+            finishDisabled={busy || checking}
             onRevisit={() => changeStep(0, examplesRef)}
           />
           {missingSteps.length > 0 && (

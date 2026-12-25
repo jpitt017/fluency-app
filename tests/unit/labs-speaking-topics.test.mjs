@@ -16,6 +16,7 @@ import {
 const syllabus = JSON.parse(readFileSync('supabase-b1-b2/content/curriculum/two-stage-syllabus.json', 'utf8'));
 const topicBank = JSON.parse(readFileSync('supabase-b1-b2/content/curriculum/lab-topics.json', 'utf8'));
 const details = JSON.parse(readFileSync('supabase-b1-b2/content/curriculum/weeks-01-04-details.json', 'utf8'));
+const pronunciation = JSON.parse(readFileSync('supabase-b1-b2/content/curriculum/pronunciation-weeks-01-32.json', 'utf8'));
 const routes = JSON.parse(readFileSync('supabase-b1-b2/content/curriculum/speaking-routes-weeks-01-04.json', 'utf8'));
 
 test('current week Part 2 task is first, and rotation contains only unlocked weeks', () => {
@@ -141,15 +142,13 @@ test('the current-week topic uses its authored Part 2 route, phrase bank and wee
     const { pool, defaultTopicId } = buildLabTopics({ unlockedWeeks, currentWeek: week });
     const current = pool.find(({ id }) => id === defaultTopicId);
     const syllabusWeek = syllabus.weeks.find((row) => row.number === week);
-    const stage = syllabus.stages.find((row) => row.number === syllabusWeek.stage);
-    const phase = stage.phases.find((row) => row.weeks === syllabusWeek.phase);
     assert.equal(current.id, `week-${week}-task`);
     assert.equal(current.sourceLabel, `Topic from Week ${week} · ${syllabusWeek.theme}`);
     assert.equal(current.prompt, route.prompt);
     assert.deepEqual(current.plan, route.route);
     assert.deepEqual(current.phrases, detail.speaking.phraseBank);
     assert.equal(current.grammarFocus, syllabusWeek.mainGrammar);
-    assert.equal(current.pronunciationTip, phase.pronunciationFocus);
+    assert.equal(current.pronunciationTip, pronunciation.weeks.find((row) => row.week === week).focus);
     assert.equal(current.checklist.join('|'), route.checklist.join('|'));
   }
 });

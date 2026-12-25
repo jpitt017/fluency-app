@@ -250,11 +250,11 @@ async function goToStep(flow, key, max = 10) {
   await expect.poll(() => openStepKey(flow)).toBe(key);
 }
 
-test('the signed-out header keeps Placement check visible at 375 px', async ({ page }) => {
+test('the signed-out header keeps Level test visible at 375 px', async ({ page }) => {
   await page.setViewportSize(PHONE);
   for (const path of ['/', '/login']) {
     await page.goto(path);
-    const link = page.locator('header').getByRole('link', { name: 'Placement check', exact: true });
+    const link = page.locator('header').getByRole('link', { name: 'Level test', exact: true });
     await expect(link).toBeVisible();
     await expect(link).toBeInViewport();
     expect((await link.boundingBox()).height).toBeGreaterThanOrEqual(44);

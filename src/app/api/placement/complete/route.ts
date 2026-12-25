@@ -12,7 +12,7 @@ export async function POST(request: Request) {
     ? await client.auth.getUser()
     : { data: { user: null }, error: null };
   if (!client || authError || !user) {
-    return NextResponse.json({ error: 'Sign in to save your placement.' }, { status: 401, headers: { 'Cache-Control': 'no-store' } });
+    return NextResponse.json({ error: 'Sign in to save your level test result.' }, { status: 401, headers: { 'Cache-Control': 'no-store' } });
   }
 
   const body = await request.json().catch(() => null) as {
@@ -31,7 +31,7 @@ export async function POST(request: Request) {
     || typeof body.band !== 'string'
     || !BANDS.has(body.band)
   ) {
-    return NextResponse.json({ error: 'The placement result is invalid.' }, { status: 400, headers: { 'Cache-Control': 'no-store' } });
+    return NextResponse.json({ error: 'We could not read your level test result. Please try again.' }, { status: 400, headers: { 'Cache-Control': 'no-store' } });
   }
 
   const admin = createAdminSupabase();

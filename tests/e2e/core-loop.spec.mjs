@@ -138,7 +138,7 @@ test.describe('B1 -> B2 Core Learning Loop', () => {
     ).toBeVisible();
 
     await page.goto('/labs/pronunciation?week=4');
-    await expect(page.getByText(/word stress and -ed endings/i).first()).toBeVisible();
+    await expect(page.getByText("This week's pronunciation focus: Final consonants", { exact: true })).toBeVisible();
 
     await page.goto('/review?week=4');
     await expect(page.getByText(/A friend is visiting your town and missed the travel guide/i)).toBeVisible();
@@ -208,7 +208,7 @@ test.describe('B1 -> B2 Core Learning Loop', () => {
 
     if (!hasRealSupabase) {
       await expect(
-        page.getByText(/about 30 minutes|Placement questions are currently unavailable/i),
+        page.getByText(/about 30 minutes|The level test is not available right now/i),
       ).toBeVisible();
       return;
     }

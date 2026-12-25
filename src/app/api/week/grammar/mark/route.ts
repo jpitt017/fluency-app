@@ -2,7 +2,7 @@ import { LEARNER_MESSAGES } from '@/lib/curriculum/learner-messages.mjs';
 import { NextResponse } from 'next/server';
 import details from '@/supabase-b1-b2/content/curriculum/weeks-01-04-details.json';
 import { markLearnerGrammarAnswer, nearlyRightGrammarFeedback } from '@/lib/curriculum/learner-grammar-marking.mjs';
-import { grammarAnswerSentence, grammarFixHint, grammarGapHint, grammarLearnerSentence, isTwoTryGrammarItem } from '@/lib/curriculum/grammar-marking.mjs';
+import { grammarAnswerSentence, grammarApostropheReason, grammarFixHint, grammarGapHint, grammarLearnerSentence, isTwoTryGrammarItem } from '@/lib/curriculum/grammar-marking.mjs';
 import { grammarReveal } from '@/lib/curriculum/fixed-answer-feedback';
 import { learnerGrammarPraise, learnerGrammarReason } from '@/lib/curriculum/learner-grammar-reasons.mjs';
 import { missingOrExtraWord } from '@/lib/curriculum/answer-feedback.mjs';
@@ -229,7 +229,7 @@ export async function POST(request: Request) {
       correctSentence: null,
       reason: null,
       whyNot: null,
-      hint: fixHint ?? grammarGapHint(item),
+      hint: fixHint ?? grammarGapHint(item, answer),
     }, { headers });
   }
   if (correct) {
@@ -253,7 +253,9 @@ export async function POST(request: Request) {
   // had. The extra diagnostics belong to typed repairs, where they describe
   // what the learner actually wrote.
   const typed = item.options.length === 0;
-  const near = typed
+  // Only the apostrophe is wrong: say that, not something about the tense.
+  const apostrophe = grammarApostropheReason(item, answer);
+  const near = typed && !apostrophe
     ? missingOrExtraWord(text, [reveal?.correctAnswer ?? '', reveal?.correctSentence ?? ''])
     : null;
   const participle = typed && formBox
@@ -271,11 +273,12 @@ export async function POST(request: Request) {
   const proven = typed && item.step === 'Fix' && reveal?.correctSentence
     ? provenMistakeFeedback(item.prompt, reveal.correctSentence, text, learnerGrammarReason(item) ?? item.reason)
     : null;
-  const feedbackMessage = participle
+  const feedbackMessage = apostrophe
+    ?? participle
     ?? wrongPhrase
     ?? proven?.message
     ?? nearlyFeedback;
-  const nearly = Boolean(participle || proven?.nearly || nearlyFeedback || near);
+  const nearly = Boolean(apostrophe || participle || proven?.nearly || nearlyFeedback || near);
   return NextResponse.json(payload({
     item,
     answer: text,

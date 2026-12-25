@@ -333,7 +333,7 @@ function progressFor({
     // The hint belongs to the first retry, so it is the one piece of feedback
     // that is available before the answer itself may be revealed.
     const hintReveal = revealFor?.(id, row.answer) ?? null;
-    const hint = hintReveal?.hint ?? (!retry || !typedGrammar ? null : planItem?.step === 'Fix' ? grammarFixHint(planItem, row.answer) : grammarGapHint(planItem));
+    const hint = hintReveal?.hint ?? (!retry || !typedGrammar ? null : planItem?.step === 'Fix' ? grammarFixHint(planItem, row.answer) : grammarGapHint(planItem, row.answer));
     const letterHint = retry ? (hintReveal?.letterHint ?? null) : null;
     const reveal = mayReveal ? hintReveal : null;
     const authoredReason = reasons?.get(id) ?? feedback?.get(id) ?? null;

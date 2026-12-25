@@ -3,7 +3,7 @@ import details from '../../supabase-b1-b2/content/curriculum/weeks-01-04-details
 import vocabularyBank from '../../supabase-b1-b2/content/curriculum/vocabulary-exercises-weeks-01-04-v2.json';
 import vocabularyMeanings from './vocabulary-meanings.json';
 import { learnerGrammarReason } from './learner-grammar-reasons.mjs';
-import { grammarAnswerSentence } from './grammar-marking.mjs';
+import { grammarAnswerSentence, grammarApostropheReason, grammarGapHint } from './grammar-marking.mjs';
 import { oneRule } from './feedback-lines.mjs';
 import { termForExercise } from './vocabulary-review-link.mjs';
 import { fullSentenceFor } from './answer-feedback.mjs';
@@ -56,12 +56,14 @@ export function grammarReveal(week: number, id: string, answer: unknown): FixedR
   const correctAnswer = Array.isArray(item.key) ? item.key.join(' ... ') : item.key;
   const correctSentence = fullSentenceFor(item.prompt, item.key);
   const chosen = Array.isArray(answer) ? answer.join(' ... ') : typeof answer === 'string' ? answer : '';
+  const apostrophe = grammarApostropheReason(item, answer);
   return {
     correctAnswer,
     correctSentence: correctSentence || correctAnswer,
     answerSentence: grammarAnswerSentence(item, answer),
     ...oneRule(item.id, learnerGrammarReason(item), item.whyNot?.[chosen]),
-    hint: item.hint ?? null,
+    ...(apostrophe ? { reason: apostrophe, whyNot: null } : {}),
+    hint: apostrophe ? grammarGapHint(item, answer) : item.hint ?? null,
     formBox: item.formBox ?? null,
   };
 }

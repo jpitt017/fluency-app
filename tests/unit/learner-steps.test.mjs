@@ -215,7 +215,7 @@ test('the grammar phone test selects the textbox only from the open practice ste
   assert.doesNotMatch(phoneTest, /grammar\.locator\('textarea'\)\.first\(\)/);
 });
 
-test('the signed-out header shows "Placement check" on a phone', () => {
+test('the signed-out header shows "Level test" on a phone', () => {
   const header = read('components/b1b2/AppHeader.tsx');
   const links = [...header.matchAll(/className="([^"]*)"\s+href="\/onboarding\/placement"|href="\/onboarding\/placement"\s+className="([^"]*)"/g)]
     .map((match) => match[1] ?? match[2]);

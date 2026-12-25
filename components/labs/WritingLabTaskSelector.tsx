@@ -30,18 +30,20 @@ interface Props {
 
 export default function WritingLabTaskSelector({ week, learnerId, tasks, weeklyProps, countsForWeek, signedIn, defaultTaskId, initialLabDraft }: Props) {
   const [activeId, setActiveId] = useState(defaultTaskId ?? '');
-  const [type, setType] = useState(TYPES[0]);
   const key = useMemo(() => `${RECENT_KEY}:${learnerId || 'guest'}`, [learnerId]);
   // One index per task list, built during render (never per click): the type
   // picker and "Another task" then read it in constant time.
   const index = useMemo(() => buildWritingTaskIndex(tasks), [tasks]);
   const active = useMemo(() => tasks.find((task) => task.id === activeId) ?? null, [tasks, activeId]);
+  // The list always names the task on screen: an extra task's type, or the week's own task.
+  const type = active?.type ?? TYPES[0];
   const available = writingTaskAvailable(index, type, activeId);
 
-  // Switching the writing type only repaints the selector: the lab's props do
-  // not change, so the memoised WritingLab skips the re-render entirely.
+  // Choosing a type shows a task of that type straight away. The empty value is
+  // the week's own task, so a learner can always go back to it.
   function chooseType(nextType: string) {
-    startTransition(() => setType(nextType));
+    if (!nextType) startTransition(() => setActiveId(''));
+    else showTaskOfType(nextType);
   }
 
   function readRecent() {
@@ -53,13 +55,12 @@ export default function WritingLabTaskSelector({ week, learnerId, tasks, weeklyP
     }
   }
 
-  function chooseAnother() {
-    if (!available) return;
+  function showTaskOfType(nextType: string) {
     // Switching does not discard the shared Labs draft; the line under the
     // buttons says so before the learner changes anything — a modal confirm
     // blocked the main thread for as long as it was open (INP issue #186).
     const recent = activeId ? pushRecentId(readRecent(), activeId) : readRecent();
-    const next = nextWritingTaskId(index, type, activeId, recent);
+    const next = nextWritingTaskId(index, nextType, activeId, recent);
     if (!next) return;
     startTransition(() => setActiveId(next));
     try {
@@ -67,6 +68,10 @@ export default function WritingLabTaskSelector({ week, learnerId, tasks, weeklyP
     } catch {
       /* storage is optional */
     }
+  }
+
+  function chooseAnother() {
+    if (available) showTaskOfType(type);
   }
 
   // Plan cards and model/editor props are derived once per active task, so
@@ -107,7 +112,8 @@ export default function WritingLabTaskSelector({ week, learnerId, tasks, weeklyP
       <div className="flex flex-wrap items-end gap-2">
         <label className="text-sm font-semibold text-stone-700">
           Choose a writing type
-          <select value={type} onChange={(event) => chooseType(event.target.value)} className="mt-1 block min-h-11 rounded-lg border border-stone-300 bg-white px-3 text-sm">
+          <select value={active ? active.type : ''} onChange={(event) => chooseType(event.target.value)} className="mt-1 block min-h-11 rounded-lg border border-stone-300 bg-white px-3 text-sm">
+            {weeklyProps ? <option value="">Week {week} task</option> : !active && <option value="" disabled>Choose a type</option>}
             {TYPES.map((item) => <option key={item} value={item}>{item.charAt(0).toUpperCase() + item.slice(1)}</option>)}
           </select>
         </label>

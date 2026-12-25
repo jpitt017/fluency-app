@@ -29,23 +29,24 @@ test('Another task shows the new prompt within 300 ms of the click at 375 px', a
   expect(elapsed, `the new prompt appeared ${elapsed} ms after the tap`).toBeLessThan(300);
 });
 
-test('choosing a writing type responds within 300 ms at 375 px', async ({ page }) => {
+test('choosing a writing type shows a task of that type within 300 ms at 375 px', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto('/labs/writing');
   const writing = page.locator('#writing');
   const select = writing.getByLabel('Choose a writing type');
   await expect(select).toBeVisible();
-  const before = await select.inputValue();
+  const prompt = writing.getByTestId('writing-lab-prompt');
+  const before = await prompt.textContent();
 
   const started = Date.now();
-  await select.selectOption({ label: before === 'Review' ? 'Article' : 'Review' });
+  await select.selectOption('essay');
   await page.waitForFunction(
-    (previous) => document.querySelector('#writing select')?.value !== previous,
+    (previous) => document.querySelector('[data-testid="writing-lab-prompt"]')?.textContent !== previous,
     before,
   );
   const elapsed = Date.now() - started;
-  expect(elapsed, `the type changed ${elapsed} ms after the selection`).toBeLessThan(300);
-  // The lab itself must stay on the same prompt: switching type only repaints
-  // the selector, so the memoised lab never re-renders.
-  await expect(writing.getByTestId('writing-lab-prompt')).toBeVisible();
+  expect(elapsed, `the task changed ${elapsed} ms after the selection`).toBeLessThan(300);
+  // No second tap is needed: the task on screen is the chosen type.
+  await expect(select).toHaveValue('essay');
+  await expect(writing.getByText('Extra task · Essay', { exact: false })).toBeVisible();
 });
