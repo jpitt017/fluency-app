@@ -5,18 +5,19 @@ database changes. Weeks 5–32 stay hidden from learners.
 
 - Theme, grammar and skill are copied from
   [`two-stage-syllabus.json`](../../supabase-b1-b2/content/curriculum/two-stage-syllabus.json) and are not changed.
-- **Words:** 331 main items, 10–12 a week. No item is repeated in another week, and none is a
+- **Words:** 334 main items: all 15 cards for Week 5, then 10–12 a week. No item is repeated in another week, and none is a
   card, linker, "Word to know" or explained word in Weeks 1–4 (checked with a script).
 - **Levels:** I had no source to check them, so they are marked "to check". The few levels shown come
   from the word bank already in the repo (`*` is copied from it). The 12 bank words are all used in Weeks 9–16.
 - R = reading, L = listening, W3 = Week 3. All texts will be original.
-- Lengths follow the syllabus for each block, so they are not in the table.
+- **Talk length (decided by the teacher):** 60–90 seconds in Week 5, 90 seconds in Week 6, 2 minutes from Week 7. The syllabus file
+  still says 2 minutes for Weeks 5–8 and has not been changed yet. Other lengths follow the syllabus.
 
 | Week | Theme | Grammar (syllabus) | Main vocabulary | Reading and listening | Speaking | Writing | Reviews |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 5 | Technology and digital life | **Main:** Modals of deduction<br>**Light:** Reported statements | device, password, delete, update, scam, suspicious, privacy, convince, log in (to), click on a link, run out of battery, turn out (to be)<br>*All levels: to check* | **R:** Is this parcel message real? (online help forum)<br>**L:** A smart home with a mind of its own (radio phone-in, 3 voices) | **Talk:** A strange message: who sent it, what it means, what people said<br>**Part 3:** Helping a relative stay safe online | Forum post asking for help | W3 modals; W2 *will* for next steps; W1 past tenses |
-| 6 | Work and education | **Main:** Gerunds and infinitives<br>**Light:** Reported requests and commands | employer, salary, promotion, responsible (for), degree, revise (for a test), attend (a meeting), part-time, hand in, deal with, be in charge of, pass on (a message)<br>*All levels: to check* | **R:** Two people, one job: what we like and avoid (staff newsletter)<br>**L:** Three voicemails from a manager | **Talk:** My work or studies, and what I was asked to do last week<br>**Part 3:** Making team meetings shorter and better | Semi-formal email: handing work over to a colleague | W2 *plan to, intend to*; W3 obligation; W5 reported statements |
-| 7 | Media, news and influence | **Main:** Reporting verbs (admit, deny, suggest, insist)<br>**Light:** Reported questions | headline, journalist, source, rumour, audience, influence, misleading, broadcast, according to, go viral, keep up with (the news), a public figure<br>*All levels: to check* | **R:** The wolf that wasn't there: how a false story spread (news article)<br>**L:** Will the town cinema close? (local radio news, 4 voices) | **Talk:** A news story I remember, and what people said about it<br>**Part 3:** Choosing the two main stories for a local news site | News summary for a website | W5 deduction and reported statements; W6 -ing / to; W4 passive |
+| 5 | Technology and digital life | **Main:** Modals of deduction<br>**Light:** Reported statements | device, password, delete, update, scam, suspicious, privacy, convince, log in (to), click on a link, run out of battery, turn out (to be), addicted (to), back up (your files), plug in<br>*All levels: to check* | **R:** Is this parcel message real? (online help forum)<br>**L:** A smart home with a mind of its own (radio phone-in, 3 voices) | **Talk (60–90 s):** A strange message: who sent it, what it means, what people said<br>**Part 3:** Helping a relative stay safe online | Forum post asking for help | W3 modals; W2 *will* for next steps; W1 past tenses |
+| 6 | Work and education | **Main:** Gerunds and infinitives<br>**Light:** Reported requests and commands | employer, salary, promotion, responsible (for), degree, revise (for a test), attend (a meeting), part-time, hand in, deal with, be in charge of, pass on (a message)<br>*All levels: to check* | **R:** Two people, one job: what we like and avoid (staff newsletter)<br>**L:** Three voicemails from a manager | **Talk (90 s):** My work or studies, and what I was asked to do last week<br>**Part 3:** Making team meetings shorter and better | Semi-formal email: handing work over to a colleague | W2 *plan to, intend to*; W3 obligation; W5 reported statements |
+| 7 | Media, news and influence | **Main:** Reporting verbs (admit, deny, suggest, insist)<br>**Light:** Reported questions | headline, journalist, source, rumour, audience, influence, misleading, broadcast, according to, go viral, keep up with (the news), a public figure<br>*All levels: to check* | **R:** The wolf that wasn't there: how a false story spread (news article)<br>**L:** Will the town cinema close? (local radio news, 4 voices) | **Talk (2 min):** A news story I remember, and what people said about it<br>**Part 3:** Choosing the two main stories for a local news site | News summary for a website | W5 deduction and reported statements; W6 -ing / to; W4 passive |
 | 8 | Environment and sustainability | **Main:** Third conditional<br>**Light:** wish / if only (+ past simple and past perfect) | waste, pollution, climate, packaging, reusable, reduce, solar power, protect wildlife, throw away, cut down on, have an effect on, environmentally friendly<br>*All levels: to check* | **R:** One street, one year, half the rubbish (magazine article)<br>**L:** The owner of a repair café (radio interview) | **Talk:** A past choice and what would have happened without it<br>**Part 3:** Making a block of flats greener | Short opinion essay | W2 conditionals; W1 *regret*; W7 reporting verbs. Checkpoint 2 |
 | 9 | Health and wellbeing | **Main:** Future in the past: was going to, would (plans that changed)<br>**Light:** be supposed to (expectation and hearsay) | appointment, symptom, prescription, treatment, injury, stressed, recover (from), get over (an illness), keep fit, look after (yourself), call (something) off, take the first step<br>*All levels: to check* | **R:** Why January fitness plans fail (health website)<br>**L:** Changing a clinic appointment (phone call) | **Talk:** A healthy plan that changed (it can be invented)<br>**Part 3:** Role-play: book or change a doctor's appointment | Informal email: why my plan changed | W2 future forms; W3 polite questions; W8 *wish* |
 | 10 | Cities, transport and society | **Main:** Articles and quantifiers<br>**Light:** Comparative structures | rush hour, public transport, fare, platform, passenger, refund, out of order, crowded, cycle lane, get around (B1*), rely on (B2), welcoming (B2*)<br>*Other levels: to check* | **R:** Two cities, two ways to move people (comparison article)<br>**L:** A bad morning at the station (announcements and a passenger) | **Talk:** Compare two ways to travel, or two towns<br>**Part 3:** Role-play: report a travel problem and ask for a refund | Formal email: complaint and refund | W4 comparatives and *be delayed*; W3 polite requests; W8 third conditional |
@@ -45,7 +46,8 @@ database changes. Weeks 5–32 stay hidden from learners.
 
 ## What I found
 
-These are suggestions only. Nothing has been changed.
+These are suggestions only. Nothing has been changed. The teacher will decide on them before Weeks 6–8 are written.
+One point is already decided: the talk length (part 3, point 1).
 
 ### 1. Repeated topics
 
@@ -94,7 +96,7 @@ Ten themes come back. That is good for review if the second visit is clearly dif
 ### 3. Big jumps in difficulty
 
 1. **Week 4 to 5: the talk goes from 60–90 seconds to 2 minutes**, while the help is reduced too.
-   Suggestion: 60–90 seconds in Week 5, 90 seconds in Week 6, 2 minutes from Week 7.
+   **Decided:** 60–90 seconds in Week 5, 90 seconds in Week 6, 2 minutes from Week 7.
 2. **Week 8 is the hardest week in the first half.** It has the third conditional *and* *wish / if only* with two
    tenses, plus Checkpoint 2. Suggestion: keep *wish* + past simple here; move *wish* + past perfect to Week 17.
 3. **Weeks 9–12 then feel easier.** Articles and quantifiers (Week 10) come after the third conditional (Week 8).

@@ -1,6 +1,6 @@
 # Week 5 plan: Technology and digital life
 
-Status: **draft for the teacher.** This is a plan, not the exercises. No code, tests, migrations or audio
+Status: **plan agreed by the teacher** (decisions in section 9). Word levels are still to check. This is a plan, not the exercises. No code, tests, migrations or audio
 were changed. Week 5 stays `draft`, so learners can't see it.
 
 | | |
@@ -16,8 +16,8 @@ were changed. Week 5 stays `draft`, so learners can't see it.
 250–350 words (200–250 before), listening is 2–3 minutes (1.5 before) and writing is 150–180 words (120–150 before).
 The content check needs the 150–180 range.
 
-**One difference to decide:** you asked for a 60–90 second talk. The syllabus says 2 minutes for Weeks 5–8.
-This plan uses **60–90 seconds** (question 1).
+**Talk length (decided):** 60–90 seconds in Week 5, 90 seconds in Week 6, 2 minutes from Week 7. The syllabus still says
+2 minutes for Weeks 5–8. It has not been changed yet.
 
 ## 1. Learning goals
 
@@ -51,14 +51,17 @@ Rules:
 6. Always give a subject: ***It** must be broken.*
 
 **Recognise only (not tested):** *must have / might have / can't have* + past participle for the past, for example
-*Someone must have used my password.* One short note, no exercises (question 2).
+*Someone must have used my password.* One short note, no exercises. Practice comes in Week 17.
 
 ### Light point: reported statements
 
 1. Use **said (that)** or **told + person + (that)**: *She said it was fake. She told me it was fake.*
 2. The verb usually goes one step back: *is → was, don't → didn't, have → had, will → would, can → could.*
 3. Change the person: *"I'm busy" → He said **he** was busy.*
-4. If it is still true, you can keep the present: *She said she lives in Leeds.* Marking must accept both when both are right.
+4. If it is still true, you can keep the present: *She said she lives in Leeds.*
+
+**Marking rule (decided):** teach the tense change. If the exercise doesn't make it clear whether something is still true, accept both
+the present and the past. Never mark *She said she is tired* wrong only because of the tense.
 
 Not this week: reported requests (Week 6), reported questions (Week 7), *admit / deny / insist* (Week 7).
 
@@ -106,7 +109,7 @@ Same shape as Weeks 1–4: 33 items, about 20 minutes.
 
 Also, as in Weeks 1–4: a "Learn it" table, rule examples, 6 "Say it" lines and 2 "Which do you hear?" checks
 (for example *can* or *can't*). Every item must have enough evidence for only one right answer. If *might*, *may* and *could* all fit,
-all three are accepted.
+all three are accepted. Light items must follow the marking rule for reported statements above.
 
 ## 3. Vocabulary
 
@@ -114,7 +117,7 @@ all three are accepted.
 word families, linkers, "Words to know" and explained words).
 
 **Levels:** all are marked **"to check"**. I couldn't open the English Vocabulary Profile or another reliable source from here,
-so I didn't guess. The course rule for Weeks 5–8 is at least 70% B1 and no more than 3 B2 words. *Scam*, *suspicious* and
+so I didn't guess. The teacher will check them and send them. The course rule for Weeks 5–8 is at least 70% B1 and no more than 3 B2 words. *Scam*, *suspicious* and
 *back up* need checking first.
 
 | Word | CEFR | Meaning | Spanish | Example |
@@ -228,9 +231,27 @@ This is different from the Week 5 topic already in the Labs (*choosing a phone f
   Balearic Islands and parts of Valencia already use a v sound.
 - **Words:** *device, privacy, convince, very, video, save, have, receive*.
 - **Pairs:** *very / berry, vest / best, vote / boat*.
-- **Sentence:** *I've saved every video on my new device.*
-- **Problem to fix:** the Week 5 sentence already in the app is *This app must be useful, but it can't be perfect for everyone.*
-  It has only one v sound, and its key phrases (*must be, can't be*) have none. They teach the grammar, not the sound (question 7).
+
+**New sentence (agreed, not in the app yet):**
+
+| | |
+| --- | --- |
+| Sentence | I've saved every video on my new device. |
+| Stress | I've **SAVED** **EV**ery **VID**eo on my **NEW** de**VICE**. |
+| Linking | *saved_every*: the /d/ joins the next word, like "save-devery" |
+| Said | /aɪv ˈseɪvd ˈevri ˈvɪdiəʊ ɒn maɪ ˈnjuː dɪˈvaɪs/ |
+
+**New key phrases (planned):**
+
+| Phrase | British IPA | Stress | Weak or light part | Tip |
+| --- | --- | --- | --- | --- |
+| I've saved | /aɪv ˈseɪvd/ | I've SAVED | *I've* is light: /aɪv/ | Two v sounds. *Saved* is one syllable: /vd/, not "save-ed". |
+| every video | /ˈevri ˈvɪdiəʊ/ | EVery VIDeo | the end of *every* is light: /ri/ | *Every* has two syllables. Teeth on your lip for both v sounds. |
+| new device | /ˈnjuː dɪˈvaɪs/ | NEW deVICE | the start of *device* is short: /dɪ/ | The stress is on the second part: de**VICE**. Finish with /s/. |
+
+- They replace *This app must be useful, but it can't be perfect for everyone* and its key phrases *must be* and *can't be*,
+  which don't practise the v sound. *Must be* and *can't be* move to the grammar "Say it" lines.
+- A teacher should check the IPA and stress before they go into the app.
 
 ## 6. Writing
 
@@ -273,76 +294,84 @@ This is different from the Week 5 topic already in the Labs (*choosing a phone f
 **A list only. Nothing here has been started.** Based on
 [`BEFORE_WEEKS_5_PLUS.md`](../BEFORE_WEEKS_5_PLUS.md) and a read-only look at the code. The live database was not opened.
 
-**Step 1. Decisions**
-1. Your answers to section 9, and the checked word levels.
-2. Decide on files: add Week 5 to the `weeks-01-04-*` files or make new `weeks-05-08-*` files. About 40 files read the old names.
-   I recommend new files and one shared loader.
+**How we work (decided):** do this once for Weeks 5–32, in small separate PRs, with **one migration PR at a time**. Close the open-week
+gap first. Then open Week 5 alone as a pilot.
 
-**Step 2. Keep Week 5 closed (before any Week 5 content is merged)**
-3. **Close a gap.** Pages use `canViewWeek()`, but the weekly API routes don't. Several check only the learner's stored week.
-   That number can already be 5 after Week 4, so an API could answer for Week 5 while its page is hidden. Add the same visibility check to every
-   weekly and speaking route, with tests.
-4. Test that no Week 5 text or answer is in the browser files while the week is `draft`.
+> **Don't do this work twice.** The weekly exercises chat will fix `/api/writing/correct` and `/api/week/sentence/example`.
+> Leave both files out of the PRs below. Before PR 1, check what that chat has merged, and test that both routes are covered.
 
-**Step 3. Migrations** (old app with new database, and new app with old database, must both work)
-5. Widen the nine limits from Weeks 1–4 to 1–32: `week_grammar_attempts`, `week_vocabulary_attempts`, `week_input_answers`,
+**A. Close the gap: before any Week 5 content is merged**
+
+1. **PR 1: only open weeks answer.** Pages use `canViewWeek()`, but the weekly API routes don't. Several check only the learner's
+   stored week. That number can already be 5 after Week 4, so an API could answer for Week 5 while its page is hidden. Add the same visibility
+   check to the other weekly and speaking routes, with tests.
+2. **PR 2: nothing leaks.** Test that no text or answer from a `draft` week is in the browser files.
+
+**B. Migrations: one PR at a time**
+
+For each one: the old app must work with the new database, and the new app with the old database. Add compatibility tests, the entry in
+`migration-compatibility.json`, a review of permissions, storage and data deletion, and a rollback plan. Merge, wait for green CI, then the owner
+runs **Apply reviewed migration**. Start the next one only after that. The newest number on `main` is 0111; check `main`, live and open PRs
+again before choosing a number.
+
+3. **PR 3: week limits, 1–4 to 1–32.** Nine tables: `week_grammar_attempts`, `week_vocabulary_attempts`, `week_input_answers`,
    `week_skill_completions`, `week_sentence_practice`, `week_speaking_attempts`, `week_speaking_flows`, `week_speaking_takes`, `week_speaking_checks`.
-6. In the same migration, update `claim_week_sentence_check`, `reserve_week_speaking_take` and `guard_week_speaking_storage_object`
-   (the recording path rule). Save the live versions of these functions first.
-7. Add a Week 5 word deck and its 15 cards, as 0048 and 0108 did.
-8. Add a Week 5 row where the talk and pronunciation audio addresses are stored (`syllabus_week_details`; `0020` is frozen and has only Weeks 1–4).
-9. For each migration: compatibility tests, the entry in `migration-compatibility.json`, a review of permissions, storage and data deletion, and a rollback plan.
-   The newest number on `main` is 0111 and no open PR adds one, but check again, on live too, before choosing a number.
-10. Merge, wait for green CI, then you run **Apply reviewed migration**. This comes before the app change.
+   In the same migration: `claim_week_sentence_check`, `reserve_week_speaking_take` and `guard_week_speaking_storage_object` (the recording
+   path rule). Save the live versions of these functions first.
+4. **PR 4: audio addresses.** Add a Week 5 row in `syllabus_week_details` for the talk and pronunciation clips (`0020` is frozen and has only Weeks 1–4).
+5. **PR 5: Week 5 word deck and its 15 cards**, as 0048 and 0108 did. This waits for the checked word levels.
 
-**Step 4. App code**
-11. Remove the Week 4 limits: `participle/mark`, `week/sentence/example`, `week-sentence-practice.ts`, `week-speaking-recordings.mjs`,
-    `listening-audio.ts`, `learner-grammar.ts`, `curriculum/weeks/[week]/page.tsx` and `part3-conversation.ts` (this last one is not in the "before" list).
-12. Load Week 5 content in every page, marking route, Review and Labs. `week-vocab-review.ts` must also look in the new deck.
-13. **Teach the checker this week's grammar.** The app currently reads "Modals of deduction" as Week 3 modals (*must, have to, should*).
-    It needs its own rules, or feedback will be wrong. Also update the writing targets, "Use it" checks and level guard, which still says "Weeks 1–4".
-14. Show the Week 5 help level: useful language behind "Need help?".
+**C. App code**
 
-**Step 5. Content**
-15. Write everything in sections 2–6, with answers, reasons, wrong-answer notes and Spanish notes.
-16. Fix 10 Writing Lab tasks for Weeks 5–8. They say 140–190 words; the syllabus says 150–180.
-17. Fix the v-sound sentence if you agree. Mix the answer order. Review every detail question.
-18. Your review, then a second teacher's review.
+6. **PR 6: one content loader.** Make new `weeks-05-08-*` files and one shared loader. About 40 files read the `weeks-01-04-*` names now.
+7. **PR 7: remove the Week 4 limits.** `participle/mark`, `week-sentence-practice.ts`, `week-speaking-recordings.mjs`, `listening-audio.ts`,
+   `learner-grammar.ts`, `curriculum/weeks/[week]/page.tsx` and `part3-conversation.ts` (this last one is not in the "before" list). It goes
+   live only after PR 3 is applied. `week/sentence/example` belongs to the other chat.
+8. **PR 8: Week 5 grammar in the checker.**
+   - The app reads "Modals of deduction" as Week 3 modals (*must, have to, should*). It needs its own rules.
+   - The checker's own list of mistakes has *She said that she is tired* (`week-grammar-profiles.mjs`, "Reported statements"). This breaks the
+     decision on tenses. Replace it with a real mistake such as *She said me…*, and test that both tenses pass. Check the later
+     "reported speech" rules too.
+   - Update the writing targets, the "Use it" checks and the level guard, which still says "Weeks 1–4".
+9. **PR 9: Review and Labs.** `week-vocab-review.ts` must also look in the new deck. Show the Week 5 help level ("Need help?").
+10. **PR 10: talk length.** Change the syllabus and the talk timer to 60–90 seconds, 90 seconds, then 2 minutes. Wait for the owner's go-ahead.
 
-**Step 6. Audio**
-19. Extend the audio scripts and the delete protection to Week 5: they accept only Weeks 1–4.
-20. Choose voices, then record: 1 listening track, 1 model talk, 3 pieces to repeat, about 8 "Say it" clips and 15 word clips.
-21. Listen and approve. Files stay private and unreleased. **Only you release audio**, with the two-key workflow.
+**D. Content**
 
-**Step 7. Tests**
-22. Update tests that expect only four weeks. Add Week 5 tests for marking, one try for choices and two for typed answers, saving, speaking, Review, unlocking and data deletion.
-23. Run a small AI feedback test on good and bad Week 5 answers (with your approval, because it uses the AI services).
-24. Run `check-week-content` with no missing items, then the browser tests on phone and computer.
+11. **PR 11: Week 5 content**, with answers, reasons, wrong-answer notes and Spanish notes. Keep the week `draft`. Mix the answer order and review every detail question.
+12. **PR 12: small fixes.** The new v-sound sentence and key phrases. Ten Writing Lab tasks for Weeks 5–8 say 140–190 words; the syllabus says 150–180.
+13. The teacher's review, then a second teacher's review.
 
-**Step 8. Open**
-25. A teacher tries the whole week while it is still `draft`.
-26. You release the audio. Then a small PR changes Week 5 to `pilot` or `ready`.
-27. Check what happens at the end: Week 6 is closed, so "next week" messages must be clear. Update the texts that say "only Weeks 1–4 are open".
+**E. Audio**
 
-## 9. Questions for the teacher
+14. **PR 13: audio scripts and delete protection for Weeks 5–32.** They accept only Weeks 1–4 now.
+15. Choose voices, then record: 1 listening track, 1 model talk, 3 pieces to repeat, about 8 "Say it" clips and 15 word clips.
+16. Listen and approve. Files stay private and unreleased. **Only the owner releases audio**, with the two-key workflow.
 
-1. **How long is the talk?** You asked for 60–90 seconds; the syllabus says 2 minutes from Week 5.
-   *I recommend 60–90 seconds in Week 5, then growing to 2 minutes by Week 7. The syllabus would need a small change.*
-2. **Do we teach deduction about the past (*must have gone*)?** The Week 5 goal says "or has happened".
-   *I recommend recognising it only this week, and practising it in Week 17.*
-3. **Is this grammar B1?** The course placement test lists modals of deduction and reported speech under B2.
-   *I recommend keeping it at B1, but only with present forms and simple reported statements.*
-4. **How strict are we with tenses in reported statements?** *She said she is / was tired.*
-   *I recommend teaching the change, and accepting the present when it is still true.*
-5. **Can you check the levels of the 15 words?**
-   *I recommend you use the English Vocabulary Profile. If more than three are B2, I'll replace the extra ones.*
-6. **Are scams a good topic for your learners?** Some may have lost money.
-   *I recommend yes: it is useful and fits the grammar. The listening is light, and learners can invent their story.*
-7. **Can I change the v-sound sentence and key phrases in the app?**
-   *I recommend yes: "I've saved every video on my new device."*
-8. **Is a forum post the right writing task?** The other choice is an email to a friend.
-   *I recommend the forum post: Weeks 2 and 3 already have a letter and an email.*
-9. **Should Spanish notes also have Catalan?**
-   *I recommend Spanish on every card, as now, and Catalan only where the mistake is different.*
-10. **Do we open Week 5 alone, or Weeks 5–8 together?**
-    *I recommend building the technical part for Weeks 5–32 once, then opening Week 5 alone as a `pilot`.*
+**F. Tests**
+
+17. Each PR brings its own tests. Also update tests that expect only four weeks. Cover marking, one try for choices and two for typed answers,
+    both tenses in reported statements, saving, speaking, Review, unlocking and data deletion.
+18. Run a small AI feedback test on good and bad Week 5 answers (with approval, because it uses the AI services).
+19. Run `check-week-content` with no missing items, then the browser tests on phone and computer.
+
+**G. Open Week 5 alone**
+
+20. A teacher tries the whole week while it is still `draft`.
+21. The owner releases the audio. Then a small PR changes Week 5 to `pilot`.
+22. Week 6 is still closed, so "next week" messages must be clear. Update the texts that say "only Weeks 1–4 are open".
+
+## 9. The teacher's decisions
+
+| | Topic | Decision |
+| --- | --- | --- |
+| 1 | Talk length | 60–90 seconds in Week 5, 90 seconds in Week 6, 2 minutes from Week 7. The syllabus file is not changed yet. |
+| 2 | Deduction about the past (*must have gone*) | Recognise it only this week. Practise it in Week 17. |
+| 3 | Level of the grammar | Keep it at B1: present forms and simple reported statements only. |
+| 4 | Tenses in reported statements | Teach the change. If it isn't clear whether something is still true, accept present and past. Never mark *She said she is tired* wrong only because of the tense. |
+| 5 | Word levels | The teacher will check them and send them. Keep "to check" until then. If more than three are B2, replace the extra ones. |
+| 6 | Scams as a topic | Yes. The listening is light, and learners can invent their story. |
+| 7 | The v sound | Use *I've saved every video on my new device*, with new key phrases, stress and linking (section 5). The app is not changed yet. |
+| 8 | Writing task | Forum post. |
+| 9 | Catalan notes | Spanish on every card. Catalan only where the mistake is different. |
+| 10 | Opening | Technical work once for Weeks 5–32, in small PRs, one migration PR at a time. Close the open-week gap first. Then open Week 5 alone as a pilot. |
