@@ -12,6 +12,7 @@ import {
 import { planQueue } from './review-queue.mjs';
 import { normalizeSentenceForCompare } from './diff';
 import { participleSecurityLabel } from '@/lib/curriculum/participle-practice.mjs';
+import { savedLevelTestResult } from '@/lib/curriculum/placement-progress.mjs';
 import { countExtraCardsDue, loadExtraReviewCards } from '@/lib/curriculum/extra-words.mjs';
 import { enrichErrorReviewCard, enrichVocabReviewCard } from '@/lib/curriculum/review-enrichment';
 import type {
@@ -19,7 +20,6 @@ import type {
   DashboardSkillTelemetry,
   ErrorReviewCardRow,
   HeaderSummary,
-  LearnerBand,
   PlacementQuestionRow,
   PlacementTextRow,
   RecurringErrorTag,
@@ -44,21 +44,6 @@ const ERROR_TAG_LABELS: Record<string, string> = {
   connectors: 'Linking words',
   pronunciation_stress: 'Word stress and connected speech',
 };
-
-export const BAND_LABELS: Record<LearnerBand, string> = {
-  B1_low: 'B1 Low',
-  B1_mid: 'B1 Mid',
-  B1_high: 'B1 High',
-  B1_plus: 'B1+',
-  B2_entry: 'B2 Entry',
-  B2_developing: 'B2 Developing',
-  B2_solid: 'B2 Solid',
-};
-
-export function formatBandLabel(band?: string | null): string {
-  if (!band) return 'B1 Low';
-  return BAND_LABELS[band as LearnerBand] ?? band.replace(/_/g, ' ');
-}
 
 export async function getViewer() {
   const supabase = await createServerSupabase();
@@ -331,7 +316,7 @@ export async function loadHeaderSummary(): Promise<HeaderSummary> {
   try {
     const supabase = await createServerSupabase();
     if (!supabase) {
-      return { signedIn: false, band: 'B1_low' };
+      return { signedIn: false, level: null };
     }
 
     const {
@@ -339,20 +324,20 @@ export async function loadHeaderSummary(): Promise<HeaderSummary> {
     } = await supabase.auth.getUser();
 
     if (!user) {
-      return { signedIn: false, band: 'B1_low' };
+      return { signedIn: false, level: null };
     }
 
-    const profileRes = await supabase.from('profiles').select('learner_band, role').eq('id', user.id).maybeSingle();
+    const profileRes = await supabase.from('profiles').select('placement_result, role').eq('id', user.id).maybeSingle();
 
     return {
       signedIn: true,
-      band: (profileRes.data?.learner_band as LearnerBand | undefined) ?? 'B1_low',
+      level: savedLevelTestResult(profileRes.data?.placement_result as { band?: unknown } | null | undefined),
       role: (profileRes.data?.role as HeaderSummary['role']) ?? 'learner',
       // Either the learner's own confirmation or the teacher's (pilot, 7.3).
       adultConfirmed: isAdultConfirmed(user.user_metadata) || isAdultConfirmed(user.app_metadata),
     };
   } catch {
-    return { signedIn: false, band: 'B1_low' };
+    return { signedIn: false, level: null };
   }
 }
 

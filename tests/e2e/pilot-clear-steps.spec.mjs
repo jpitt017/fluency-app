@@ -31,7 +31,7 @@ async function withLearner(page, prefix, run) {
   }
 }
 
-test('the dashboard links to the level test until it is done', async ({ page }) => {
+test('the dashboard links to the level test until it is done, then the menu shows its result', async ({ page }) => {
   await withLearner(page, 'clear-level-test', async ({ admin, user }) => {
     const clear = await admin.from('profiles').update({ placement_result: null }).eq('id', user.id);
     expect(clear.error).toBeNull();
@@ -39,6 +39,12 @@ test('the dashboard links to the level test until it is done', async ({ page }) 
     const link = page.getByRole('link', { name: 'Do the level test →' });
     await expect(link).toHaveAttribute('href', '/onboarding/placement');
     await shot(page, '03-level-test');
+    // No level before the test. The menu then says what the test said.
+    const openMenu = () => page.getByRole('button', { name: /^(?:Open navigation menu|Account)$/ }).first().click();
+    const menu = page.locator('#account-menu');
+    await openMenu();
+    await expect(menu).toContainText('Account');
+    await expect(page.locator('header')).not.toContainText(/level:|B1 Low/i);
     const done = await admin.from('profiles').update({
       placement_result: { score: 12, total: 24, writing_score: null, band: 'Stage 1', completed_at: new Date().toISOString() },
     }).eq('id', user.id);
@@ -46,6 +52,13 @@ test('the dashboard links to the level test until it is done', async ({ page }) 
     await page.goto('/dashboard');
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await expect(link).toHaveCount(0);
+    await openMenu();
+    await expect(menu).toContainText('Account · Your level: B1');
+    await admin.from('profiles').update({ placement_result: { score: 5, total: 24, writing_score: null, band: 'Foundation' } }).eq('id', user.id);
+    await page.reload();
+    await openMenu();
+    await expect(menu).toContainText('Account · Your level: Below B1');
+    await shot(page, '03-level-in-menu');
   });
 });
 

@@ -20,16 +20,6 @@ import type { HeaderSummary } from '@/lib/b1b2/types';
 import ReportProblemButton from './ReportProblemButton';
 import SignOutButton from './SignOutButton';
 
-const BAND_LABEL: Record<string, string> = {
-  B1_low: 'B1 Low',
-  B1_mid: 'B1 Mid',
-  B1_high: 'B1 High',
-  B1_plus: 'B1+',
-  B2_entry: 'B2 Entry',
-  B2_developing: 'B2 Developing',
-  B2_solid: 'B2 Solid',
-};
-
 const STAFF_ITEMS = [
   { href: '/curriculum', label: 'Curriculum', icon: BookOpen },
   { href: '/assessments', label: 'Assessments', icon: ClipboardCheck },
@@ -144,15 +134,15 @@ export default function AppHeader({ summary, week, pricingEnabled }: { summary: 
               </Link>
             </>
           ) : summary.signedIn ? (
-            <>
+            summary.level && (
               <Link
                 href="/dashboard"
-                className="hidden items-center gap-1.5 rounded-full border border-stone-200 bg-white px-3 py-1 text-xs shadow-2xs transition hover:border-indigo-300 lg:flex"
+                className="hidden items-center gap-1.5 whitespace-nowrap rounded-full border border-stone-200 bg-white px-3 py-1 text-xs shadow-2xs transition hover:border-indigo-300 lg:flex"
               >
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                <span className="font-semibold text-indigo-700">{BAND_LABEL[summary.band] ?? 'B1 Low'}</span>
+                <span className="font-semibold text-indigo-700">Your level: {summary.level}</span>
               </Link>
-            </>
+            )
           ) : (
             <>
               <Link
@@ -206,7 +196,7 @@ export default function AppHeader({ summary, week, pricingEnabled }: { summary: 
             className="order-4 flex w-full flex-wrap items-center gap-2 border-t border-stone-200/70 pt-2 md:justify-end"
           >
             <p className="mr-auto text-small font-semibold text-ink md:mr-2">
-              {summary.signedIn ? <>Account <span className="font-normal text-ink-soft">· Level {BAND_LABEL[summary.band] ?? 'B1 Low'}</span></> : 'Help'}
+              {summary.signedIn ? <>Account{summary.level && <span className="font-normal text-ink-soft"> · Your level: {summary.level}</span>}</> : 'Help'}
             </p>
             <ReportProblemButton onOpen={closeMenu} className="inline-flex min-h-11 items-center rounded-lg px-3 text-small font-semibold text-primary hover:bg-primary-soft" />
             {summary.signedIn && (
