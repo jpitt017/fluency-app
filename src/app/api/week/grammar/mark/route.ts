@@ -182,7 +182,7 @@ export async function POST(request: Request) {
 
   // Fix and word-order questions have more than one correct answer. The word
   // rules refuse only a proven mistake; the shared AI check decides the rest.
-  // In some gaps, another form is good English too: never wrong, no AI.
+  // In two permission gaps, the other modal is good English: never wrong, no AI.
   if (canBeWithoutMark(item)) {
     const saved = await readOpenAnswers(admin, { userId: user.id, week: week.number, id: item.id });
     if (!saved) return NextResponse.json({ error: LEARNER_MESSAGES.saveFailed }, { status: 503 });
