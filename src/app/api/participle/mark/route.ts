@@ -4,6 +4,7 @@ import type { ParticipleCardType } from '@/lib/curriculum/participle-practice.mj
 import { ensureParticipleReviewCard } from '@/lib/curriculum/participle-review-card.mjs';
 import { markParticipleFix } from '@/lib/curriculum/participle-open-answer';
 import { participleFor } from '@/lib/curriculum/past-participles.mjs';
+import { checkWeekOpen } from '@/lib/curriculum/week-access';
 import { createServerSupabase } from '@/utils/supabase/server';
 import { createAdminSupabase } from '@/utils/supabase/admin';
 
@@ -30,6 +31,7 @@ export async function POST(request: Request) {
     answer?: unknown;
     attempt?: unknown;
     week?: unknown;
+    source?: unknown;
     sessionNewCards?: unknown;
     again?: unknown;
   } | null;
@@ -57,6 +59,13 @@ export async function POST(request: Request) {
   } catch (err) {
     // Labs works signed out too: the mark does not need an account.
     console.error('[participle] could not read the sign-in:', err);
+  }
+
+  // The answer is saved with its week, so the week has to be open. Practice
+  // ("labs") is for everyone, and only needs a published week.
+  if (week !== null) {
+    const access = await checkWeekOpen({ client, userId: user?.id, week, practice: body.source === 'labs' });
+    if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
   }
 
   let result = markParticipleAnswer(entry, type, answer, attempt);

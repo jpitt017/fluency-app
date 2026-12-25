@@ -1,3 +1,4 @@
+import { weekAccessFor } from '../helpers/week-access.mjs';
 import test from 'node:test';
 import { groqClientModules } from '../helpers/groq-client-modules.mjs';
 import assert from 'node:assert/strict';
@@ -145,6 +146,8 @@ function fixture(options = {}) {
     } },
     '@/lib/b1b2/observability': { logAiRequest: async () => {}, logTranscriptionBackup: async () => {} },
     '@/lib/b1b2/provider-failure-response': { providerFailureResponse: async () => ({ status: 503, errorMessage: 'redacted', response: { status: 503, body: { error: 'Please try again.' } } }) },
+    // These tests use Weeks 7 and 9, which are drafts, so the caller is staff.
+    '@/lib/curriculum/week-access': weekAccessFor(options.currentWeek ?? 32, options.role ?? 'teacher'),
     '@/lib/curriculum/current-week': { currentLearnerWeek: async () => 9 },
     '@/lib/curriculum/discuss-decide.mjs': { validDiscussAndDecide },
     '@/lib/b1b2/verbatim-transcription.mjs': verbatimTranscription,

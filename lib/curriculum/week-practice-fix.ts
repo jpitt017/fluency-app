@@ -15,7 +15,7 @@ import { verdictSentence } from './learner-messages.mjs';
 import { LEARNER_MESSAGES } from './learner-messages.mjs';
 import { practicePlan } from './week-practice-plan';
 import type { FinishSkill } from './week-practice-finish';
-import { readStoredCurrentWeek } from './stored-current-week';
+import { checkWeekOpen } from './week-access';
 import type { PerfectFormBox } from './form-box';
 
 export type FixMistakeResponse = {
@@ -65,15 +65,14 @@ export async function fixPracticeAttempt({
   id: string;
   answer: unknown;
 }): Promise<FixMistakeResult> {
+  const access = await checkWeekOpen({ client, userId, week });
+  if (!access.ok) return { ok: false, status: access.status, error: access.error };
+
   const plan = practicePlan(skill, week);
   const planned = plan?.items.find((entry) => entry.id === id && entry.counted);
   if (!planned) {
     return { ok: false, status: 404, error: 'This question is not available.' };
   }
-
-  const currentWeek = await readStoredCurrentWeek(client, userId);
-  if (currentWeek === null) return { ok: false, status: 503, error: 'Could not check your progress.' };
-  if (week > currentWeek) return { ok: false, status: 403, error: 'This week is not open yet.' };
 
   // This answer shows the key, so the question itself must be finished first:
   // one check for a choice, a correct or a second check for a typed item.

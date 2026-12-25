@@ -46,6 +46,8 @@ interface ConversationalSpeakingLabProps {
   /** Present only on /labs; week-page Part 3 keeps its existing fixed scenario. */
   onAnotherDiscussion?: () => void;
   anotherDiscussionDisabled?: boolean;
+  /** Set only in Practice, where the topics of every published week are open. */
+  source?: 'labs';
   /** Labs-only: the old week-scoped turns belong to a retired Part 3 set. */
   historyHidden?: boolean;
 }
@@ -85,6 +87,7 @@ export default function ConversationalSpeakingLab({
   onAnotherDiscussion,
   anotherDiscussionDisabled = false,
   historyHidden = false,
+  source,
 }: ConversationalSpeakingLabProps) {
   // Use the scenario's authored opening rather than inserting an option
   // fragment into a generic sentence (many options are not noun phrases).
@@ -143,6 +146,7 @@ export default function ConversationalSpeakingLab({
       form.set('saveKey', item.saveKey);
       if (again) form.set('again', '1');
       if (weekNumber) form.set('weekNumber', String(weekNumber));
+      if (source) form.set('source', source);
       form.set('messages', JSON.stringify(messages.map(({ role, content }) => ({ role, content }))));
       if (discussAndDecide) {
         form.set('discuss', JSON.stringify({
@@ -263,6 +267,7 @@ export default function ConversationalSpeakingLab({
           prompt: promptText,
           targetPhrase: visibleKeyLanguage.join(', '),
           weekNumber,
+          source,
           partType: 'discuss_and_decide',
           part3TurnId: englishUserTurns.at(-1)?.turnId,
           optionsList: discussAndDecide?.options ?? [],

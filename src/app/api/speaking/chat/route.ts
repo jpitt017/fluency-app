@@ -3,6 +3,7 @@ import { AI_TIME_LIMITS, createGroqClient, type GroqClient } from '@/lib/b1b2/gr
 import { createServerSupabase } from '@/utils/supabase/server';
 import { enforceAiUsage } from '@/lib/b1b2/ai-guard';
 import { currentLearnerWeek } from '@/lib/curriculum/current-week';
+import { checkWeekOpen } from '@/lib/curriculum/week-access';
 import { buildPartnerSystemPrompt } from '@/lib/b1b2/partner-prompt.mjs';
 import { composePart3PartnerReply, partnerReplyLogLabel } from '@/lib/b1b2/part3-partner-reply.mjs';
 import { PARTNER_MODEL, PARTNER_FALLBACK_MODEL, requestPartnerWithFallback } from '@/lib/b1b2/partner-completion.mjs';
@@ -35,6 +36,8 @@ interface SpeakingChatBody {
   scenario?: string;
   targetPhrase?: string;
   weekNumber?: number;
+  /** 'labs' for a topic from Practice, which is open for every published week. */
+  source?: string;
   discussAndDecide?: {
     topic?: string;
     prompt?: string;
@@ -60,6 +63,26 @@ export async function POST(req: NextRequest) {
   let partnerFallbackUsed = false;
 
   try {
+    const body = (await req.json().catch(() => ({}))) as SpeakingChatBody;
+    const requestedWeek =
+      typeof body.weekNumber === 'number' &&
+      Number.isInteger(body.weekNumber) &&
+      body.weekNumber >= 1 &&
+      body.weekNumber <= 32
+        ? body.weekNumber
+        : null;
+    // Before the guard, so a closed week costs no AI check. The guard itself
+    // answers a signed-out request.
+    const user = supabase && requestedWeek !== null ? (await supabase.auth.getUser()).data.user : null;
+    if (user && requestedWeek !== null) {
+      isSignedIn = true;
+      const access = await checkWeekOpen({ client: supabase, userId: user.id, week: requestedWeek, practice: body.source === 'labs' });
+      if (!access.ok) {
+        statusCode = access.status;
+        return NextResponse.json({ error: access.error }, { status: statusCode });
+      }
+    }
+
     const guard = await enforceAiUsage(supabase, ENDPOINT, 1);
     isSignedIn = Boolean(guard.userId);
     if (!guard.allowed && guard.response) {
@@ -84,7 +107,6 @@ export async function POST(req: NextRequest) {
       return failure.response;
     }
 
-    const body = (await req.json().catch(() => ({}))) as SpeakingChatBody;
     const rawMessages = Array.isArray(body.messages) ? body.messages.slice(-14) : [];
     const discuss = body.discussAndDecide;
     const discussOptions: string[] = Array.isArray(discuss?.options)
@@ -130,13 +152,6 @@ export async function POST(req: NextRequest) {
     const priorSummary = sanitizedMessages.find((message) => message.role === 'assistant' && isAgreementSummary(message.content));
     if (priorSummary) return NextResponse.json({ reply: priorSummary.content, countsAsEnglish: true }, { headers: guard.headers });
 
-    const requestedWeek =
-      typeof body.weekNumber === 'number' &&
-      Number.isInteger(body.weekNumber) &&
-      body.weekNumber >= 1 &&
-      body.weekNumber <= 32
-        ? body.weekNumber
-        : null;
     const week = requestedWeek ?? (await currentLearnerWeek());
 
     // The same reviewed prompt the spoken Part 3 turn route uses, so typed

@@ -14,6 +14,7 @@ import { logAiRequest, logTranscriptionBackup } from '@/lib/b1b2/observability';
 import { providerFailureResponse } from '@/lib/b1b2/provider-failure-response';
 import { loadLearnerWeek } from '@/lib/curriculum/learner-week';
 import { getWeek } from '@/lib/curriculum/syllabus';
+import { checkWeekOpen } from '@/lib/curriculum/week-access';
 import { speakingSupportConfig } from '@/lib/curriculum/week-speaking-support';
 import { recordWeekSubmission } from '@/lib/curriculum/week-models';
 import { sanitizeLearnerText } from '@/lib/b1b2/prompt-guard';
@@ -84,6 +85,8 @@ export async function POST(req: NextRequest) {
     }
     let weekNumber: number | null = null;
     let grammarWeek: number | null = null;
+    // A topic from Practice, which is open for every published week.
+    let practice = false;
     let transcript = '';
     let targetPhrase = '';
     let promptContext = '';
@@ -112,6 +115,7 @@ export async function POST(req: NextRequest) {
       if (Number.isInteger(rawGrammarWeek) && rawGrammarWeek >= 1 && rawGrammarWeek <= 32) {
         grammarWeek = rawGrammarWeek;
       }
+      practice = form.get('source') === 'labs';
       targetPhrase = sanitizeLearnerText(form.get('targetPhrase'), 400).text;
       promptContext = sanitizeLearnerText(form.get('prompt'), 500).text;
       taskId = String(form.get('taskId') || '').trim();
@@ -164,6 +168,7 @@ export async function POST(req: NextRequest) {
           }))
           .filter((entry) => entry.content);
       }
+      practice = body.source === 'labs';
       targetPhrase = sanitizeLearnerText(body.targetPhrase, 400).text;
       promptContext = sanitizeLearnerText(body.prompt, 500).text;
       taskId = typeof body.taskId === 'string' ? body.taskId.trim() : '';
@@ -189,6 +194,19 @@ export async function POST(req: NextRequest) {
           .map((c) => sanitizeLearnerText(c, 80).text)
           .filter(Boolean)
           .slice(0, 8);
+      }
+    }
+
+    // Before the guard, so a closed week costs no AI check and saves nothing;
+    // the page keeps the recording. The guard answers a signed-out request.
+    const weeks = [...new Set([weekNumber, grammarWeek])].filter((week) => week !== null);
+    const user = supabase && weeks.length ? (await supabase.auth.getUser()).data.user : null;
+    for (const week of user ? weeks : []) {
+      isSignedIn = true;
+      const access = await checkWeekOpen({ client: supabase, userId: user?.id, week, practice });
+      if (!access.ok) {
+        statusCode = access.status;
+        return NextResponse.json({ error: access.error }, { status: statusCode });
       }
     }
 

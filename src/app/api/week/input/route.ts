@@ -1,7 +1,7 @@
 import { LEARNER_MESSAGES } from '@/lib/curriculum/learner-messages.mjs';
 import { NextResponse } from 'next/server';
 import { createServerSupabase } from '@/utils/supabase/server';
-import { readStoredCurrentWeek } from '@/lib/curriculum/stored-current-week';
+import { checkWeekOpen } from '@/lib/curriculum/week-access';
 import { createAdminSupabase } from '@/utils/supabase/admin';
 import { loadLearnerWeek } from '@/lib/curriculum/learner-week';
 import { loadPlayableTrialAudio } from '@/lib/curriculum/load-listening-audio';
@@ -18,9 +18,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Please check your answers.' }, { status: 400 });
   }
   const weekNumber = body.week as number;
-  const current = await readStoredCurrentWeek(client, user.id);
-  if (current === null) return NextResponse.json({ error: 'Could not check your progress.' }, { status: 503 });
-  if (weekNumber < 1 || weekNumber > current) return NextResponse.json({ error: 'This week is not open yet.' }, { status: 403 });
+  const access = await checkWeekOpen({ client, userId: user.id, week: weekNumber });
+  if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
   const week = await loadLearnerWeek(weekNumber);
   const task = week?.[body.skill];
   // The page accepts either its original recording or an approved trial track.
@@ -70,5 +69,5 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: LEARNER_MESSAGES.saveFailed }, { status: 503 });
   }
   // Progress recomputes on the next explicit page visit, not on every task POST.
-  return NextResponse.json({ saved: true, currentWeek: current });
+  return NextResponse.json({ saved: true, currentWeek: access.currentWeek });
 }

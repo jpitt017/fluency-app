@@ -7,7 +7,7 @@ import { updateReviewFromWeeklyPractice } from '@/lib/b1b2/week-vocab-review';
 import { vocabularyReveal } from '@/lib/curriculum/fixed-answer-feedback';
 import { revealOneLetterHint } from '@/lib/curriculum/vocabulary-hint.mjs';
 import { createServerSupabase } from '@/utils/supabase/server';
-import { readStoredCurrentWeek } from '@/lib/curriculum/stored-current-week';
+import { checkWeekOpen } from '@/lib/curriculum/week-access';
 import { createAdminSupabase } from '@/utils/supabase/admin';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
@@ -52,11 +52,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Please check your answer.' }, { status: 400 });
   }
   const usedWordList = body.usedWordList === true;
+  const access = await checkWeekOpen({ client, userId: user.id, week: body.week as number });
+  if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
   const week = bank.weeks.find(entry => entry.week === body.week);
   if (!week) return NextResponse.json({ error: 'This activity is not available.' }, { status: 404 });
-  const currentWeek = await readStoredCurrentWeek(client, user.id);
-  if (currentWeek === null) return NextResponse.json({ error: 'Could not check your progress.' }, { status: 503 });
-  if (week.week > currentWeek) return NextResponse.json({ error: 'This week is not open yet.' }, { status: 403 });
   let result: { correct: boolean; feedback: string; nearly?: boolean; spelling?: boolean; unfinished?: boolean };
   try { result = markVocabularyAnswer(week, body.id, body.answer); }
   catch { return NextResponse.json({ error: 'Please check your answer.' }, { status: 400 }); }

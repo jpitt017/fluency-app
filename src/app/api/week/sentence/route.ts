@@ -3,7 +3,7 @@ import { NextResponse } from 'next/server';
 import details from '@/supabase-b1-b2/content/curriculum/weeks-01-04-details.json';
 import vocabularyBank from '@/supabase-b1-b2/content/curriculum/vocabulary-exercises-weeks-01-04-v2.json';
 import { createServerSupabase } from '@/utils/supabase/server';
-import { readStoredCurrentWeek } from '@/lib/curriculum/stored-current-week';
+import { checkWeekOpen } from '@/lib/curriculum/week-access';
 import { createAdminSupabase } from '@/utils/supabase/admin';
 import { enforceAiUsage } from '@/lib/b1b2/ai-guard';
 import { logAiRequest } from '@/lib/b1b2/observability';
@@ -752,15 +752,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Write a sentence first, then press Check.' }, { status: 400 });
   }
   const week = Number(body.week);
+  // A week that is not open yet cannot be practised, same rule as the fixed items.
+  const access = await checkWeekOpen({ client, userId: user.id, week: week });
+  if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
   const item = resolveItem(week, body.id);
   if (!item) return NextResponse.json({ error: 'This sentence is not available.' }, { status: 404 });
-
-  // A week that is not open yet cannot be practised, same rule as the fixed items.
-  const currentWeek = await readStoredCurrentWeek(client, user.id);
-  if (currentWeek === null) return NextResponse.json({ error: 'Could not check your progress.' }, { status: 503 });
-  if (week > currentWeek) {
-    return NextResponse.json({ error: 'This week is not open yet.' }, { status: 403 });
-  }
 
   const admin = createAdminSupabase();
   if (!admin) return NextResponse.json({ error: LEARNER_MESSAGES.saveFailed }, { status: 503 });

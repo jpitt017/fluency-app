@@ -1,3 +1,4 @@
+import { weekAccessFor } from '../helpers/week-access.mjs';
 import * as learnerMessages from '../../lib/curriculum/learner-messages.mjs';
 import * as learnerInstructions from '../../lib/curriculum/learner-instructions.mjs';
 import { test } from 'node:test';
@@ -169,7 +170,7 @@ function setup({ failReview = false, failCard = false, failCompletion = false, f
   const finish = load('lib/curriculum/week-practice-finish.ts', {
     'server-only': {}, './week-practice-plan': plan, './week-practice-attempts': attempts,
     '../../supabase-b1-b2/content/curriculum/vocabulary-exercises-weeks-01-04-v2.json': vocabularyBank,
-    './stored-current-week': { readStoredCurrentWeek: async () => currentWeek },
+    './week-access': weekAccessFor(currentWeek),
     './week-grammar-saved-mark': savedMark,
     './vocabulary-marking.mjs': vocabularyMarking,
     './rewrite-feedback.mjs': rewriteFeedback,
@@ -205,7 +206,7 @@ function setup({ failReview = false, failCard = false, failCompletion = false, f
     '@/lib/curriculum/answer-feedback.mjs': answerFeedback,
     '@/lib/curriculum/fix-feedback.mjs': fixFeedback,
     '@/utils/supabase/server': { createServerSupabase: async () => db },
-    '@/lib/curriculum/stored-current-week': { readStoredCurrentWeek: async () => currentWeek },
+    '@/lib/curriculum/week-access': weekAccessFor(currentWeek),
     '@/utils/supabase/admin': { createAdminSupabase: () => db },
     '@/lib/curriculum/week-grammar-saved-mark': savedMark,
     '@/lib/curriculum/open-answer-check': openAnswerCheck.module,

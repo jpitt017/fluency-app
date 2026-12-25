@@ -1,3 +1,4 @@
+import { weekAccessFor } from '../helpers/week-access.mjs';
 import * as learnerMessages from '../../lib/curriculum/learner-messages.mjs';
 import { LEARNER_MESSAGES } from '../../lib/curriculum/learner-messages.mjs';
 import assert from 'node:assert/strict';
@@ -49,7 +50,7 @@ function makePost({ missingCurrentWeek = false, saveThrows = false, saveError = 
     '@/supabase-b1-b2/content/curriculum/listening-support-weeks-01-04.json': content,
     '@/lib/curriculum/listening-support.mjs': { markGloss },
     '@/utils/supabase/server': { createServerSupabase: async () => client },
-    '@/lib/curriculum/stored-current-week': { readStoredCurrentWeek: async () => missingCurrentWeek ? null : 1 },
+    '@/lib/curriculum/week-access': weekAccessFor(missingCurrentWeek ? null : 1),
     '@/utils/supabase/admin': { createAdminSupabase: () => admin },
   };
   runInNewContext(compiled, {

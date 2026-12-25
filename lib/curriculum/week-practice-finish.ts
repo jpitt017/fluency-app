@@ -2,7 +2,7 @@ import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { practicePlan, type PracticePlan } from './week-practice-plan';
 import { readPracticeAttempts, type PracticeAttemptTable } from './week-practice-attempts';
-import { readStoredCurrentWeek } from './stored-current-week';
+import { checkWeekOpen } from './week-access';
 import { effectiveGrammarMark } from './week-grammar-saved-mark';
 import { finalTypedVocabularyAttempts } from './vocabulary-marking.mjs';
 import { finalRewriteAttempts } from './rewrite-feedback.mjs';
@@ -146,14 +146,13 @@ export async function finishPractice({
   /** The learner's own client, used only to check the week is open. */
   client: SupabaseClient;
 }): Promise<FinishResult> {
+  const access = await checkWeekOpen({ client, userId, week });
+  if (!access.ok) return { ok: false, status: access.status, error: access.error };
+
   const plan = practicePlan(skill, week);
   if (!plan || !plan.items.length) {
     return { ok: false, status: 404, error: 'This practice is not available.' };
   }
-
-  const current = await readStoredCurrentWeek(client, userId);
-  if (current === null) return { ok: false, status: 503, error: 'Could not check your progress.' };
-  if (week > current) return { ok: false, status: 403, error: 'This week is not open yet.' };
 
   const { rows, error } = await readPracticeAttempts(admin, TABLES[skill], userId, week);
   if (error) return { ok: false, status: 503, error: 'Could not read your answers.' };
