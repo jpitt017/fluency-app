@@ -4,6 +4,7 @@ import TeacherConsoleClient from '@/components/b1b2/TeacherConsoleClient';
 import TeacherFeedbackComposer from '@/components/b1b2/TeacherFeedbackComposer';
 import ErrorMonitoringPanel from '@/components/b1b2/ErrorMonitoringPanel';
 import { addTeacherActivity } from '@/lib/b1b2/teacher-activity.mjs';
+import { weeklyWritingMinimum } from '@/lib/curriculum/week-models';
 import { createAdminSupabase } from '@/utils/supabase/admin';
 import { loadErrorMonitoringSummary, loadTeacherFeedbackQueue, loadTeacherRoster, loadTranscriptionBackups } from '@/lib/b1b2/data';
 
@@ -86,7 +87,7 @@ export default async function TeacherPage({ searchParams }: { searchParams: Prom
   const queue = params.tab === 'feedback' ? await loadTeacherFeedbackQueue(learners) : null;
 
   const learnersTab = !['errors', 'issues', 'feedback'].includes(params.tab ?? '');
-  const roster = learnersTab ? await addTeacherActivity(createAdminSupabase(), learners) : learners;
+  const roster = learnersTab ? await addTeacherActivity(createAdminSupabase(), learners, weeklyWritingMinimum) : learners;
 
   return (
     <main className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6 sm:py-10">
