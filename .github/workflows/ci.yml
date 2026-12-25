@@ -307,6 +307,7 @@ jobs:
       # Listen shows on every word card once the clips are switched on, so all of
       # them must be online first. Switched off, this asks for nothing.
       - run: node scripts/check-word-clips.mjs
+      - run: node --test tests/unit/vocabulary-listen-line.test.mjs
       # Say it clips: neutral names, no symbols voiced, artifact only, approved-only release.
       - run: node --test tests/unit/say-it-audio.test.mjs tests/unit/say-it-level.test.mjs tests/unit/vocab-audio.test.mjs tests/unit/vocab-level.test.mjs tests/unit/vocab-release.test.mjs tests/unit/week-4-talk-release.test.mjs tests/unit/review-word-audio.test.mjs tests/unit/answer-bundle.test.mjs
       - run: node --test tests/unit/listening-audio-delete.test.mjs
