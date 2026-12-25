@@ -101,14 +101,15 @@ After a restore, the tool compares the old backup with your newest one and with 
 It shows who deleted their data later. Type `YES`, and it deletes the data again with the
 app's own delete code.
 
-## 7. Restore: practice only
+## 7. Restore
 
-`restore-local.mjs` writes **only** to a Supabase test setup on your own computer. It refuses
-the live project and every other online project.
+**If something is wrong with the live app,** open [`RESTORE_ONLINE.md`](RESTORE_ONLINE.md). It
+shows how to put a backup into a new online project, and how to practise that with invented
+learners.
 
-**If something is wrong with the live app, do not hurry.** Make a new backup first if you can,
-then ask for help. On Pro, Supabase can put back the database. The recordings are only in your
-own backup. A tool to restore into a new online project will come in a second step.
+The rest of this part is about a practice on your own computer. `restore-local.mjs` writes
+**only** to a Supabase test setup there. It refuses the live project and every other online
+project.
 
 To practise, you need Docker Desktop. A practice restore puts real learner data on your
 computer **without encryption** until step 4, so do it only on your own computer.

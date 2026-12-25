@@ -18,16 +18,19 @@ import { chromium } from '@playwright/test';
 import { createClient } from '@supabase/supabase-js';
 import { beginOrResumeDeletion, finishDeletion } from '../../lib/b1b2/retryable-data-deletion.mjs';
 import { checkBackup, openBackup } from '../../scripts/private-backup/lib/check-backup.mjs';
+import { LIVE_PROJECT_REF } from '../../scripts/private-backup/lib/common.mjs';
 import { deletedSince } from '../../scripts/private-backup/lib/deleted-list.mjs';
 import { openReadOnly, practiceTarget } from '../../scripts/private-backup/lib/live-read.mjs';
 import { makeBackup } from '../../scripts/private-backup/lib/make-backup.mjs';
 import { findProgram } from '../../scripts/private-backup/lib/programs.mjs';
-import { assertEmpty, deleteAgain, LOCAL, restoreLocal } from '../../scripts/private-backup/lib/restore-local.mjs';
+import { LOCAL } from '../../scripts/private-backup/lib/restore-target.mjs';
+import { assertEmpty, deleteAgain, restoreBackup } from '../../scripts/private-backup/lib/restore.mjs';
 
 const { PROOF_DIR: dir, LOCAL_SECRET_KEY: secret, LOCAL_ANON_KEY: anon } = process.env;
 const stateFile = path.join(dir, 'state.json');
 const passphrase = 'invented words for a local test only';
 const learnerPassword = 'Invented-Learner-1!';
+const LIVE_AUDIO = `https://${LIVE_PROJECT_REF}.supabase.co/storage/v1/object/public/course-audio/`;
 const quiet = { say() {}, tick() {} };
 const progress = { say: (text) => console.log(`    ${text.trim()}`), tick(text, { force } = {}) { if (force) console.log(`      ${text}`); } };
 const api = (key) => createClient(LOCAL.api, key, { auth: { persistSession: false } });
@@ -111,6 +114,12 @@ async function before() {
   const audio = await tone();
   const [anna, ben, cara] = [await learner(admin, 'anna', audio), await learner(admin, 'ben', audio), await learner(admin, 'cara', audio)];
   ok('made 3 invented learners, each with a recording, a report picture and written work');
+  // Links to recordings in the live project, as the real course rows have them.
+  // Not released, and only in this local test database.
+  await sql(async (query) => {
+    await query("insert into public.listening_audio_trials (week, audio_url, captions_url, released) values (1, $1, $2, false) on conflict (week) do update set audio_url = excluded.audio_url, captions_url = excluded.captions_url", [`${LIVE_AUDIO}a.mp3`, `${LIVE_AUDIO}a.vtt`]);
+    assert.ok((await query("update public.syllabus_week_details set payload = jsonb_set(payload, '{speaking,audioUrl}', to_jsonb($1::text)) returning 1", [`${LIVE_AUDIO}b.mp3`])).rowCount > 0);
+  });
   await writeIsRefused();
 
   const start = await contents();
@@ -164,9 +173,9 @@ async function before() {
 async function after() {
   const state = JSON.parse(readFileSync(stateFile, 'utf8'));
   await assertEmpty(LOCAL);
-  const old = await restoreLocal({ folder: state.old, passphrase, psql: findProgram('psql'), localKey: secret, progress });
+  const old = await restoreBackup({ folder: state.old, passphrase, psql: findProgram('psql'), key: secret, progress });
   ok('restored backup 1 into a new, empty local setup');
-  await assert.rejects(restoreLocal({ folder: state.old, passphrase, psql: findProgram('psql'), localKey: secret, progress: quiet }), /not empty/);
+  await assert.rejects(restoreBackup({ folder: state.old, passphrase, psql: findProgram('psql'), key: secret, progress: quiet }), /NOT EMPTY/);
   ok('a second restore is refused, because the setup is not empty');
 
   const admin = api(secret);
@@ -178,7 +187,7 @@ async function after() {
   const { list: newest } = await openBackup(state.newest, passphrase);
   const people = deletedSince({ old, newest, list: [] });
   assert.deepEqual(people, [{ userId: state.ben.id, accountToo: false }, { userId: state.cara.id, accountToo: true }].sort((a, b) => a.userId.localeCompare(b.userId)));
-  await deleteAgain({ people, localKey: secret, progress });
+  await deleteAgain({ people, key: secret, progress });
   for (const person of [state.ben, state.cara]) { assert.equal(await rowsOf(person.id), 0); assert.equal(await filesOf(person.id), 0); }
   assert.ok((await admin.auth.admin.getUserById(state.cara.id)).error);
   must(await admin.auth.admin.getUserById(state.ben.id));

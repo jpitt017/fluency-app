@@ -3,7 +3,7 @@ import details from '../../supabase-b1-b2/content/curriculum/weeks-01-04-details
 import { projectLearnerGrammar } from './grammar-marking.mjs';
 import { grammarUseItSupport } from './week-sentence-support';
 import { GRAMMAR_STEP_INSTRUCTIONS, LEARN_IT_WITH_AUDIO_INSTRUCTION, rememberInstruction } from './learner-instructions.mjs';
-import { learnerSayItChecks, sayItHasAudio, type SayItCheck, type SayItEntry } from './say-it';
+import { learnerSayItChecks, learnerSayItLines, sayItHasAudio, type SayItCheck, type SayItEntry } from './say-it';
 import { learnerFormName } from './notice-forms.mjs';
 
 /**
@@ -153,7 +153,7 @@ export function learnerGrammar(weekNumber: number): LearnerGrammar | null {
     learnIt: (grammar.learnIt as LearnItForm[]).map((entry) => ({ ...entry, form: learnerFormName(entry.form) })),
     sayItChecks: learnerSayItChecks(grammar.sayItChecks, weekNumber),
     useItModel: useItSupport?.model ?? null,
-    sayIt: grammar.sayIt ? [...grammar.sayIt] : [],
+    sayIt: learnerSayItLines(grammar.sayIt),
     steps,
   };
 }
