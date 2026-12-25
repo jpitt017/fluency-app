@@ -5,6 +5,7 @@ import { createServerSupabase } from '@/utils/supabase/server';
 import { createAdminSupabase } from '@/utils/supabase/admin';
 import { readDeletionGeneration } from '@/lib/b1b2/deletion-generation.mjs';
 import { freshRecordingKeyId } from '@/lib/b1b2/recording-key.mjs';
+import { sendIssueAlert } from '@/lib/issues/email';
 import { hideRelatedReviewCards, selectedFeedbackEdit } from '@/lib/b1b2/feedback-report.mjs';
 
 const schema = z.object({ kind: z.enum(['writing', 'attempt', 'take']), feedbackId: z.string().uuid(), editIndex: z.number().int().min(0).max(99) }).strict();
@@ -49,6 +50,7 @@ export async function POST(req: NextRequest) {
     const result = await admin.from('issue_reports').insert({ id, user_id: user.id, type: 'feedback', status: 'New',
       message, page_url: '/feedback', ...(generation ? { data_deletion_generation: generation } : {}) });
     if (result.error) throw new Error('Report not saved');
+    await sendIssueAlert(admin, id);
     return NextResponse.json({ ok: true, hiddenCardIds }, { status: 201 });
   } catch {
     if (hiddenCardIds.length) {

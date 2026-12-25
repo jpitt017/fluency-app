@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, type RefObject } from 'react';
+import { usePageReady } from './ReadyBox';
 
 /**
  * The learner's writing box on a phone.
@@ -58,10 +59,12 @@ export function useAutoGrowTextarea(
     element.style.overflowY = content > max ? 'auto' : 'hidden';
   }, [ref, minRows, maxRows, phoneOnly]);
 
-  // The first measurement waits for layout, then follows every keystroke.
+  // The first measurement waits for the box to open (ReadyBox), then follows
+  // every keystroke.
+  const ready = usePageReady();
   useEffect(() => {
     grow();
-  }, [grow, value]);
+  }, [grow, value, ready]);
 
   useEffect(() => {
     const onOpen = () => {

@@ -3,7 +3,7 @@ export default function TermsPage() {
     <main className="mx-auto max-w-3xl px-4 py-12 text-stone-800 sm:px-6">
       <div className="rounded-2xl border border-stone-200 bg-white p-8 shadow-xs">
         <h1 className="text-3xl font-bold text-stone-900">Terms of Service</h1>
-        <p className="mt-2 mb-8 text-xs text-stone-500">Last updated: 18 December 2026</p>
+        <p className="mt-2 mb-8 text-xs text-stone-500">Last updated: 24 December 2026</p>
 
         <section className="space-y-6 text-sm leading-relaxed text-stone-700">
           <div>
@@ -17,9 +17,9 @@ export default function TermsPage() {
           </div>
 
           <div>
-            <h2 className="text-base font-semibold text-stone-900">2. Subscriptions &amp; Billing</h2>
+            <h2 className="text-base font-semibold text-stone-900">2. Free Pilot</h2>
             <p className="mt-1.5">
-              Paid memberships are billed in advance on a recurring basis and processed securely via Stripe. You may cancel your subscription at any time through your account billing portal.
+              Fluency Studio is free during the pilot. There is no payment.
             </p>
           </div>
 

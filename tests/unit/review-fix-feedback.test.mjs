@@ -91,9 +91,11 @@ test('W1-F3 rejects the wrong phrase and participle slips with their own message
     assert.doesNotMatch(result.reason, /still contains errors/i, answer);
   }
 
-  const partial = enricher.checkReviewCardAnswer(W1_CARD, 'I had known her before we worked together.');
-  assert.equal(partial.fixed, false);
-  assert.match(partial.reason, /You fixed the verb, but 'for years' is missing\./);
+  // A missing phrase is not proof of a mistake: this is good English, so the
+  // AI checks it instead of the word rules refusing it.
+  const shorter = enricher.checkReviewCardAnswer(W1_CARD, 'I had known her before we worked together.');
+  assert.equal(shorter.matched, false);
+  assert.equal(shorter.fixed, false);
 });
 
 test('diff treats capitals, final full stops, and contractions as unchanged', () => {

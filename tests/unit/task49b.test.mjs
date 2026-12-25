@@ -74,7 +74,7 @@ test('7.2, 7.21, 7.22, 7.24, 7.67: the privacy page says who does what, in B1 En
   assert.match(privacy, /older than 12 months/);
   assert.match(privacy, /after 90 days without use/);
   assert.match(read('src/app/privacy/page.tsx'), /Last updated: 24 December 2026/);
-  assert.match(read('src/app/terms/page.tsx'), /Last updated: 18 December 2026/);
+  assert.match(read('src/app/terms/page.tsx'), /Last updated: 24 December 2026/);
   assert.match(privacy, /\{CONTROLLER_NAME\} is the data controller for Fluency Studio/);
   assert.match(privacy, /mailto:\$\{CONTACT_EMAIL\}/);
   assert.match(CONTACT_EMAIL, /^[^@\s]+@[^@\s]+\.[a-z]+$/);

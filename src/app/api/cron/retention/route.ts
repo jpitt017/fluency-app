@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { sendIssueAlert } from '@/lib/issues/email';
+import { issueEmailRetryFrom } from '@/lib/issues/types.mjs';
 import { recordOperationalError } from '@/lib/observability/server';
 import { recordingRetentionMode } from '@/lib/b1b2/recording-retention.mjs';
 import {
@@ -79,9 +80,16 @@ export async function GET(request: NextRequest) {
   }
 
   // Retry alerts that were not delivered; Resend deduplicates by issue id.
-  const pending = await admin.from('issue_reports').select('id').eq('type', 'broken').is('email_sent_at', null).order('created_at').limit(5);
-  if (pending.error) console.error('[issues] Could not load pending alerts:', pending.error.message);
-  for (const issue of pending.data ?? []) await sendIssueAlert(admin, issue.id);
+  // "Broken" reports are tried until they go out. The other types are tried for a
+  // few days only, so reports from before these emails never arrive all at once.
+  const waiting = await Promise.all([
+    admin.from('issue_reports').select('id').eq('type', 'broken').is('email_sent_at', null).order('created_at').limit(5),
+    admin.from('issue_reports').select('id').neq('type', 'broken').is('email_sent_at', null).gte('created_at', issueEmailRetryFrom(startedAt)).order('created_at').limit(5),
+  ]);
+  for (const pending of waiting) {
+    if (pending.error) console.error('[issues] Could not load pending alerts:', pending.error.message);
+    for (const issue of pending.data ?? []) await sendIssueAlert(admin, issue.id);
+  }
 
   // Weekly lessons, last: a problem here never stops the work above.
   const mode = recordingRetentionMode();

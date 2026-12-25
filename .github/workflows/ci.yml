@@ -113,6 +113,8 @@ jobs:
       # The overlap half: the new app against the pre-0070 schema still grades,
       # still builds the queue, and never writes a column that is not there.
       - run: node --test tests/unit/review-schedule-compat.test.mjs
+      # Review never refuses correct English that the word rules cannot prove wrong.
+      - run: node --test tests/unit/review-fair-words.test.mjs
       - run: node --test tests/unit/placement.test.mjs
       # Task 49e: the right answer is spread evenly over the options in every set.
       - run: node --test tests/unit/answer-order.test.mjs
@@ -151,6 +153,8 @@ jobs:
       - run: node --test tests/unit/teacher-feedback.test.mjs tests/unit/teacher-feedback-route.test.mjs tests/unit/e2e-pool-reset-tables.test.mjs tests/unit/teacher-feedback-deletion-delta.test.mjs
       # A recording that could not be saved stays on the page, in memory only.
       - run: node --test tests/unit/pilot-app-recordings.test.mjs
+      # A typed box opens only when the page can keep the words.
+      - run: node --test tests/unit/early-typing.test.mjs
       # The other fixes from the pilot check.
       - run: node --experimental-strip-types --test tests/unit/pilot-app-fixes.test.mjs
       - run: node --experimental-strip-types --test tests/unit/pilot-app-fixes-b.test.mjs
@@ -310,6 +314,8 @@ jobs:
       - run: node --test tests/unit/listening-player-controls.test.mjs
       - run: node --test tests/unit/listening-audio-approval.test.mjs
       - run: node --conditions=react-server --experimental-strip-types --test tests/unit/issue-email.test.mjs
+      # The pilot launch promises: free pilot, Privacy wording, password link, teacher activity, report emails.
+      - run: node --test tests/unit/pilot-launch.test.mjs
       # A provider failure must never reach a learner in the provider's words.
       # classifier: fake 401, fake 429, daily-quota 429, timeout, raw-text leaks.
       - run: node --test tests/unit/provider-errors.test.mjs

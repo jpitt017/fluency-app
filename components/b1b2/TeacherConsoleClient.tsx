@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { ADULT_TEACHER_LABEL } from '@/lib/auth/adult-confirmation.mjs';
 import { useRouter } from 'next/navigation';
 import { Award, CheckCircle2, Mic, PenLine, UserCheck } from 'lucide-react';
+import { lastActiveText, weeksFinishedText } from '@/lib/b1b2/teacher-activity.mjs';
 import { EXTRA_WORDS_A_WEEK } from '@/lib/curriculum/extra-words.mjs';
 import WeekSpeakingRecordings from './WeekSpeakingRecordings';
 import type { TeacherRosterLearner } from '@/lib/b1b2/types';
@@ -206,6 +207,12 @@ export default function TeacherConsoleClient({ learners }: { learners: TeacherRo
                     {learner.review?.due ?? 0} due · {learner.review?.waiting ?? 0} waiting
                   </span>
                 </div>
+                <p className="mt-1 text-[11px] text-stone-600">
+                  Last active: {lastActiveText(learner.last_active_day)}
+                </p>
+                <p className="text-[11px] text-stone-600">
+                  Weeks finished: {weeksFinishedText(learner.weeks_finished)}
+                </p>
               </button>
             );
           })}
@@ -247,6 +254,22 @@ export default function TeacherConsoleClient({ learners }: { learners: TeacherRo
                   Streak: {selected.streak_days}d
                 </span>
               </div>
+            </div>
+
+            <div className="mt-5 border-t border-stone-100 pt-4">
+              <dl data-testid="teacher-activity" className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+                <div>
+                  <dt className="text-xs text-stone-600">Last active</dt>
+                  <dd className="font-semibold">{lastActiveText(selected.last_active_day)}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-stone-600">Weeks finished</dt>
+                  <dd className="font-semibold">{weeksFinishedText(selected.weeks_finished)}</dd>
+                </div>
+              </dl>
+              <p className="mt-2 text-xs text-stone-600">
+                A week is finished when speaking, writing, and reading or listening are done.
+              </p>
             </div>
 
             {/* Review load (requirement 3e): due now, and how much is waiting. */}

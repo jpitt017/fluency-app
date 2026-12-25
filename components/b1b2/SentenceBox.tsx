@@ -3,6 +3,7 @@
 import { distinctLines } from '@/lib/curriculum/feedback-lines.mjs';
 import { ACTION_BUTTON_CLASS, ACTION_ROW_CLASS } from '@/lib/curriculum/week-tasks.mjs';
 import { useRef, useState } from 'react';
+import ReadyBox, { usePageReady } from './ReadyBox';
 import { useAutoGrowTextarea } from './useAutoGrow';
 import { useFeedbackScrollAfterCheck } from './useFeedbackScroll';
 import type { PerfectFormBox } from '@/lib/curriculum/form-box';
@@ -79,6 +80,7 @@ export default function SentenceBox({
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const { feedbackRef, requestFeedbackScroll } = useFeedbackScrollAfterCheck(feedback);
+  const ready = usePageReady();
 
   async function check() {
     setError('');
@@ -116,28 +118,30 @@ export default function SentenceBox({
       <label htmlFor={inputId} className="block font-medium">
         {prompt}
       </label>
-      <textarea
-        id={inputId}
-        ref={boxRef}
-        value={answer}
-        rows={rows}
-        maxLength={600}
-        disabled={freezeWhileChecking && busy}
-        onChange={(event) => {
-          setAnswer(event.target.value);
-          setFeedback(null);
-        }}
-        aria-describedby={`${inputId}-help`}
-        className="w-full rounded-lg border border-stone-300 bg-white p-2 text-base leading-6 sm:text-sm"
-        placeholder={label ?? 'Write your sentence here.'}
-      />
+      <ReadyBox value={answer} className="min-h-24 w-full rounded-lg border border-stone-300 bg-white p-2 text-base leading-6 sm:text-sm">
+        <textarea
+          id={inputId}
+          ref={boxRef}
+          value={answer}
+          rows={rows}
+          maxLength={600}
+          disabled={freezeWhileChecking && busy}
+          onChange={(event) => {
+            setAnswer(event.target.value);
+            setFeedback(null);
+          }}
+          aria-describedby={`${inputId}-help`}
+          className="w-full rounded-lg border border-stone-300 bg-white p-2 text-base leading-6 sm:text-sm"
+          placeholder={label ?? 'Write your sentence here.'}
+        />
+      </ReadyBox>
       <p id={`${inputId}-help`} className="text-sm text-stone-600">
         Write your sentences and press Check. The app will give you feedback.
       </p>
       <div className={ACTION_ROW_CLASS}>
         <button
           type="button"
-          disabled={!signedIn || busy || !answer.trim() || (wrongResolved && (feedback?.tries ?? 0) >= 2)}
+          disabled={!ready || !signedIn || busy || !answer.trim() || (wrongResolved && (feedback?.tries ?? 0) >= 2)}
           onClick={check}
           className={ACTION_BUTTON_CLASS}
         >

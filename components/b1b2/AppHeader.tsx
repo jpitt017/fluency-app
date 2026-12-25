@@ -15,6 +15,7 @@ import {
   UserRound,
   X,
 } from 'lucide-react';
+import { UPDATE_PASSWORD_PATH } from '@/lib/auth/email-links.mjs';
 import type { HeaderSummary } from '@/lib/b1b2/types';
 import ReportProblemButton from './ReportProblemButton';
 import SignOutButton from './SignOutButton';
@@ -208,6 +209,11 @@ export default function AppHeader({ summary, week, pricingEnabled }: { summary: 
               {summary.signedIn ? <>Account <span className="font-normal text-ink-soft">· Level {BAND_LABEL[summary.band] ?? 'B1 Low'}</span></> : 'Help'}
             </p>
             <ReportProblemButton onOpen={closeMenu} className="inline-flex min-h-11 items-center rounded-lg px-3 text-small font-semibold text-primary hover:bg-primary-soft" />
+            {summary.signedIn && (
+              <Link href={UPDATE_PASSWORD_PATH} onClick={closeMenu} className="inline-flex min-h-11 items-center rounded-lg px-3 text-small font-semibold text-primary hover:bg-primary-soft">
+                Change my password
+              </Link>
+            )}
             {summary.signedIn && <SignOutButton />}
           </section>
         )}

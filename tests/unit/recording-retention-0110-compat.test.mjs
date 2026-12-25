@@ -4,6 +4,7 @@ import { runInNewContext } from 'node:vm';
 import test from 'node:test';
 import ts from 'typescript';
 import * as recordingRetention from '../../lib/b1b2/recording-retention.mjs';
+import * as issueTypes from '../../lib/issues/types.mjs';
 import * as recordingCleanup from '../../lib/b1b2/recording-cleanup.mjs';
 import { validateEvidence } from '../../scripts/check-migration-compatibility.mjs';
 
@@ -73,7 +74,7 @@ const LISTS = ['list_expired_practice_files', 'list_expired_week_speaking_files'
 /** Run the real daily route with a fake database and fake Storage. */
 async function runRoute(cleanup, { lists = null } = {}) {
   const calls = { rpc: [], removed: [] };
-  const query = { select: () => query, eq: () => query, is: () => query, order: () => query, limit: async () => ({ data: [], error: null }) };
+  const query = { select: () => query, eq: () => query, neq: () => query, gte: () => query, is: () => query, order: () => query, limit: async () => ({ data: [], error: null }) };
   const admin = {
     rpc: async (name) => {
       calls.rpc.push(name);
@@ -94,6 +95,7 @@ async function runRoute(cleanup, { lists = null } = {}) {
     'next/server': { NextResponse: { json: (body, init) => ({ body, status: init?.status ?? 200 }) } },
     '@supabase/supabase-js': { createClient: () => admin },
     '@/lib/issues/email': { sendIssueAlert: async () => {} },
+    '@/lib/issues/types.mjs': issueTypes,
     '@/lib/observability/server': { recordOperationalError: async () => {} },
     '@/lib/b1b2/recording-retention.mjs': recordingRetention,
     '@/lib/b1b2/recording-cleanup.mjs': recordingCleanup,

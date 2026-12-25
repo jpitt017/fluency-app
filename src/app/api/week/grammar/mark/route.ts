@@ -8,8 +8,8 @@ import { learnerGrammarPraise, learnerGrammarReason } from '@/lib/curriculum/lea
 import { missingOrExtraWord } from '@/lib/curriculum/answer-feedback.mjs';
 import type { PerfectFormBox } from '@/lib/curriculum/form-box';
 import {
-  partialFixFeedback,
   participleErrorFeedback,
+  provenMistakeFeedback,
   wrongPhraseFeedback,
 } from '@/lib/curriculum/fix-feedback.mjs';
 import { createServerSupabase } from '@/utils/supabase/server';
@@ -219,7 +219,7 @@ export async function POST(request: Request) {
     ? missingOrExtraWord(text, [reveal?.correctAnswer ?? '', reveal?.correctSentence ?? ''])
     : null;
   const participle = typed && formBox
-    ? participleErrorFeedback({ verb: formBox.verb, tense: formBox.tense, attempt: text })
+    ? participleErrorFeedback({ verb: formBox.verb, tense: formBox.tense, attempt: text, corrected: reveal?.correctSentence ?? '' })
     : null;
   const wrongPhrase = typed && item.step === 'Fix' && reveal?.correctSentence
     ? wrongPhraseFeedback(
@@ -230,14 +230,14 @@ export async function POST(request: Request) {
       learnerGrammarReason(item) ?? item.reason,
     )
     : null;
-  const partial = typed && item.step === 'Fix' && reveal?.correctSentence
-    ? partialFixFeedback(item.prompt, reveal.correctSentence, text)
+  const proven = typed && item.step === 'Fix' && reveal?.correctSentence
+    ? provenMistakeFeedback(item.prompt, reveal.correctSentence, text, learnerGrammarReason(item) ?? item.reason)
     : null;
   const feedbackMessage = participle
     ?? wrongPhrase
-    ?? partial
+    ?? proven?.message
     ?? nearlyFeedback;
-  const nearly = Boolean(participle || partial || nearlyFeedback || near);
+  const nearly = Boolean(participle || proven?.nearly || nearlyFeedback || near);
   return NextResponse.json(payload({
     item,
     answer: text,

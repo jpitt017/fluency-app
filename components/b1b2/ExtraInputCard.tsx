@@ -5,11 +5,14 @@ import { useRouter } from 'next/navigation';
 import { browserDeletionGeneration, DELETION_EPOCH_HEADER } from '@/lib/b1b2/deletion-epoch.mjs';
 import { LEARNER_MESSAGES } from '@/lib/curriculum/learner-messages.mjs';
 import { ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
+import ReadyBox, { usePageReady } from './ReadyBox';
 import {
   EXTRA_INPUT_DAY_FULL, EXTRA_INPUT_MAX_MINUTES, EXTRA_INPUT_MAX_NOTE, EXTRA_INPUT_TARGET, extraInputEntry, extraInputGoalReached, extraInputText,
   type ExtraInput, type ExtraInputSkill,
 } from '@/lib/curriculum/extra-input.mjs';
 
+const BOX_CLASS = 'mt-1 min-h-12 w-full rounded-control border border-line-strong bg-white px-3 text-body font-normal';
+const CLOSED_BOX_CLASS = `${BOX_CLASS} py-2`;
 const SKILLS: { key: ExtraInputSkill; label: string }[] = [{ key: 'listening', label: 'Listening or watching' }, { key: 'reading', label: 'Reading' }];
 /** The saved value stays "listening"; only the words on the page say "or watching". */
 const skillLabel = (skill: ExtraInputSkill) => SKILLS.find(({ key }) => key === skill)?.label ?? skill;
@@ -17,6 +20,8 @@ const skillLabel = (skill: ExtraInputSkill) => SKILLS.find(({ key }) => key === 
 /** This week's listening and reading outside the course. Always optional. */
 export default function ExtraInputCard({ minutes, entries }: Pick<ExtraInput, 'minutes' | 'entries'>) {
   const router = useRouter();
+  // Before the scripts run, a submit would be the browser's own: it loads the page again.
+  const ready = usePageReady();
   const [skill, setSkill] = useState<ExtraInputSkill>('listening');
   const [time, setTime] = useState('');
   const [note, setNote] = useState('');
@@ -79,20 +84,20 @@ export default function ExtraInputCard({ minutes, entries }: Pick<ExtraInput, 'm
       <form onSubmit={add} className="mt-4 space-y-3">
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="text-sm font-semibold">What did you do?
-            <select value={skill} onChange={(event) => setSkill(event.target.value as ExtraInputSkill)} className="mt-1 min-h-12 w-full rounded-control border border-line-strong bg-white px-3 text-body font-normal">
+            <ReadyBox className={CLOSED_BOX_CLASS}><select value={skill} onChange={(event) => setSkill(event.target.value as ExtraInputSkill)} className={BOX_CLASS}>
               {SKILLS.map(({ key, label }) => <option key={key} value={key}>{label}</option>)}
-            </select>
+            </select></ReadyBox>
           </label>
           <label className="text-sm font-semibold">Minutes
-            <input type="number" inputMode="numeric" min={1} max={EXTRA_INPUT_MAX_MINUTES} step={1} required value={time} onChange={(event) => setTime(event.target.value)} className="mt-1 min-h-12 w-full rounded-control border border-line-strong bg-white px-3 text-body font-normal" />
+            <ReadyBox className={CLOSED_BOX_CLASS}><input type="number" inputMode="numeric" min={1} max={EXTRA_INPUT_MAX_MINUTES} step={1} required value={time} onChange={(event) => setTime(event.target.value)} className={BOX_CLASS} /></ReadyBox>
           </label>
         </div>
         <label className="block text-sm font-semibold">What was it about? (optional)
-          <input type="text" maxLength={EXTRA_INPUT_MAX_NOTE} value={note} onChange={(event) => setNote(event.target.value)} aria-describedby="extra-input-private" className="mt-1 min-h-12 w-full rounded-control border border-line-strong bg-white px-3 text-body font-normal" />
+          <ReadyBox className={CLOSED_BOX_CLASS}><input type="text" maxLength={EXTRA_INPUT_MAX_NOTE} value={note} onChange={(event) => setNote(event.target.value)} aria-describedby="extra-input-private" className={BOX_CLASS} /></ReadyBox>
         </label>
         <p id="extra-input-private" className="text-sm text-stone-600">Only you can read this line. Your teacher sees only the minutes.</p>
         <div className="flex flex-wrap items-center gap-3">
-          <button type="submit" disabled={busy} className={ACTION_BUTTON_CLASS}>Add minutes</button>
+          <button type="submit" disabled={!ready || busy} className={ACTION_BUTTON_CLASS}>Add minutes</button>
           {message && <p role={message.failed ? 'alert' : 'status'} className={`text-small ${message.failed ? 'text-error' : 'text-ink-soft'}`}>{message.text}</p>}
         </div>
       </form>

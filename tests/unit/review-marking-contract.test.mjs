@@ -5,6 +5,9 @@ import { createRequire } from 'node:module';
 import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
 import * as fixFeedback from '../../lib/curriculum/fix-feedback.mjs';
+import { createReviewEnricher } from '../../lib/curriculum/review-card-enrichment.mjs';
+import { keepTimePosition } from '../../lib/curriculum/word-proof.mjs';
+import { RIGHT_ANSWERS, WRONG_ANSWERS } from '../fixtures/fair-review-answers.mjs';
 
 const require = createRequire(import.meta.url);
 
@@ -44,7 +47,7 @@ test('the card never keys the marking branch off a field the route does not send
 });
 
 /** The real route, with a fake card, a fake provider and the real card marking. */
-function loadRoute({ card, answer, apiKey = 'fake-key', guard }) {
+function loadRoute({ card, answer, apiKey = 'fake-key', guard, marking, rewrite = 'I moved to Leeds back in 2023.' }) {
   const state = { asked: 0, updates: [], logs: [] };
   const compiled = ts.transpileModule(route, {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true },
@@ -61,8 +64,9 @@ function loadRoute({ card, answer, apiKey = 'fake-key', guard }) {
     '@/lib/b1b2/ai-guard': { enforceAiUsage: async () => guard ?? { allowed: true, headers: {} } },
     '@/lib/b1b2/diff': { computeWordDiff: () => [{ text: 'diff' }], normalizeSentenceForCompare: (value) => value.toLowerCase() },
     // Not one of the card's own answers, so only the AI can say if it is right.
-    '@/lib/curriculum/review-enrichment': { checkReviewCardAnswer: () => ({ matched: false }), enrichErrorReviewCard: () => ({ options: [], hint: 'Look at the verb.' }) },
+    '@/lib/curriculum/review-enrichment': marking ?? { checkReviewCardAnswer: () => ({ matched: false }), enrichErrorReviewCard: () => ({ options: [], hint: 'Look at the verb.' }) },
     '@/lib/curriculum/fix-feedback.mjs': fixFeedback,
+    '@/lib/curriculum/word-proof.mjs': { keepTimePosition },
     '@/lib/curriculum/participle-practice.mjs': { participleCardBase: () => null },
     '@/lib/b1b2/review-card-format.mjs': { reviewRetryHint: () => 'Look at the verb.' },
     '@/lib/b1b2/groq-json': { createGroqJsonCompletion: async () => { state.asked += 1; return { parsed: answer(), promptTokens: 1, completionTokens: 1 }; } },
@@ -74,7 +78,7 @@ function loadRoute({ card, answer, apiKey = 'fake-key', guard }) {
   const exports = {};
   runInNewContext(compiled, { exports, process: { env: apiKey ? { GROQ_API_KEY: apiKey } : {} }, console: { error() {} }, Date,
     require: (name) => { if (!(name in modules)) throw new Error(`Unexpected dependency ${name}`); return modules[name]; } });
-  const post = (attempt) => exports.POST({ json: async () => ({ cardId: CARD.id, rewrite: 'I moved to Leeds back in 2023.', attempt }) });
+  const post = (attempt) => exports.POST({ json: async () => ({ cardId: CARD.id, rewrite, attempt }) });
   return { state, post };
 }
 const CARD = { id: '11111111-1111-4111-8111-111111111111', prompt_sentence: 'I have moved to Leeds in 2023.', corrected_sentence: 'I moved to Leeds in 2023.', explanation: 'Use the past simple with a finished time.', category: 'tense', mastered: false };
@@ -107,6 +111,30 @@ test('a real "wrong" from the AI is still wrong, and a real "right" is still rig
   assert.deepEqual([second.fixed, second.retry, second.unchecked], [false, false, undefined]);
   const right = await loadRoute({ card: CARD, answer: () => ({ fixed: true, reason: 'Good past simple.' }) }).post(1);
   assert.deepEqual([right.body.fixed, right.body.unchecked], [true, undefined]);
+});
+
+test('with the AI down, the real word rules never turn a correct answer into a wrong one', async () => {
+  // Cards that are not in the course, so no content is needed.
+  const marking = createReviewEnricher({});
+  const check = ([, prompt, corrected, rewrite], attempt) => loadRoute({
+    card: { ...CARD, prompt_sentence: prompt, corrected_sentence: corrected, explanation: '' },
+    marking, rewrite, answer: () => { throw new Error('down'); },
+  }).post(attempt);
+  for (const row of RIGHT_ANSWERS) {
+    for (const attempt of [1, 2]) {
+      const { body } = await check(row, attempt);
+      if (row[4] === 'accept') assert.equal(body.fixed, true, row[3]);
+      else assert.deepEqual([body.unchecked, 'fixed' in body], [true, false], row[3]);
+    }
+  }
+  for (const row of WRONG_ANSWERS) {
+    const { body } = await check(row, 1);
+    assert.notEqual(body.fixed, true, row[3]);
+    if (row[4] !== 'refuse') { assert.equal(body.unchecked, true, row[3]); continue; }
+    // A proven mistake needs no AI, and the first wrong try never shows the answer.
+    assert.deepEqual([body.fixed, body.retry, body.correctedSentence, body.reason], [false, true, null, null], row[3]);
+    assert.equal((await check(row, 2)).body.correctedSentence, keepTimePosition(row[1], row[2], row[3]) ?? row[2], row[3]);
+  }
 });
 
 test('the card shows an unchecked answer without a cross and lets the learner choose the grade', () => {

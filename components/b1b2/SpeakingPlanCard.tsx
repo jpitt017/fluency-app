@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from 'react';
 import PlanningTimer from './PlanningTimer';
+import ReadyBox from './ReadyBox';
 import type { SpeakingRoute } from '@/lib/curriculum/speaking-route.mjs';
 import { showsPlanPoints, speakingStarterMode, type SupportLevel } from '@/lib/curriculum/support-level.mjs';
 
@@ -32,14 +33,16 @@ export default function SpeakingPlanCard({
         <summary className="min-h-8 cursor-pointer py-1 font-semibold text-indigo-900">My notes ▾</summary>
         <label className="block pb-2 text-xs text-stone-600">
           Notes for the discussion
-          <textarea
-            aria-label="Part 3 notes"
-            value={notes}
-            onChange={(event) => setNotes(event.target.value)}
-            maxLength={600}
-            rows={2}
-            className="mt-1 max-h-20 w-full resize-y overflow-y-auto rounded-md border border-indigo-200 p-2 text-sm"
-          />
+          <ReadyBox className="mt-1 min-h-14 w-full rounded-md border border-indigo-200 p-2 text-sm">
+            <textarea
+              aria-label="Part 3 notes"
+              value={notes}
+              onChange={(event) => setNotes(event.target.value)}
+              maxLength={600}
+              rows={2}
+              className="mt-1 max-h-20 w-full resize-y overflow-y-auto rounded-md border border-indigo-200 p-2 text-sm"
+            />
+          </ReadyBox>
         </label>
       </details>
     );

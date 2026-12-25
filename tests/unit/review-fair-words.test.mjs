@@ -1,0 +1,197 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { RIGHT_ANSWERS, WRONG_ANSWERS } from '../fixtures/fair-review-answers.mjs';
+import {
+  bareFixMatches,
+  fixAnswerEquivalent,
+  participleErrorFeedback,
+  provenMistakeFeedback,
+} from '../../lib/curriculum/fix-feedback.mjs';
+import { typedOnlyPart } from '../../lib/b1b2/review-card-format.mjs';
+import { keepTimePosition, onlyTimePhraseMoved } from '../../lib/curriculum/word-proof.mjs';
+import { createReviewEnricher } from '../../lib/curriculum/review-card-enrichment.mjs';
+import { markLearnerGrammarAnswer } from '../../lib/curriculum/learner-grammar-marking.mjs';
+import { practiceErrorCard } from '../../lib/curriculum/week-practice-review.mjs';
+
+const read = (path) => JSON.parse(readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8'));
+const details = read('supabase-b1-b2/content/curriculum/weeks-01-04-details.json');
+const enricher = createReviewEnricher({
+  details,
+  vocabularyBank: read('supabase-b1-b2/content/curriculum/vocabulary-exercises-weeks-01-04-v2.json'),
+  vocabularyMeanings: read('lib/curriculum/vocabulary-meanings.json'),
+  inputReasons: read('lib/curriculum/input-reasons.json'),
+  vocabPractice: read('supabase-b1-b2/content/curriculum/vocab-review-practice-weeks-01-04.json'),
+  retiredGrammar: read('lib/curriculum/retired-grammar-items.json'),
+});
+const card = (prompt, corrected) => ({ prompt_sentence: prompt, corrected_sentence: corrected, explanation: '' });
+const outcome = (result) => (!result.matched ? 'ai' : result.fixed ? 'accept' : 'refuse');
+const item = (id) => details.weeks.flatMap((week) => week.grammar.practice.items).find((entry) => entry.id === id);
+
+test('the answer set has at least 30 correct and 30 wrong answers with varied grammar', () => {
+  for (const rows of [RIGHT_ANSWERS, WRONG_ANSWERS]) {
+    assert.ok(rows.length >= 30);
+    assert.ok(new Set(rows.map(([grammar]) => grammar)).size >= 15);
+    assert.equal(new Set(rows.map((row) => row[3])).size, rows.length);
+  }
+});
+
+for (const [grammar, prompt, corrected, answer, expected] of RIGHT_ANSWERS) {
+  test(`right (${grammar}): "${answer}" is never refused → ${expected}`, () => {
+    const result = enricher.checkReviewCardAnswer(card(prompt, corrected), answer);
+    assert.equal(outcome(result), expected, result.reason);
+  });
+}
+
+for (const [grammar, prompt, corrected, answer, expected] of WRONG_ANSWERS) {
+  test(`wrong (${grammar}): "${answer}" is never accepted → ${expected}`, () => {
+    const result = enricher.checkReviewCardAnswer(card(prompt, corrected), answer);
+    assert.equal(outcome(result), expected, result.reason);
+    if (expected === 'refuse') assert.ok(result.reason.trim());
+  });
+}
+
+test('a correction keeps the learner’s time phrase where it was, only when that is certain', () => {
+  const kept = [
+    ['Yesterday I have seen Ana.', 'Yesterday I saw Ana.', 'I have seen Ana, yesterday.', 'I saw Ana yesterday.'],
+    ['Last week, my brother has bought a car.', 'Last week, my brother bought a car.', 'My brother has bought a car last week.', 'My brother bought a car last week.'],
+    ['I have seen Ana yesterday.', 'I saw Ana yesterday.', 'Yesterday I have seen Ana.', 'Yesterday I saw Ana.'],
+    ['She has moved here in 2023.', 'She moved here in 2023.', 'In 2023, she has moved here.', 'In 2023, she moved here.'],
+    ['My sister goed to Leeds on Monday.', 'My sister went to Leeds on Monday.', 'On Monday my sister goed to Leeds.', 'On Monday my sister went to Leeds.'],
+  ];
+  for (const [prompt, corrected, attempt, better] of kept) assert.equal(keepTimePosition(prompt, corrected, attempt), better);
+  const left = [
+    // A first word that may be a name; same place already; another time; the time belongs to what was said; a word-order card; a second clause.
+    ['Yesterday I have seen Ana.', 'Yesterday I saw Ana.', 'Yesterday I have saw Ana.'],
+    ['Fresh bread is selled here every morning.', 'Fresh bread is sold here every morning.', 'Every morning Fresh bread is selled here.'],
+    ['Yesterday I have seen Ana.', 'Yesterday I saw Ana.', 'I have seen Ana last week.'],
+    ['Yesterday he say he was ill.', 'Yesterday he said he was ill.', 'He say he was ill yesterday.'],
+    ['Yesterday saw I Ana.', 'Yesterday I saw Ana.', 'Saw I Ana yesterday.'],
+    ['Yesterday I have cooked because Ana came.', 'Yesterday I cooked because Ana came.', 'I have cooked because Ana came yesterday.'],
+    ['He is more tall than me.', 'He is taller than me.', 'He is more tall than I am.'],
+  ];
+  for (const row of left) assert.equal(keepTimePosition(...row), null, row[2]);
+});
+
+test('"Full sentence:" is only for an answer that is a part of the sentence', () => {
+  const saw = 'Yesterday I saw Ana.';
+  for (const part of ['saw', 'I saw', 'saw Ana.']) assert.equal(typedOnlyPart(part, saw), true, part);
+  for (const full of ['I saw Ana yesterday.', 'yesterday, i saw ana', 'Yesterday I saw Ana.', 'I met Ana yesterday.']) assert.equal(typedOnlyPart(full, saw), false, full);
+  assert.equal(typedOnlyPart('He is taller than I am.', 'He is taller than me.'), false);
+  const gap = ['I promise I won\'t tell anyone your secret.', 'I promise I ___ (not / tell) anyone your secret.'];
+  for (const part of ["won't tell", 'will not tell', 'am not going to tell']) assert.equal(typedOnlyPart(part, ...gap), true, part);
+  assert.equal(typedOnlyPart('I promise I will not tell anyone your secret.', ...gap), false);
+});
+
+test('"You fixed part of it" appears only when one mistake is fixed and another is still there', () => {
+  const two = card('I must to finish my homeworks today.', 'I must finish my homework today.');
+  const partly = enricher.checkReviewCardAnswer(two, 'I must to finish my homework today.');
+  assert.equal(partly.nearly, true);
+  assert.equal(partly.reason, "You fixed part of it, but 'must to finish' is still wrong here.");
+  const none = enricher.checkReviewCardAnswer(card('I must to go now.', 'I must go now.'), 'I must to go home now.');
+  assert.equal(none.nearly, false);
+  assert.equal(none.reason, "Not yet. 'must to go' is still wrong here.");
+  for (const [, prompt, corrected, answer] of RIGHT_ANSWERS) {
+    assert.equal(provenMistakeFeedback(prompt, corrected, answer), null, answer);
+  }
+});
+
+test('a time phrase may move only in one plain clause', () => {
+  for (const [moved, model] of [
+    ['In May 2001 she was born.', 'She was born in May 2001.'],
+    ["Tomorrow morning, we're flying to Rome.", "We're flying to Rome tomorrow morning."],
+    ["Last night I didn't sleep well.", "I didn't sleep well last night."],
+    ['an hour ago the train left', 'The train left an hour ago.'],
+  ]) {
+    assert.equal(onlyTimePhraseMoved(moved, model), true, moved);
+    assert.equal(onlyTimePhraseMoved(model, moved), true, model);
+  }
+  for (const [moved, model] of [
+    ['Yesterday he said he left.', 'He said he left yesterday.'],
+    ['Tomorrow he wants to go.', 'He wants to go tomorrow.'],
+    ['Yesterday I met the man Ana saw.', 'I met the man Ana saw yesterday.'],
+    ['Today my birthday is.', 'My birthday is today.'],
+    ["Every day I don't work.", "I don't work every day."],
+    ['Last summer I will never forget.', 'I will never forget last summer.'],
+    ['On Monday I only work.', 'I only work on Monday.'],
+    ['Last year I have lived here since.', 'I have lived here since last year.'],
+    ['Yesterday did you see Ana?', 'Did you see Ana yesterday?'],
+    ['Yesterday I remember seeing Ana.', 'I remember seeing Ana yesterday.'],
+    ['Yesterday saw I Ana.', 'I saw Ana yesterday.'],
+  ]) assert.equal(onlyTimePhraseMoved(moved, model), false, moved);
+});
+
+test('an answer that repeats the card sentence is not accepted as a moved time phrase', () => {
+  assert.equal(fixAnswerEquivalent('Yesterday I saw Ana.', 'I saw Ana yesterday.', 'Yesterday I saw Ana.'), false);
+});
+
+test('the other shared variants are accepted only when they are certain', () => {
+  assert.equal(fixAnswerEquivalent('He said he was ill.', 'He said that he was ill.'), true);
+  assert.equal(fixAnswerEquivalent('I like car.', 'I like that car.'), false);
+  assert.equal(fixAnswerEquivalent('We ate after finishing.', 'We ate after we finished.'), true);
+  assert.equal(fixAnswerEquivalent('She left before arriving.', 'She left before I arrived.'), false);
+  assert.equal(bareFixMatches('I have moved to York in 2019.', 'I moved to York in 2019.', 'moved'), true);
+  assert.equal(bareFixMatches('I have lost my keys.', 'I had lost my keys.', 'lost'), false);
+});
+
+test('the participle rule leaves correct English alone and still catches wrong forms', () => {
+  const check = (attempt) => participleErrorFeedback({ verb: 'know', attempt, corrected: 'I had known her.' });
+  for (const answer of [
+    "I'd go every day if I could.", 'The money I had went on rent.', 'The car that we had broke down.',
+    'We had mean teachers.', 'I have leave in May.', 'My bike had been stolen.', 'I have showed him the flat.',
+    'The answer was known.', 'We have come home.', 'I had him fix it.',
+  ]) assert.equal(check(answer), null, answer);
+  for (const answer of [
+    'I had went home.', 'The bus has went.', "I've saw it.", 'When I arrived, he had went.', "I'd knew her.",
+    'I have knowed him.', 'I was known by everyone.', 'was known',
+  ]) assert.ok(check(answer), answer);
+});
+
+test('no correct model sentence in the course is called a mistake', () => {
+  const sentences = [];
+  for (const week of details.weeks) {
+    for (const entry of week.grammar.practice.items) {
+      if (!['Fix', 'Rewrite'].includes(entry.step)) continue;
+      for (const answer of [entry.key, ...(entry.accepted ?? [])]) sentences.push([entry, answer]);
+    }
+    for (const group of ['core', 'collocations', 'optional']) {
+      for (const word of week.vocabulary?.[group] ?? []) if (word.example) sentences.push([null, word.example]);
+    }
+  }
+  assert.ok(sentences.length > 100);
+  for (const [entry, sentence] of sentences) {
+    assert.equal(provenMistakeFeedback(entry?.prompt ?? '', entry?.key ?? '', sentence), null, sentence);
+    assert.equal(participleErrorFeedback({ verb: 'know', attempt: sentence, corrected: '' }), null, sentence);
+  }
+});
+
+test('authored course cards follow the same rule', () => {
+  const authored = (id) => practiceErrorCard({ userId: 'learner', item: item(id), answer: 'wrong', category: 'grammar' });
+  for (const [id, answer, expected] of [
+    ['W1-F1', 'In 2023 I moved to Leeds.', 'accept'],
+    ['W1-F1', 'I moved from York to Leeds in 2023.', 'ai'],
+    ['W1-F1', 'In 2023 I have moved to Leeds.', 'refuse'],
+    ['W1-F3', 'I had known her before we worked together.', 'ai'],
+    ['W2-F3', "Tonight we're going to the cinema.", 'accept'],
+    ['W2-F3', "We're going to the cinema together tonight.", 'ai'],
+    ['W3-F1', 'You must always show your ticket.', 'ai'],
+    ['W3-F1', 'You must to show your ticket here.', 'refuse'],
+    ['W4-F1', 'In 1920 the museum was built.', 'accept'],
+    ['W4-F1', 'In 1920 the museum was build.', 'refuse'],
+  ]) {
+    assert.equal(outcome(enricher.checkReviewCardAnswer(authored(id), answer)), expected, `${id}: ${answer}`);
+  }
+});
+
+test('extra practice in Review accepts what the weekly exercise accepts', () => {
+  for (const [id, answer, expected] of [
+    ['W1-F1', 'In 2023 I moved to Leeds.', true],
+    ['W1-F1', 'moved', true],
+    ['W1-F1', 'In 2023 I have moved to Leeds.', false],
+    ['W4-F1', 'In 1920, the museum was built.', true],
+    ['W4-F1', 'The museum was build in 1920.', false],
+  ]) {
+    assert.equal(enricher.checkReviewPracticeItem(id, answer).correct, expected, `${id}: ${answer}`);
+    assert.equal(markLearnerGrammarAnswer(item(id), answer), expected, `${id}: ${answer}`);
+  }
+});

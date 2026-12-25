@@ -6,6 +6,7 @@ import { enforceAiUsage } from '@/lib/b1b2/ai-guard';
 import { computeWordDiff, normalizeSentenceForCompare } from '@/lib/b1b2/diff';
 import { checkReviewCardAnswer, enrichErrorReviewCard } from '@/lib/curriculum/review-enrichment';
 import { aiReasonIsOnlySuperficial, safeAiReviewReason, safeReviewReason } from '@/lib/curriculum/fix-feedback.mjs';
+import { keepTimePosition } from '@/lib/curriculum/word-proof.mjs';
 import { participleCardBase } from '@/lib/curriculum/participle-practice.mjs';
 import { reviewRetryHint } from '@/lib/b1b2/review-card-format.mjs';
 import { createGroqJsonCompletion } from '@/lib/b1b2/groq-json';
@@ -168,7 +169,10 @@ export async function POST(request: NextRequest) {
     const effectiveAttempt = deterministic.expandedAttempt || rawRewrite;
 
     const diffFromOriginal = computeWordDiff(card.prompt_sentence, effectiveAttempt);
-    const diffToTarget = computeWordDiff(effectiveAttempt, effectiveTarget);
+    // A correction is a minimal edit: a time phrase the learner put in another
+    // good place stays there.
+    const betterSentence = keepTimePosition(card.prompt_sentence, effectiveTarget, effectiveAttempt) ?? effectiveTarget;
+    const diffToTarget = computeWordDiff(effectiveAttempt, betterSentence);
 
     // Anti-no-op guard: submitting the original flawed sentence cannot pass or master
     if (!normRewrite || normRewrite === normOriginal) {
@@ -340,7 +344,7 @@ export async function POST(request: NextRequest) {
         reason,
         diffFromOriginal,
         diffToTarget,
-        correctedSentence: effectiveTarget,
+        correctedSentence: fixed ? effectiveTarget : betterSentence,
         explanation: displayExplanation,
         formBox: enriched.formBox ?? null,
       },
