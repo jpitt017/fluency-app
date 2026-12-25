@@ -4,6 +4,7 @@ import { createServerSupabase } from '@/utils/supabase/server';
 import { enforceAiUsage } from '@/lib/b1b2/ai-guard';
 import { computeWordDiff, normalizeSentenceForCompare } from '@/lib/b1b2/diff';
 import { checkReviewCardAnswer, enrichErrorReviewCard } from '@/lib/curriculum/review-enrichment';
+import { APOSTROPHE_HINT, onlyApostropheWrong } from '@/lib/curriculum/missing-apostrophe.mjs';
 import { keepTimePosition } from '@/lib/curriculum/word-proof.mjs';
 import { participleCardBase } from '@/lib/curriculum/participle-practice.mjs';
 import { reviewRetryHint } from '@/lib/b1b2/review-card-format.mjs';
@@ -220,7 +221,9 @@ export async function POST(request: NextRequest) {
     const isFirstWrongTypedTry = !fixed && !isChoiceCard && attemptNumber < maxTries;
 
     if (isFirstWrongTypedTry) {
-      const retryHint = reviewRetryHint({
+      // "hadnt slept": name the apostrophe, not the tense.
+      const apostropheOnly = onlyApostropheWrong(rawRewrite, (text: string) => checkReviewCardAnswer(card, text).fixed === true);
+      const retryHint = apostropheOnly ? APOSTROPHE_HINT : reviewRetryHint({
         hint: enriched.hint ?? null,
         explanation: displayExplanation,
         prompt: card.prompt_sentence,

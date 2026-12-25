@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { runInNewContext } from 'node:vm';
+import * as missingApostrophe from '../../lib/curriculum/missing-apostrophe.mjs';
 import ts from 'typescript';
 import { createReviewEnricher } from '../../lib/curriculum/review-card-enrichment.mjs';
 import { keepTimePosition } from '../../lib/curriculum/word-proof.mjs';
@@ -66,6 +67,7 @@ async function loadRoute({ card, answer, apiKey = 'fake-key', guard, marking, re
     // Not one of the card's own answers, so only the AI can say if it is right.
     '@/lib/curriculum/review-enrichment': marking ?? { checkReviewCardAnswer: () => ({ matched: false }), enrichErrorReviewCard: () => ({ options: [], hint: 'Look at the verb.' }) },
     '@/lib/curriculum/word-proof.mjs': { keepTimePosition },
+    '@/lib/curriculum/missing-apostrophe.mjs': missingApostrophe,
     '@/lib/curriculum/participle-practice.mjs': { participleCardBase: () => null },
     '@/lib/b1b2/review-card-format.mjs': { reviewRetryHint: () => 'Look at the verb.' },
     '@/lib/b1b2/rewrite-ai-check': await fakeRewriteCheck(() => { state.asked += 1; return answer(); }),
