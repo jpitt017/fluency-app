@@ -340,10 +340,11 @@ export default async function LearnerWeekTaskPage({ params }: TaskPageProps) {
       <Link href={`/week/${number}`} prefetch={false} className="flex min-h-11 min-w-0 items-center font-semibold text-primary"><span className="truncate">← Week {number}: {week.theme}</span></Link>
       <span className="shrink-0">{weekTaskMinutesText(task.minutes)}</span>
     </p>
+    {/* The scroll margin is the sticky header and the week link above: opening a step shows both in full. */}
     <section
       id={task.anchor}
       aria-label={view.regionLabel}
-      className="flex min-h-[calc(100dvh-8.5rem)] scroll-mt-20 flex-col rounded-card border border-line bg-white p-4 shadow-card sm:min-h-0 sm:p-6"
+      className="flex min-h-[calc(100dvh-8.5rem)] scroll-mt-29 flex-col rounded-card border border-line bg-white p-4 shadow-card sm:min-h-0 sm:p-6"
     >
       <h1 tabIndex={-1} data-route-heading className="text-heading font-semibold">{view.heading}</h1>
       <div id={`${task.anchor}-body`} className="mt-3 flex flex-1 flex-col gap-4">{view.body}</div>

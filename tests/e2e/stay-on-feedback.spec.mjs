@@ -232,6 +232,36 @@ test('finishing Part 3 keeps its feedback open, and Next becomes the main button
   });
 });
 
+test('at 390 px the first line of new Part 3 feedback is below the top bar, and stays there', async ({ page }) => {
+  await withLearner(page, 'stay-part3-phone', async (admin, learner) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await fakeDiscussion(page, admin, learner.id);
+    const flow = await openSpeakingWithTry1Checked(page, admin, learner);
+    await openStep(flow, 'part3');
+    const part3 = flow.locator('[data-step-key="part3"]');
+    const next = flow.getByRole('button', { name: 'Next: Compare with the model' });
+    await expect(next).not.toHaveClass(MAIN);
+    await part3.getByRole('button', { name: 'Record your first answer', exact: true }).click();
+    await part3.getByRole('button', { name: 'Stop recording', exact: true }).click();
+    const finish = part3.getByRole('button', { name: 'Finish and get feedback', exact: true });
+    await expect(finish).toHaveClass(MAIN);
+    await finish.click();
+    for (const label of ['I spoke clearly', 'I reacted to my partner', "I used this week's phrases"]) {
+      await part3.getByRole('group', { name: label }).getByRole('button').first().click();
+    }
+    await part3.getByRole('button', { name: 'See my feedback', exact: true }).click();
+
+    await waitUntilStepFinished(page, flow, 'fluency:steps:week-1-speaking', 'part3');
+    expect(await openStepKey(flow)).toBe('part3');
+    await expect(part3.getByText('Discussion finished and saved.')).toBeVisible();
+    await expectFeedbackStartOnScreen(page, part3.getByText('Your self-check'));
+    // The saved recordings arrive under the feedback a moment later. They must not move it.
+    await expect(flow.getByTestId('week-saved-speaking')).toBeAttached();
+    await page.waitForTimeout(500);
+    await expectFeedbackStartOnScreen(page, part3.getByText('Your self-check'));
+  });
+});
+
 test('checking try 2 keeps its feedback open, and Next becomes the main button', async ({ page }) => {
   await withLearner(page, 'stay-try2', async (admin, learner) => {
     const flow = await openSpeakingWithTry1Checked(page, admin, learner);

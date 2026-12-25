@@ -10,12 +10,14 @@ import { useCallback, useEffect, useRef, type RefObject } from 'react';
  *   the top of the screen and the next action button visible below it.
  * * Moves focus to the feedback for screen readers via aria-live="polite".
  * - Does nothing when the feedback is already inside the viewport, so the
- *   page never jumps unnecessarily.
+ *   page never jumps unnecessarily. With `always` it still scrolls: when a tall
+ *   panel closes as the feedback opens, the browser goes back to the old
+ *   position as soon as the page grows again, unless the page itself scrolled.
  */
 export function useFeedbackScroll() {
   const didScrollRef = useRef(false);
 
-  const scrollFeedbackIntoView = useCallback((feedbackRef: RefObject<HTMLElement | null>) => {
+  const scrollFeedbackIntoView = useCallback((feedbackRef: RefObject<HTMLElement | null>, { always = false }: { always?: boolean } = {}) => {
     const element = feedbackRef.current;
     if (!element || typeof window === 'undefined') return;
 
@@ -27,7 +29,7 @@ export function useFeedbackScroll() {
     // The sticky site header covers the first part of it.
     const top = Math.max(0, document.querySelector('header')?.getBoundingClientRect().bottom ?? 0);
     const alreadyVisible = rect.top >= top && rect.bottom <= bottom;
-    if (alreadyVisible) return;
+    if (alreadyVisible && !always) return;
 
     // Announce to screen readers without interrupting the learner.
     element.setAttribute('aria-live', 'polite');
@@ -38,7 +40,7 @@ export function useFeedbackScroll() {
     // the cards first, then the explanation under them.
     const target = (bar && element.closest<HTMLElement>('[data-answer-item]')) || element;
     target.scrollIntoView({
-      behavior: reducedMotion ? 'instant' : 'smooth',
+      behavior: reducedMotion || always ? 'instant' : 'smooth',
       block: 'start',
     });
 

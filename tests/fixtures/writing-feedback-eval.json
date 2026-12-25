@@ -1,5 +1,5 @@
 {
-  "description": "Offline eval set for writing feedback quality (Task 13). Each case is a learner text, the week it belongs to, and a candidate model answer that deliberately contains known-bad suggestions. tests/unit/writing-feedback-quality.test.mjs runs the real validator on the candidate and fails if any expected point is missing or any forbidden point appears. Add every reported bad feedback case here.",
+  "description": "Offline eval set for writing feedback quality (Task 13). Each case is a text to check, the week it belongs to, and a candidate model answer that deliberately contains known-bad suggestions. tests/unit/writing-feedback-quality.test.mjs runs the real validator on the candidate and fails if any expected point is missing or any forbidden point appears. Add every reported bad feedback case here. The Week 4 Pamplona text (pamplona-week4), the Week 1 Australia text (week1-run-on-sentences) and the Week 2 Marta letter (marta-week2-advice-letter) are the owner's own test text, not a learner's.",
   "cases": [
     {
       "id": "pamplona-week4",
