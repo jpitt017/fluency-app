@@ -1,3 +1,5 @@
+import { courseAudioUrl } from './course-audio-address.mjs';
+
 export type SayItEntry = {
   written: string;
   /** British IPA for every sound the note talks about. */
@@ -5,7 +7,7 @@ export type SayItEntry = {
   ipa?: string;
   /** The note, with respellings in quotes and no IPA. */
   tip: string;
-  /** The recorded British clip. Without one the line has no Listen button. */
+  /** The recorded British clip. Without one the line has no Listen button. The content has only its file; `learnerSayItLines` adds the address. */
   audioUrl?: string | null;
 };
 
@@ -15,6 +17,11 @@ export type SayItEntry = {
  */
 export function sayItHasAudio(entries: readonly { audioUrl?: string | null }[]): boolean {
   return entries.length > 0 && entries.every((entry) => Boolean(entry.audioUrl?.trim()));
+}
+
+/** The lines as the learner gets them, each with the full address of its clip. */
+export function learnerSayItLines(entries: readonly SayItEntry[] = []): SayItEntry[] {
+  return entries.map((entry) => ({ ...entry, audioUrl: courseAudioUrl(entry.audioUrl) }));
 }
 
 /** The note in parts: **was** marks the word it explains, shown in bold. */
