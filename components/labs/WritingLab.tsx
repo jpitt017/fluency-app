@@ -1274,7 +1274,7 @@ function WritingLabContent({
                   type="button"
                   onClick={() => setSkipOpen(true)}
                   disabled={loading}
-                  className="text-sm font-semibold text-stone-700 underline disabled:opacity-50"
+                  className="inline-flex min-h-11 items-center text-sm font-semibold text-stone-700 underline disabled:opacity-50"
                 >
                   Skip the second draft
                 </button>
