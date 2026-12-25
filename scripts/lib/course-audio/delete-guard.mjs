@@ -16,6 +16,7 @@
  * 4. Released weeks: a week that is live for learners is never deleted. Revoke
  *    it first, so the files cannot vanish underneath a live page.
  */
+import { WEEK_4_TALK_FILE } from '../../../lib/curriculum/word-clips.mjs';
 
 export const AUDIO_BUCKET = 'course-audio';
 export const DEFAULT_REVIEW_BUCKET = 'course-audio-review';
@@ -136,6 +137,15 @@ export function assertTrialTrackKey(key, bucket = AUDIO_BUCKET) {
   const allowed = TRIAL_WEEKS.flatMap((week) => [`week-${week}-listening.mp3`, `week-${week}-listening.vtt`]);
   if (!allowed.includes(key.slice(TRIAL_PREFIX.length))) {
     throw new Error(`Refusing "${key}": it is not one of the trial track files (${allowed.length} allowed)`);
+  }
+  return key;
+}
+
+/** The newer Week 4 talk: one exact file, in the public bucket only. */
+export function assertWeek4TalkKey(key, bucket = AUDIO_BUCKET) {
+  assertTrialObjectKey(key, bucket);
+  if (bucket !== AUDIO_BUCKET || key !== `${TRIAL_PREFIX}${WEEK_4_TALK_FILE}`) {
+    throw new Error(`Refusing "${bucket}/${key}": it is not the newer Week 4 talk`);
   }
   return key;
 }

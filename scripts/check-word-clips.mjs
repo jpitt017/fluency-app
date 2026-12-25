@@ -2,16 +2,20 @@
 /**
  * Stops a merge that would show a Listen button with no sound. When `released`
  * in lib/curriculum/word-clips.json is on, every word card clip must be online.
+ * The same goes for week-4-talk.json and the newer Week 4 talk.
  * It only asks for public files, as a learner's browser does, and uses no key.
  */
 import { pathToFileURL } from 'node:url';
-import { WORD_CLIPS, wordClipUrl } from '../lib/curriculum/word-clips.mjs';
+import { WEEK_4_TALK, WEEK_4_TALK_FILE, WORD_CLIPS, WORD_CLIP_FOLDER, wordClipUrl } from '../lib/curriculum/word-clips.mjs';
 import { readVocabPlan } from './lib/course-audio/vocab-trial.mjs';
 
-export async function missingWordClips({ config = WORD_CLIPS, fetchImpl = globalThis.fetch, wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms)) } = {}) {
-  if (config.released !== true) return [];
-  const check = async ({ name, week, text }) => {
-    const url = wordClipUrl(week, { target: text }, config);
+export async function missingWordClips({ config = WORD_CLIPS, talk = WEEK_4_TALK, fetchImpl = globalThis.fetch, wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms)) } = {}) {
+  const clips = [];
+  if (config.released === true) {
+    for (const { name, week, text } of await readVocabPlan()) clips.push({ name, url: wordClipUrl(week, { target: text }, config) });
+  }
+  if (talk.released === true) clips.push({ name: 'the Week 4 talk', url: `${WORD_CLIP_FOLDER}${WEEK_4_TALK_FILE}` });
+  const check = async ({ name, url }) => {
     let problem;
     for (let attempt = 1; attempt <= 3; attempt += 1) {
       if (attempt > 1) await wait(2_000 * attempt);
@@ -25,15 +29,16 @@ export async function missingWordClips({ config = WORD_CLIPS, fetchImpl = global
     }
     return `${name}: ${problem}`;
   };
-  return (await Promise.all((await readVocabPlan()).map(check))).filter(Boolean);
+  return (await Promise.all(clips.map(check))).filter(Boolean);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const missing = await missingWordClips();
   if (missing.length) {
-    console.error(`::error::Word card clips are switched on, but ${missing.length} are not online. Do not merge.\n${missing.join('\n')}`);
+    console.error(`::error::Clips are switched on, but ${missing.length} are not online. Do not merge.\n${missing.join('\n')}`);
     process.exitCode = 1;
   } else {
-    console.log(WORD_CLIPS.released ? 'All word card clips are online.' : 'Word card clips are switched off: nothing to check.');
+    const state = ({ released }) => (released ? 'switched on and online' : 'switched off, not checked');
+    console.log(`Word card clips: ${state(WORD_CLIPS)}. Week 4 talk: ${state(WEEK_4_TALK)}.`);
   }
 }

@@ -583,19 +583,37 @@ While it is `false`, no card points at a new clip.
 2. Leave the files in Storage. Nothing points at them, and a page that is still open
    keeps working. Never delete them while the switch is on.
 
-If a card's word or sentence changes later, `tests/unit/vocab-release.test.mjs`
-fails until the clip is recorded, approved and released again.
+While a switch is on, a unit test fails if a card's word or sentence, or the Week 4
+talk, no longer matches its approved clip.
 
 ### Week 4 talk only
 
 `mode: speaking-week-4-talk` records the Week 4 model talk again and nothing
 else: 687 characters, with a limit of 1,400 for a retry. `dry_run` shows the text
 and the count. The clip goes to the private review bucket and the run's artifact.
-The new text goes live with a merge, so make the PR ready and green first, run
-`speaking-release` for week 4, and merge straight after. For those minutes the talk
-has one sentence more than the page. The other order shows a sentence that nobody
-hears. A browser that has just played the old talk can keep it for up to an hour. "1890" is sent as "eighteen ninety"; the page
+"1890" is sent as "eighteen ninety"; the page
 keeps the number.
+
+#### Release and undo
+
+The new text and the new talk go live in the same merge, so there is no time
+between them. `speaking-week-4-release` uploads the approved talk under a new name,
+`speaking-week-4-model-2.mp3`, which no page uses yet. The older talk and the three
+pronunciation clips are never written, and no database row changes.
+
+1. Run `mode: speaking-week-4-release` with `dry_run`, then without it, with the
+   usual checkbox and phrase. The approved run, the SHA-256 of its download and the
+   hash of its text are fixed in `lib/curriculum/week-4-talk.json`. The real run also
+   compares the file with the one in the private review bucket, and with the one
+   online after the upload. The run's artifact is kept for 3 days only.
+2. When it is green, set `released` to `true` in that file, in the PR with the new
+   text. CI fails if the talk is not online. Then merge.
+
+To undo it, set `released` to `false` **and** take the new sentence out of the model
+in the same PR. The older talk is still in its place. Leave the new file in Storage.
+
+`speaking-release` refuses Week 4, because it would copy the newer talk over the
+older one.
 
 ### Marking
 

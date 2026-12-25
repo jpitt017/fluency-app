@@ -4,6 +4,7 @@ import speakingSupport from '../../supabase-b1-b2/content/curriculum/speaking-su
 import { createServerSupabase } from '@/utils/supabase/server';
 import { publicSpeakingSupport } from './speaking-support.mjs';
 import { getCachedWeekAudio } from './syllabus-cache';
+import { modelTalkUrl } from './word-clips.mjs';
 import { isUnheardTake } from '@/lib/b1b2/week-speaking-checks.mjs';
 import { deletedWeekRecordings, weekSpeakingAttemptRecordings, weekSpeakingTakeRecording } from '@/lib/b1b2/week-speaking-recordings.mjs';
 import {
@@ -249,7 +250,7 @@ export async function loadWeekSpeakingSupport(weekNumber: number) {
   const unlocked = Boolean(flow?.model_unlocked && attempt?.first_recording_path && attempt.first_transcript);
   // The recorded model clip is the only audio this player offers. Its address is
   // in the database once the clip is released; there is no synthesised substitute.
-  const modelAudioUrl = (await getCachedWeekAudio(weekNumber))?.modelAudioUrl ?? null;
+  const modelAudioUrl = modelTalkUrl(weekNumber, (await getCachedWeekAudio(weekNumber))?.modelAudioUrl ?? null);
   const visibleTakes = takes.filter((take) =>
     ['ready', 'checking', 'checked', 'abandoned'].includes(take.status),
   );

@@ -45,7 +45,7 @@ export async function readApprovedVocabClips({ artifactDir, approved = WORD_CLIP
 }
 
 /** Downloads a public file as a learner would, and compares it with the approved one. */
-async function assertOnline({ name, url, sha256: expected }, { fetchImpl, wait }) {
+export async function assertOnline({ name, url, sha256: expected }, { fetchImpl, wait }) {
   let problem;
   for (let attempt = 1; attempt <= 3; attempt += 1) {
     try {

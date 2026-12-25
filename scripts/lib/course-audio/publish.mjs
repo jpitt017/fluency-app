@@ -16,6 +16,7 @@
  * enforced here, not only in the CLI.
  */
 
+import { WEEK_4_TALK_FILE } from '../../../lib/curriculum/word-clips.mjs';
 import {
   AUDIO_BUCKET,
   DEFAULT_REVIEW_BUCKET,
@@ -31,6 +32,7 @@ import {
   assertTrialTrackKey,
   assertTrialWeek,
   assertVocabKey,
+  assertWeek4TalkKey,
   isTrialFileName,
   reviewObjectKeys,
   trialObjectKeys,
@@ -177,6 +179,8 @@ export async function uploadToBucket(client, target) {
       assertSayItKey(target.key, bucket);
     } else if (VOCAB_FILE.test(target.key.slice(TRIAL_PREFIX.length))) {
       assertVocabKey(target.key, bucket);
+    } else if (target.key === `${TRIAL_PREFIX}${WEEK_4_TALK_FILE}`) {
+      assertWeek4TalkKey(target.key, bucket);
     } else {
       assertTrialTrackKey(target.key, bucket);
     }

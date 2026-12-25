@@ -986,7 +986,7 @@ test('the Week 3 sample reads three of each speaker\'s longest lines, at the cou
 test('the workflow offers a one-week voice sample and ships it as the `week-sample` artifact', () => {
   assert.match(
     workflow,
-    /options: \[speaking-voice-check, speaking-generate, speaking-week-4-talk, speaking-release, speaking-revoke, say-it-generate, say-it-level, say-it-release, vocab-generate, vocab-release, voice-check, voice-sample, generate, review, release, revoke, delete, delete-probes, list\]/,
+    /options: \[speaking-voice-check, speaking-generate, speaking-week-4-talk, speaking-week-4-release, speaking-release, speaking-revoke, say-it-generate, say-it-level, say-it-release, vocab-generate, vocab-release, voice-check, voice-sample, generate, review, release, revoke, delete, delete-probes, list\]/,
   );
   assert.match(workflow, /description: 'voice-sample: pace profile \(b1 is the course pace\)'/);
   assert.match(workflow, /options: \[b1\]/, 'the warm profile is gone');
@@ -1141,7 +1141,7 @@ test('speaking release copies only one week from private to public and does not 
 });
 
 test('the speaking mode exposes private generation and gated release, with a review artifact', () => {
-  assert.match(workflow, /options: \[speaking-voice-check, speaking-generate, speaking-week-4-talk, speaking-release,/);
+  assert.match(workflow, /options: \[speaking-voice-check, speaking-generate, speaking-week-4-talk, speaking-week-4-release, speaking-release,/);
   assert.match(workflow, /name: speaking-review\n/);
   assert.match(workflow, /path: audio-out\/speaking-01-04\//);
   assert.match(workflow, /inputs\.mode == 'speaking-release'/);

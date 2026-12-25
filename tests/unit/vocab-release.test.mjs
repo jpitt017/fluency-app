@@ -96,8 +96,9 @@ test('a failed upload, or a different or missing file online, fails the release'
   await assert.rejects(releaseVocabClips({ ...options, client, artifactDir, fetchImpl: async () => new Response('', { status: 404 }) }), /HTTP 404/);
 });
 
-test('the cards still say what the approved clips say', () => {
-  assert.equal(spokenTextSha256(plan), WORD_CLIPS.textSha256,
+test('while the switch is on, the cards say what the approved clips say', () => {
+  assert.notEqual(spokenTextSha256(plan.map((item) => ({ ...item, parts: ['x'] }))), WORD_CLIPS.textSha256);
+  if (WORD_CLIPS.released) assert.equal(spokenTextSha256(plan), WORD_CLIPS.textSha256,
     'A word card has changed, so its approved clip is wrong. Turn "released" off, or record, approve and release the clip again.');
   assert.match(WORD_CLIPS.artifactSha256, /^[0-9a-f]{64}$/);
 });
@@ -120,9 +121,10 @@ test('CI refuses the switch while any clip is not online, and asks for nothing w
     return url.endsWith(missing) ? new Response('', { status: 400 }) : new Response('', { headers: { 'content-type': 'audio/mpeg' } });
   };
   const never = async () => { throw new Error('no request expected'); };
-  assert.deepEqual(await missingWordClips({ config: { released: false }, fetchImpl: never, wait }), []);
-  assert.deepEqual(await missingWordClips({ config: { released: true }, fetchImpl: online('nothing'), wait }), []);
-  assert.deepEqual(await missingWordClips({ config: { released: true }, fetchImpl: online('vocab-w2-goal.mp3'), wait }), ['vocab-w2-goal: HTTP 400']);
+  assert.deepEqual(await missingWordClips({ config: { released: false }, talk: { released: false }, fetchImpl: never, wait }), []);
+  assert.deepEqual(await missingWordClips({ config: { released: true }, talk: { released: true }, fetchImpl: online('nothing'), wait }), []);
+  assert.deepEqual(await missingWordClips({ config: { released: true }, talk: { released: false }, fetchImpl: online('vocab-w2-goal.mp3'), wait }), ['vocab-w2-goal: HTTP 400']);
+  assert.deepEqual(await missingWordClips({ config: { released: false }, talk: { released: true }, fetchImpl: online('speaking-week-4-model-2.mp3'), wait }), ['the Week 4 talk: HTTP 400']);
   assert.match(readFileSync(new URL('.github/workflows/ci.yml', root), 'utf8'), /run: node scripts\/check-word-clips\.mjs\n/);
 });
 
@@ -144,7 +146,7 @@ test('the workflow: exact download, both confirmations, no voice key, and a dry 
   const release = step('Release the approved word card clips');
   assert.equal(release.env.ALLOW_PRODUCTION_RELEASE, step('Release approved Say it clips').env.ALLOW_PRODUCTION_RELEASE);
   assert.equal(release.env.SUPABASE_SERVICE_ROLE_KEY, "${{ !inputs.dry_run && secrets.SUPABASE_SERVICE_ROLE_KEY || '' }}");
-  const fetchStep = step('Fetch the approved word card clips');
+  const fetchStep = step('Fetch the approved clips');
   assert.ok(steps.indexOf(fetchStep) < steps.indexOf(release));
   assert.match(fetchStep.run, /sha256sum --check --strict/);
   assert.ok(fetchStep.run.indexOf('sha256sum') < fetchStep.run.indexOf('unzip'));

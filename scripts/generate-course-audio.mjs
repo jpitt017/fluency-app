@@ -33,6 +33,8 @@
  *                           clips into ./vocab-levelled/ (--source-run N,
  *                           --target -18): no key, Storage or database write
  *
+ *   --speaking-week-4-release DIR  upload the approved Week 4 talk in DIR under
+ *                           its new name; same override and --dry-run
  *   --vocab-release DIR     upload the approved word card clips in DIR to the
  *                           public bucket (production needs the release
  *                           override); --dry-run only checks the files
@@ -124,6 +126,7 @@ import {
 } from './lib/course-audio/say-it-trial.mjs';
 import { VOCAB_CHARACTER_LIMIT, generateVocabClips, planVocabRun } from './lib/course-audio/vocab-trial.mjs';
 import { finishVocabClips } from './lib/course-audio/vocab-level.mjs';
+import { readApprovedTalk, releaseWeek4Talk } from './lib/course-audio/week-4-talk-release.mjs';
 import { readApprovedVocabClips, releaseVocabClips } from './lib/course-audio/vocab-release.mjs';
 import { SAY_IT_PEAK_DBTP, comparisonAdvice, levelSayItClips, measureCourseAudio, parseTargetLufs } from './lib/course-audio/say-it-level.mjs';
 
@@ -896,6 +899,9 @@ async function speakingGenerate(week4TalkOnly = false) {
 async function releaseSpeaking(weeks) {
   if (weeks.length !== 1) throw new Error('--speaking-release requires exactly one week per run');
   weeks.forEach((week) => assertTrialWeek(week));
+  // It copies all four clips over the ones that learners hear. For Week 4 that
+  // would put the newer talk in the older one's place, and leave no way back.
+  if (weeks.includes(4)) throw new Error('The Week 4 talk has its own release: use speaking-week-4-release');
   const verdict = checkApprovalTarget({ url: supabaseUrl, bypass: isApprovalBypassRequested() });
   if (!verdict.ok) throw new Error(verdict.reason);
   const client = requireSupabase();
@@ -1125,8 +1131,27 @@ async function vocabRelease(artifactDir) {
   }
 }
 
+/** Uploads the approved Week 4 talk under its new name. --dry-run only checks the file. */
+async function week4TalkRelease(artifactDir) {
+  if (!artifactDir || artifactDir.startsWith('--')) throw new Error('--speaking-week-4-release needs the folder of the approved talk');
+  let clip;
+  if (dryRun) {
+    clip = await readApprovedTalk({ artifactDir });
+  } else {
+    const verdict = checkApprovalTarget({ url: supabaseUrl, bypass: isApprovalBypassRequested() });
+    if (!verdict.ok) throw new Error(verdict.reason);
+    clip = await releaseWeek4Talk({ client: requireSupabase(), url: supabaseUrl, artifactDir });
+  }
+  const result = dryRun
+    ? 'Dry run: this is the approved Week 4 talk. Nothing was uploaded.'
+    : 'The approved Week 4 talk is online and correct. Learners hear it once "released" is on in lib/curriculum/week-4-talk.json.';
+  console.log(`${result}\n  ${clip.name}: ${clip.sha256}`);
+  if (process.env.GITHUB_STEP_SUMMARY) await appendSummary(`# Week 4 talk ${dryRun ? '— release dry run' : 'uploaded'}`, '', result, '', `${clip.name}: ${clip.sha256}`);
+}
+
 async function main() {
   if (args.includes('--vocab-generate')) return vocabGenerate(args[args.indexOf('--vocab-generate') + 1], args[args.indexOf('--earlier-run') + 1], nameListArg('--only'));
+  if (args.includes('--speaking-week-4-release')) return week4TalkRelease(args[args.indexOf('--speaking-week-4-release') + 1]);
   if (args.includes('--vocab-release')) return vocabRelease(args[args.indexOf('--vocab-release') + 1]);
   if (args.includes('--vocab-level')) return vocabLevel(args[args.indexOf('--vocab-level') + 1], args[args.indexOf('--source-run') + 1], parseTargetLufs(args[args.indexOf('--target') + 1]));
   if (args.includes('--say-it-generate')) return sayItGenerate(nameListArg('--only'));
