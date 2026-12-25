@@ -26,7 +26,8 @@ import {
   reviewCountLine,
 } from '@/lib/b1b2/review-queue.mjs';
 import { cardSeconds as clockCardSeconds, hasSessionEnded, nowMs, secondsSince } from '@/lib/b1b2/review-clock.mjs';
-import { REVIEW_QUESTION_PREFIX, reviewCardLabel, typedOnlyPart } from '@/lib/b1b2/review-card-format.mjs';
+import { isRewritePrompt, REWRITE_INSTRUCTION } from '@/lib/curriculum/learner-instructions.mjs';
+import { REVIEW_QUESTION_PREFIX, isTrueFalseCard, reviewCardLabel, typedOnlyPart } from '@/lib/b1b2/review-card-format.mjs';
 import type { ReviewQueueCard } from '@/lib/b1b2/types';
 import ReviewExtraPractice, { HighlightedCollocation } from './ReviewExtraPractice';
 import { FormBox } from './FeedbackBits';
@@ -302,6 +303,8 @@ export default function ErrorReviewStudio({
   // Extra words are word cards too: they are answered by recall.
   const isVocab = card.type !== 'error';
   const isQuestion = card.type === 'error' && card.prompt_sentence.startsWith(REVIEW_QUESTION_PREFIX);
+  const isTrueFalse = isQuestion && isTrueFalseCard(card.corrected_sentence);
+  const isRewrite = card.type === 'error' && !isQuestion && isRewritePrompt(card.prompt_sentence);
   const errorMeta = card.type === 'error' ? card.reviewMeta : undefined;
   const vocabMeta = card.type === 'vocab' ? card.vocabMeta : undefined;
   const formBox = checkResult?.formBox ?? errorMeta?.formBox ?? null;
@@ -538,19 +541,25 @@ export default function ErrorReviewStudio({
   // gap, the brackets and the answer. The full sentence is enough.
   const showChanges = !isQuestion && !isGapCard && hasRealChanges(diffTokens);
 
-  const errorPromptHeading = isQuestion
+  const errorPromptHeading = isTrueFalse
+    ? 'True or false?'
+    : isQuestion
     ? 'Answer this question without hints:'
     : hasChoices
       ? 'Choose the missing word(s):'
       : isGapCard
         ? 'Complete the sentence without hints:'
-        : 'Fix this sentence without hints:';
+        : isRewrite
+          ? REWRITE_INSTRUCTION
+          : 'Fix this sentence without hints:';
 
   const cardLabel = reviewCardLabel({
     type: isVocab ? 'vocab' : 'error',
     category: card.type === 'error' ? card.category : 'collocation',
     cardFormat: card.type === 'error' ? card.card_format : 'fix_sentence',
     isQuestion,
+    isTrueFalse,
+    isRewrite,
     hasChoices,
     isGap: isGapCard,
     isParticiple: Boolean(errorMeta?.isParticiple),
