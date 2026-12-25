@@ -9,7 +9,7 @@ import { restoreInputAnswer } from '../../lib/curriculum/input-feedback.mjs';
 import { VOCABULARY_STEP_INSTRUCTIONS, WORDS_WITH_AUDIO_INSTRUCTION } from '../../lib/curriculum/learner-instructions.mjs';
 import { grammarApostropheReason, grammarFixHint, grammarGapHint, grammarLearnerSentence, isTwoTryGrammarItem } from '../../lib/curriculum/grammar-marking.mjs';
 import { buildLabTopics } from '../../lib/curriculum/lab-topics.mjs';
-import { pronunciationFocusForWeek } from '../../lib/curriculum/pronunciation-focus.mjs';
+import { pronunciationFocusForWeek } from '../../lib/curriculum/pronunciation-support.mjs';
 import { WRITING_TYPES, writingLabTasksForWeek } from '../../lib/curriculum/writing-lab-tasks.mjs';
 import { buildWritingTaskIndex, nextWritingTaskId } from '../../lib/curriculum/writing-lab-rotation.mjs';
 import { PLACEMENT_LEVELS, savedLevelTestResult } from '../../lib/curriculum/placement-progress.mjs';

@@ -333,7 +333,8 @@ jobs:
           NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
           NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder-anon-key
       # The scripts a browser downloads hold no known answer or model sentence.
-      - run: node --test tests/unit/answer-bundle.test.mjs
+      # Nor any text of a week in preparation.
+      - run: node --test tests/unit/answer-bundle.test.mjs tests/unit/draft-week-bundle.test.mjs
         env:
           CHECK_BUILT_SCRIPTS: '1'
       # Run last so the report is still produced after every test/build, even
