@@ -567,7 +567,9 @@
               "options": [],
               "key": "had gone",
               "accepted": [
-                "'d gone"
+                "'d gone",
+                "had already gone",
+                "'d already gone"
               ],
               "reason": "Use the past perfect for the earlier action: people went home before I got to the party.",
               "rule": "past-perfect",
@@ -587,7 +589,9 @@
               },
               "hint": "Most people left before the speaker arrived. Which tense shows the earlier action?",
               "acceptedWhy": {
-                "'d gone": "'d gone is the short form of had gone."
+                "'d gone": "'d gone is the short form of had gone.",
+                "had already gone": "Already is also correct: it shows that they went home before that moment.",
+                "'d already gone": "'d already gone is the short form of had already gone."
               }
             },
             {
@@ -923,7 +927,9 @@
                 "'d never seen",
                 "never saw",
                 "hadn't ever seen",
-                "had not ever seen"
+                "had not ever seen",
+                "hadn't seen",
+                "had not seen"
               ],
               "reason": "We look back from a moment in the past (when I moved). Before that, it had not happened, so we use had + never + past participle.",
               "rule": "past-perfect",
@@ -932,7 +938,9 @@
                 "'d never seen": "'d never seen is the short form of had never seen.",
                 "never saw": "Never saw also describes something that had not happened before you moved.",
                 "hadn't ever seen": "Hadn't ever is also correct: it means the same as had never.",
-                "had not ever seen": "Hadn't ever is also correct: it means the same as had never."
+                "had not ever seen": "Hadn't ever is also correct: it means the same as had never.",
+                "hadn't seen": "Hadn't seen is also correct: it means that this was new for you.",
+                "had not seen": "Had not seen is also correct: it means that this was new for you."
               },
               "formBox": {
                 "verb": "see",
@@ -1001,13 +1009,17 @@
               "options": [],
               "key": "had eaten",
               "accepted": [
-                "'d eaten"
+                "'d eaten",
+                "had already eaten",
+                "'d already eaten"
               ],
               "reason": "The eating finished before the film ended, so use the past perfect: had eaten.",
               "rule": "past-perfect",
               "hint": "The popcorn was finished before the film ended. Which tense shows the earlier action?",
               "acceptedWhy": {
-                "'d eaten": "'d eaten is the short form of had eaten."
+                "'d eaten": "'d eaten is the short form of had eaten.",
+                "had already eaten": "Already is also correct: it shows that the eating finished before that moment.",
+                "'d already eaten": "'d already eaten is the short form of had already eaten."
               },
               "formBox": {
                 "verb": "eat",
@@ -1864,7 +1876,9 @@
                 "'m not going to tell",
                 "am not going to tell",
                 "'m not telling",
-                "am not telling"
+                "am not telling",
+                "will never tell",
+                "'ll never tell"
               ],
               "reason": "A promise is a decision made now, so we use will; the negative short form is won't.",
               "rule": "will-offer-opinion",
@@ -1875,7 +1889,9 @@
                 "'m not going to tell": "Going to is also correct: it says you have already decided to keep the secret.",
                 "am not going to tell": "Going to is also correct: it says you have already decided to keep the secret.",
                 "'m not telling": "The present continuous is also correct: in conversation, it shows you are sure you won't do it.",
-                "am not telling": "The present continuous is also correct: in conversation, it shows you are sure you won't do it."
+                "am not telling": "The present continuous is also correct: in conversation, it shows you are sure you won't do it.",
+                "will never tell": "Will never tell is also correct: it makes the promise stronger.",
+                "'ll never tell": "'ll never tell is the short form of will never tell."
               }
             },
             {
@@ -4631,11 +4647,16 @@
               "prompt": "Today, Spanish and Catalan ___ (speak) in Barcelona.",
               "options": [],
               "key": "are spoken",
-              "accepted": [],
+              "accepted": [
+                "are still spoken"
+              ],
               "reason": "A fact now with a plural subject: are + past participle. speak – spoke – spoken.",
               "rule": "present-simple-passive",
               "group": "Verb forms",
-              "hint": "Two languages, and a fact now. Which form of be, and what is the participle of speak?"
+              "hint": "Two languages, and a fact now. Which form of be, and what is the participle of speak?",
+              "acceptedWhy": {
+                "are still spoken": "Still is also correct: it says that this continues today."
+              }
             },
             {
               "id": "W4-VF2",
@@ -4657,11 +4678,16 @@
               "prompt": "Even today, these chairs ___ (make) by hand in a small village.",
               "options": [],
               "key": "are made",
-              "accepted": [],
+              "accepted": [
+                "are still made"
+              ],
               "reason": "A fact now with a plural subject: are + past participle. make – made – made.",
               "rule": "present-simple-passive",
               "group": "Verb forms",
-              "hint": "This is a fact now, and chairs is plural. Which form of be, and what is the participle of make?"
+              "hint": "This is a fact now, and chairs is plural. Which form of be, and what is the participle of make?",
+              "acceptedWhy": {
+                "are still made": "Still is also correct: it says that this continues today."
+              }
             },
             {
               "id": "W4-C1",
@@ -4777,10 +4803,17 @@
               "prompt": "The festival ___ (hold) every August, and this year's starts on Friday.",
               "options": [],
               "key": "is held",
-              "accepted": [],
+              "accepted": [
+                "is always held",
+                "'s always held"
+              ],
               "reason": "It happens every year, and the festival is the focus, so use the present passive. Hold changes to held.",
               "rule": "present-simple-passive",
-              "hint": "It happens every August. Use is or are + the past participle of the verb in brackets."
+              "hint": "It happens every August. Use is or are + the past participle of the verb in brackets.",
+              "acceptedWhy": {
+                "is always held": "Always is also correct: it says that this happens every year.",
+                "'s always held": "'s always held is the short form of is always held."
+              }
             },
             {
               "id": "W4-G2",

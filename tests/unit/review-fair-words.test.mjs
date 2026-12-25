@@ -288,3 +288,44 @@ test('a "(1 word)" gap keeps its one answer, names the word and never says "Not 
   assert.equal(ai.charged, 0);
   assert.match(readFileSync('components/b1b2/ReviewExtraPractice.tsx', 'utf8'), /result\.fixedWord \? '' : result\.correct/);
 });
+
+test('extra practice accepts the other gap answers the teacher chose, and no others', async () => {
+  const { post, ai } = await practiceRoute({ verdict: AI_RIGHT });
+  const chosen = {
+    'VR-W1-regret-2': ['will regret', "'ll regret"],
+    'VR-W1-settle-down-2': ['have settled', 'had settled', 'are settling', 'will settle', "'ll settle"],
+    'VR-W1-keep-in-touch-2': ['been keeping'],
+    'VR-W1-make-progress-2': ['is making', "'s making", 'had made', "'d made"],
+    'VR-W2-intend-2': ['intended', "'m intending", 'am intending'],
+    'VR-W2-plan-to-2': ['planned', 'have planned', "'ve planned", 'were planning'],
+    'VR-W3-make-an-effort-2': ['have made', 'be making'],
+    'VR-W3-get-in-touch-2': ['be getting'],
+    'VR-W4-be-delayed-2': ['has been delayed', "'s been delayed", 'had been delayed', 'will be delayed', "'ll be delayed"],
+    'VR-W4-stop-overnight-2': ['stop', 'have stopped', 'had stopped', 'are stopping', 'will stop', "'ll stop"],
+    'VR-W4-break-your-journey-2': ['break', 'have broken', "'ve broken", 'had broken', 'are breaking', 'will break', "'ll break"],
+    'W4-VF3': ['are still made'],
+  };
+  for (const [id, answers] of Object.entries(chosen)) for (const answer of answers) {
+    const { body } = await post(id, answer);
+    assert.equal(body.correct, true, `${id}: ${answer}`);
+    // "Past simple of break is broke" would not explain "'ll break".
+    if (id.startsWith('VR-')) assert.equal(body.feedback, 'That is right.', `${id}: ${answer}`);
+  }
+  assert.match((await post('VR-W4-break-your-journey-2', 'broke')).body.feedback, /broke/);
+  for (const [id, answer] of [['VR-W3-fall-out-with-2', 'had fallen'], ['VR-W4-break-your-journey-2', 'have broke'], ['VR-W4-be-delayed-2', 'delayed']]) {
+    assert.equal((await post(id, answer)).body.correct, false, `${id}: ${answer}`);
+  }
+  assert.equal(ai.charged, 0);
+});
+
+test('extra practice: the other modal is correct English, not a mistake', async () => {
+  const { post, ai } = await practiceRoute({ verdict: AI_RIGHT });
+  for (const answer of ['Could ... borrow', 'could borrow', 'Could I borrow your charger?']) {
+    const { body } = await post('W3-G5', answer);
+    assert.equal(body.notice?.message, 'This is correct English, but use the words in brackets.', answer);
+  }
+  assert.equal((await post('W3-G5', 'Could borrow', { again: true })).body.notice.correctSentence, 'Can I borrow your charger?');
+  assert.ok((await post('W3-E3', 'Can ask')).body.notice);
+  assert.equal((await post('W3-G5', 'Must borrow')).body.correct, false);
+  assert.equal(ai.charged, 0);
+});

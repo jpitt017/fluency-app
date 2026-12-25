@@ -54,7 +54,7 @@ const FIX_WRONG = [
   ['the past simple', 'I have started this course in January.', 'I started this course in January.', 'I have begun this course in January.'],
   ['the past simple', 'Last night we have eaten at a new restaurant.', 'Last night we ate at a new restaurant.', 'Last night we have had dinner at a new restaurant.'],
   ['the present perfect with since', 'I know Marta since 2015.', 'I have known Marta since 2015.', 'I am knowing Marta since 2015.'],
-  ['the present perfect with for', 'We live in this flat for six months.', 'We have lived in this flat for six months.', 'We are living in this flat for six months.'],
+  ['the present perfect with for', 'We live in this flat for six months.', 'We have lived in this flat for six months.', 'We living in this flat for six months.'],
   ['the present perfect with for', 'We live in this flat for six months.', 'We have lived in this flat for six months.', 'We have lived in this flat since six months.'],
   ['used to', 'When I was a child, I was used to climb trees.', 'When I was a child, I used to climb trees.', 'When I was a child, I used climb trees.'],
   ['the past perfect', 'When I got to the station, the train already left.', 'When I got to the station, the train had already left.', 'When I got to the station, the train has already left.'],

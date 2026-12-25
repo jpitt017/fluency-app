@@ -12,7 +12,7 @@ import {
   provenMistakeFeedback,
   wrongPhraseFeedback,
 } from '@/lib/curriculum/fix-feedback.mjs';
-import { isOpenAnswerItem, savedOpenAnswerNotice } from '@/lib/curriculum/open-answer.mjs';
+import { canBeWithoutMark, needsOpenCheck, savedOpenAnswerNotice } from '@/lib/curriculum/open-answer.mjs';
 import { decideOpenAnswer, readOpenAnswers } from '@/lib/curriculum/open-answer-check';
 import { effectiveGrammarMark } from '@/lib/curriculum/week-grammar-saved-mark';
 import { createServerSupabase } from '@/utils/supabase/server';
@@ -182,11 +182,12 @@ export async function POST(request: Request) {
 
   // Fix and word-order questions have more than one correct answer. The word
   // rules refuse only a proven mistake; the shared AI check decides the rest.
-  if (isOpenAnswerItem(item)) {
+  // In two permission gaps, the other modal is good English: never wrong, no AI.
+  if (canBeWithoutMark(item)) {
     const saved = await readOpenAnswers(admin, { userId: user.id, week: week.number, id: item.id });
     if (!saved) return NextResponse.json({ error: LEARNER_MESSAGES.saveFailed }, { status: 503 });
     sawAnswer = savedOpenAnswerNotice(item, saved)?.done === true;
-    if (!alreadyFinal && !correct) {
+    if (!alreadyFinal && !correct && needsOpenCheck(item, answerText(answer))) {
       const decision = await decideOpenAnswer({
         client, admin, endpoint: '/api/week/grammar/mark', userId: user.id, week: week.number, item, answer: answerText(answer), saved,
       });

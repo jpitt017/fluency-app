@@ -102,6 +102,45 @@ test('good English without the words in brackets gets another try, never "wrong"
   });
 });
 
+test('the other modal in a two-gap question is correct English and uses no try', async ({ page }) => {
+  await withLearner(page, 'fair-weekly-modal', async (admin, user) => {
+    const open = async () => {
+      await page.goto('/week/3/grammar');
+      const grammar = page.getByTestId('grammar-practice');
+      await goToStep(grammar, 3);
+      const question = grammar.getByText('___ I ___ (can / borrow) your charger?');
+      for (const tab of await grammar.getByRole('tab').all()) {
+        await tab.click();
+        await expect(tab).toHaveAttribute('aria-selected', 'true');
+        if (await question.isVisible()) break;
+      }
+      await expect(question).toBeVisible();
+      // Opening a page works out the week again, so Week 3 is opened after it.
+      const moved = await admin.from('profiles').update({ current_week: 3 }).eq('id', user.id).select('current_week').single();
+      expect(moved.data?.current_week).toBe(3);
+      return grammar.locator('#practice-item-W3-G5');
+    };
+    let item = await open();
+    await item.getByLabel('Blank 1').fill('Could');
+    await item.getByLabel('Blank 2').fill('borrow');
+    await check(page, item, '/api/week/grammar/mark');
+    await expect(notice(item)).toContainText('This is correct English, but use the words in brackets.');
+    await expect(notice(item)).toContainText('This did not use a try.');
+    await expect(notice(item)).not.toContainText('One correct answer');
+    await expect(item.getByText(/Not quite|Not yet/)).toHaveCount(0);
+    await shot(page, '6-other-modal');
+
+    // A reload keeps both gaps and the message.
+    item = await open();
+    await expect(item.getByLabel('Blank 1')).toHaveValue('Could');
+    await expect(item.getByLabel('Blank 2')).toHaveValue('borrow');
+    await expect(notice(item)).toContainText('use the words in brackets');
+    await item.getByLabel('Blank 1').fill('Can');
+    expect((await check(page, item, '/api/week/grammar/mark')).correct).toBe(true);
+    await expect(item.getByText('Full sentence: Can I borrow your charger?')).toBeVisible();
+  });
+});
+
 test('signed out, a participle Fix nobody can check is not a mistake', async ({ page }) => {
   await page.goto('/labs#verb-forms');
   const section = page.locator('section#verb-forms');

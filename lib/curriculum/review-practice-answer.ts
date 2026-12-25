@@ -2,8 +2,11 @@ import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import details from '../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json';
 import vocabPractice from '../../supabase-b1-b2/content/curriculum/vocab-review-practice-weeks-01-04.json';
+import { expandGapAttempt } from './review-card-enrichment.mjs';
 import { judgeOpenAnswer } from './open-answer-check';
-import { isOpenAnswerItem, openAnswerNotice, otherAnswerMessage, type OpenAnswerNotice, type OpenItem } from './open-answer.mjs';
+import { answersEquivalent } from '../b1b2/contractions.mjs';
+import { fullSentenceFor } from './answer-feedback.mjs';
+import { needsOpenCheck, openAnswerNotice, otherAnswerMessage, type OpenAnswerNotice, type OpenItem } from './open-answer.mjs';
 
 export type ReviewPracticeResult = {
   correct: boolean;
@@ -21,6 +24,7 @@ export type ReviewPracticeAnswer =
 const items = new Map<string, OpenItem>(
   details.weeks.flatMap((week) => week.grammar.practice.items as OpenItem[]).map((item) => [item.id, item]),
 );
+const vocabGaps = new Map(vocabPractice.items.filter((item) => !item.options.length).map((item) => [item.id, item]));
 /** Gaps that say "(1 word)": they practise one word and keep it as the only answer. */
 const oneWordGaps = new Map(
   vocabPractice.items.filter((item) => item.prompt.includes('(1 word)')).map((item) => [item.id, item.key]),
@@ -42,15 +46,23 @@ export async function reviewPracticeAnswer({
   /** The learner already got "This is correct English, but…" for this item. */
   again: boolean;
 }): Promise<ReviewPracticeAnswer> {
-  if (marked.correct) return { result: marked };
+  if (marked.correct) {
+    // The saved reason explains our form ("Past simple of break is broke"), so
+    // another correct form does not get it.
+    const gap = vocabGaps.get(itemId);
+    const ours = !gap || [gap.key, fullSentenceFor(gap.prompt, gap.key)].some((text) => answersEquivalent(answer, text));
+    return { result: ours ? marked : { ...marked, feedback: 'That is right.' } };
+  }
   const key = oneWordGaps.get(itemId);
   if (key) {
     return { result: { ...marked, fixedWord: true, feedback: `The word we practise here is: ${key}.` } };
   }
   const item = items.get(itemId);
-  if (!item || !isOpenAnswerItem(item)) return { result: marked };
+  // One box for a two-gap question: "Could borrow" is "Could I borrow your charger?".
+  const text = item && [answer, expandGapAttempt(item.prompt, answer) ?? ''].find((written) => needsOpenCheck(item, written));
+  if (!item || !text) return { result: marked };
 
-  const decision = await judgeOpenAnswer({ client, endpoint: '/api/review/practice-check', item, answer });
+  const decision = await judgeOpenAnswer({ client, endpoint: '/api/review/practice-check', item, answer: text });
   if (decision.kind === 'response') return { response: decision.response };
   const { headers } = decision;
   if (decision.kind === 'right') {
@@ -62,7 +74,7 @@ export async function reviewPracticeAnswer({
   const notice = decision.kind === 'unchecked'
     ? openAnswerNotice('unchecked', { answer, correctSentence: marked.correctSentence })
     : openAnswerNotice('other', {
-      answer, done: again, message: otherAnswerMessage(item, answer), correctSentence: marked.correctSentence, hint: item.hint ?? null,
+      answer, done: again, message: otherAnswerMessage(item, text), correctSentence: marked.correctSentence, hint: item.hint ?? null,
     });
   return { result: { notice }, headers };
 }

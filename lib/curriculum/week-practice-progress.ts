@@ -12,7 +12,7 @@ import { readPracticeAttempts, type PracticeAttempt } from './week-practice-atte
 import { effectiveGrammarMark } from './week-grammar-saved-mark';
 import { finalRewriteAttempts } from './rewrite-feedback.mjs';
 import { grammarFixHint, grammarGapHint, grammarLearnerSentence, isTwoTryGrammarItem } from './grammar-marking.mjs';
-import { isOpenAnswerItem, openAnswerRow, savedOpenAnswerNotice, type OpenAnswerNotice } from './open-answer.mjs';
+import { canBeWithoutMark, isOpenAnswerItem, openAnswerRow, savedOpenAnswerNotice, type OpenAnswerNotice } from './open-answer.mjs';
 import { grammarReveal, vocabularyReveal, type FixedReveal } from './fixed-answer-feedback';
 import type { PerfectFormBox } from './form-box';
 import {
@@ -407,7 +407,7 @@ function progressFor({
     const id = fixing ? rowId.slice(4) : rowId;
     const item = grammarItemFor(week, id);
     const saved = answers[id];
-    if (skill !== 'grammar' || !known.has(id) || !item || !isOpenAnswerItem(item)) continue;
+    if (skill !== 'grammar' || !known.has(id) || !item || !canBeWithoutMark(item)) continue;
     const notice = savedOpenAnswerNotice(item, openRows);
     if (!notice) continue;
     if (fixing) {

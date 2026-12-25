@@ -92,7 +92,8 @@ test('server marking covers all fixed items and typed recall spelling rules', as
   assert.equal(markVocabularyAnswer(week, 'V1-R1', 'toke up').correct, false, 'toke is a different real word');
   const wrong = markVocabularyAnswer(bank.weeks[2], 'V3-R1', 'have nothing in common');
   assert.deepEqual(wrong, { correct: false, nearly: false, spelling: false, feedback: 'Not quite.' });
-  assert.equal(markVocabularyAnswer(bank.weeks[1], 'V2-R3', 'planning to').correct, true);
+  assert.equal(markVocabularyAnswer(bank.weeks[1], 'V2-R3', 'plan to').correct, true);
+  assert.equal(markVocabularyAnswer(bank.weeks[1], 'V2-R3', 'planning to').correct, false, '"We planning to visit" is wrong');
   assert.throws(() => markVocabularyAnswer(week, 'V1-S1', 'answer'), /not found/);
 });
 

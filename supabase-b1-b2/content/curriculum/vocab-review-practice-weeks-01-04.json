@@ -153,7 +153,9 @@
       "options": [],
       "key": "regrets",
       "accepted": [
-        "regretted"
+        "regretted",
+        "will regret",
+        "'ll regret"
       ],
       "reason": "Regret is followed by -ing directly, without of: I regret leaving (not regret of leaving)."
     },
@@ -274,7 +276,14 @@
       "prompt": "The children ___ (settle) down quickly at their new school.",
       "options": [],
       "key": "settled",
-      "accepted": [],
+      "accepted": [
+        "have settled",
+        "had settled",
+        "'d settled",
+        "are settling",
+        "will settle",
+        "'ll settle"
+      ],
       "reason": "The past simple of settle is settled: they settled down quickly, so they felt comfortable there."
     },
     {
@@ -298,7 +307,9 @@
       "prompt": "We've ___ (keep) in touch since we left university.",
       "options": [],
       "key": "kept",
-      "accepted": [],
+      "accepted": [
+        "been keeping"
+      ],
       "reason": "Past participle of keep is kept: keep in touch, not hold or maintain in touch."
     },
     {
@@ -324,7 +335,11 @@
       "key": "made",
       "accepted": [
         "has made",
-        "'s made"
+        "'s made",
+        "is making",
+        "'s making",
+        "had made",
+        "'d made"
       ],
       "reason": "Progress always goes with make, not do: My English is making good progress."
     },
@@ -445,7 +460,11 @@
       "prompt": "I ___ (intend) to finish this book before Sunday.",
       "options": [],
       "key": "intend",
-      "accepted": [],
+      "accepted": [
+        "intended",
+        "am intending",
+        "'m intending"
+      ],
       "reason": "Use intend to + verb for a plan."
     },
     {
@@ -617,7 +636,11 @@
       "key": "are planning",
       "accepted": [
         "'re planning",
-        "plan"
+        "plan",
+        "planned",
+        "have planned",
+        "'ve planned",
+        "were planning"
       ],
       "reason": "Use the present continuous for a plan we are making now: We are planning to visit Edinburgh."
     },
@@ -988,7 +1011,11 @@
       "prompt": "We should ___ (make) an effort to keep the kitchen tidy.",
       "options": [],
       "key": "make",
-      "accepted": [],
+      "accepted": [
+        "have made",
+        "'ve made",
+        "be making"
+      ],
       "reason": "We say make an effort, not do an effort."
     },
     {
@@ -1036,7 +1063,9 @@
       "prompt": "I'll ___ (get) in touch with the landlord tomorrow.",
       "options": [],
       "key": "get",
-      "accepted": [],
+      "accepted": [
+        "be getting"
+      ],
       "reason": "Get in touch means contact someone: Get in touch with me when you arrive."
     },
     {
@@ -1349,7 +1378,13 @@
       "options": [],
       "key": "was delayed",
       "accepted": [
-        "is delayed"
+        "is delayed",
+        "has been delayed",
+        "'s been delayed",
+        "had been delayed",
+        "'d been delayed",
+        "will be delayed",
+        "'ll be delayed"
       ],
       "reason": "Use the past passive was delayed: the flight happened later than planned."
     },
@@ -1424,7 +1459,17 @@
       "prompt": "They ___ (stop) overnight at a hotel near the ferry port.",
       "options": [],
       "key": "stopped",
-      "accepted": [],
+      "accepted": [
+        "stop",
+        "have stopped",
+        "'ve stopped",
+        "had stopped",
+        "'d stopped",
+        "are stopping",
+        "'re stopping",
+        "will stop",
+        "'ll stop"
+      ],
       "reason": "Past simple of stop is stopped: stop overnight means stay one night during a journey."
     },
     {
@@ -1472,7 +1517,17 @@
       "prompt": "We ___ (break) our journey with an overnight stay in York.",
       "options": [],
       "key": "broke",
-      "accepted": [],
+      "accepted": [
+        "break",
+        "have broken",
+        "'ve broken",
+        "had broken",
+        "'d broken",
+        "are breaking",
+        "'re breaking",
+        "will break",
+        "'ll break"
+      ],
       "reason": "Past simple of break is broke: break your journey means stop partway through a long trip."
     },
     {

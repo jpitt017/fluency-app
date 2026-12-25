@@ -1061,3 +1061,51 @@ test('gaps keep their fixed answers and never reach the AI', async () => {
     assert.equal(fixture.ai.charged, 0);
   }
 });
+
+test('the other modal in a permission gap is correct English: no mark, no try, no AI', async () => {
+  for (const [id, other, right, sentence] of [
+    ['W3-G5', ['Could', 'borrow'], ['Can', 'borrow'], 'Can I borrow your charger?'],
+    ['W3-E3', ['can', 'ask'], ['Could', 'ask'], 'Could I ask you a question?'],
+  ]) {
+    const fixture = setup({ currentWeek: 3, ai: { verdict: AI_RIGHT } });
+    const first = await ask(fixture, id, other, 3);
+    assert.deepEqual(Object.keys(first.body), ['notice'], id);
+    assert.deepEqual([first.body.notice.message, first.body.notice.done, first.body.notice.correctSentence],
+      ['This is correct English, but use the words in brackets.', false, null]);
+    // A real mistake after it still has both tries.
+    const wrong = await ask(fixture, id, ['Must', other[1]], 3);
+    assert.deepEqual([wrong.body.retry, wrong.body.tries], [true, 1], id);
+    assert.equal((await ask(fixture, id, right, 3)).body.correct, true, id);
+
+    // Twice: one correct answer, the learner can go on, and a reload keeps it.
+    const twice = setup({ currentWeek: 3 });
+    await ask(twice, id, other, 3);
+    const second = await ask(twice, id, other, 3);
+    assert.deepEqual([second.body.notice.done, second.body.notice.correctSentence], [true, sentence], id);
+    const saved = (await twice.progress.loadWeekPracticeProgress(3)).grammar.answers[id];
+    assert.deepEqual(plain(saved.notice), plain(second.body.notice), id);
+    assert.ok(twice.tables.week_grammar_attempts.every((row) => row.correct === true));
+    assert.equal(fixture.ai.charged + twice.ai.charged, 0);
+  }
+  // The whole sentence in one box, and a real mistake with the same modal.
+  const fixture = setup({ currentWeek: 3 });
+  assert.ok((await ask(fixture, 'W3-G5', ['Could I borrow your charger?', 'Could I borrow your charger?'], 3)).body.notice);
+  assert.equal((await ask(fixture, 'W3-G5', ['Could', 'to borrow'], 3)).body.retry, true);
+});
+
+test('the other correct gap answers the teacher chose are right', async () => {
+  const chosen = {
+    'W1-G2': ['had already gone', "'d already gone"], 'W1-E5': ['had already eaten', "'d already eaten"],
+    'W1-V3': ["hadn't seen", 'had not seen'], 'W2-VF1': ['will never tell', "'ll never tell", "I'll never tell"],
+    'W4-VF1': ['are still spoken'], 'W4-VF3': ['are still made'], 'W4-G1': ['is always held', "'s always held"],
+  };
+  for (const [id, answers] of Object.entries(chosen)) {
+    const week = Number(id[1]);
+    for (const answer of answers) {
+      const { body } = await ask(setup({ currentWeek: week }), id, answer, week);
+      assert.equal(body.correct, true, `${id}: ${answer}`);
+      assert.ok(body.reason, `${id}: ${answer}`);
+    }
+  }
+  assert.equal((await ask(setup({ currentWeek: 4 }), 'W4-VF3', 'still made', 4)).body.retry, true);
+});

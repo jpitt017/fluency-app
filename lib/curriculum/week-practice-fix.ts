@@ -7,7 +7,7 @@ import { effectiveGrammarMark } from './week-grammar-saved-mark';
 import { readPracticeAttempts } from './week-practice-attempts';
 import { markLearnerGrammarAnswer } from './learner-grammar-marking.mjs';
 import { learnerGrammarReason } from './learner-grammar-reasons.mjs';
-import { isOpenAnswerItem, type OpenAnswerNotice } from './open-answer.mjs';
+import { needsOpenCheck, type OpenAnswerNotice } from './open-answer.mjs';
 import { decideOpenAnswer, readOpenAnswers } from './open-answer-check';
 import { markVocabularyAnswer } from './vocabulary-marking.mjs';
 import { grammarReveal, vocabularyReveal } from './fixed-answer-feedback';
@@ -112,7 +112,7 @@ export async function fixPracticeAttempt({
     const text = Array.isArray(answer) ? answer.join(' ... ') : (answer as string);
     const matched = correct;
     let checkReason: string | null = null;
-    if (!correct && isOpenAnswerItem(item)) {
+    if (!correct && needsOpenCheck(item, text)) {
       const rowId = `fix:${id}`;
       const saved = await readOpenAnswers(admin, { userId, week, id: rowId });
       if (!saved) return { ok: false, status: 503, error: LEARNER_MESSAGES.saveFailed };
