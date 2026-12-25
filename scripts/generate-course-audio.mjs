@@ -46,6 +46,9 @@
  *   --clean-audio NAME      a cleaned copy of one public recording that failed,
  *                           such as week-4-listening.mp3, in ./cleaned-audio/
  *                           only: no key, Storage or database write
+ *   --clean-release DIR --only NAME  upload the approved cleaned copy in DIR under
+ *                           its own name (production needs the release override);
+ *                           --dry-run only checks the file
  *
  * Weeks 1-4 listening (the current production path, ElevenLabs voices):
  *   --voice-check       the reviewed lines -> private review bucket: Tom's first
@@ -136,6 +139,7 @@ import { VOCAB_CHARACTER_LIMIT, generateVocabClips, planVocabRun } from './lib/c
 import { finishVocabClips } from './lib/course-audio/vocab-level.mjs';
 import { readApprovedTalk, releaseWeek4Talk } from './lib/course-audio/week-4-talk-release.mjs';
 import { checkPublicAudio, reportLines, reportNotice } from './lib/course-audio/public-background.mjs';
+import { readApprovedCleaned, releaseCleaned } from './lib/course-audio/clean-release.mjs';
 import { cleanPublicRecording, cleanReportLines } from './lib/course-audio/clean-audio.mjs';
 import { readApprovedVocabClips, releaseVocabClips } from './lib/course-audio/vocab-release.mjs';
 import { SAY_IT_PEAK_DBTP, comparisonAdvice, levelSayItClips, measureCourseAudio, parseTargetLufs } from './lib/course-audio/say-it-level.mjs';
@@ -1188,7 +1192,28 @@ async function cleanAudio(name) {
   if (process.env.GITHUB_STEP_SUMMARY) await appendSummary(...lines);
 }
 
+/** Uploads one approved cleaned copy under its own name. --dry-run only checks the files. */
+async function cleanRelease(artifactDir, names) {
+  if (!artifactDir || artifactDir.startsWith('--')) throw new Error('--clean-release needs the folder of the approved copy');
+  if (names?.length !== 1) throw new Error('Give only: exactly one file name, such as week-4-listening.mp3');
+  const [name] = names;
+  let clip;
+  if (dryRun) {
+    clip = await readApprovedCleaned({ name, artifactDir });
+  } else {
+    const verdict = checkApprovalTarget({ url: supabaseUrl, bypass: isApprovalBypassRequested() });
+    if (!verdict.ok) throw new Error(verdict.reason);
+    clip = await releaseCleaned({ client: requireSupabase(), url: supabaseUrl, name, artifactDir });
+  }
+  const result = dryRun
+    ? `Dry run: this is the approved cleaned copy of ${name}. Nothing was uploaded.`
+    : `The approved cleaned copy of ${name} is online and correct. Learners hear it once its "released" is on in lib/curriculum/cleaned-audio.json. The current file is unchanged.`;
+  console.log(`${result}\n  ${clip.name}: ${clip.sha256}`);
+  if (process.env.GITHUB_STEP_SUMMARY) await appendSummary(`# Cleaned copy ${dryRun ? '— release dry run' : 'uploaded'}`, '', result, '', `${clip.name}: ${clip.sha256}`);
+}
+
 async function main() {
+  if (args.includes('--clean-release')) return cleanRelease(args[args.indexOf('--clean-release') + 1], nameListArg('--only'));
   if (args.includes('--clean-audio')) return cleanAudio(args[args.indexOf('--clean-audio') + 1]);
   if (args.includes('--background-check')) return backgroundCheck();
   if (args.includes('--vocab-generate')) return vocabGenerate(args[args.indexOf('--vocab-generate') + 1], args[args.indexOf('--earlier-run') + 1], nameListArg('--only'));

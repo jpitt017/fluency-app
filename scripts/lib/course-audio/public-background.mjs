@@ -8,6 +8,7 @@
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { playedAudioUrl } from '../../../lib/curriculum/cleaned-audio.mjs';
 import { parseCaptionCues } from '../../../lib/curriculum/listening-clips.mjs';
 import { WORD_CLIP_FOLDER, modelTalkUrl, wordClipUrl } from '../../../lib/curriculum/word-clips.mjs';
 import { FAIL_BELOW_DB, WARN_BELOW_DB, clock, frameLevels, measureLevels, measureSamples, soundFrames } from './background-check.mjs';
@@ -23,12 +24,12 @@ export async function publicRecordings() {
   const address = (name) => `${WORD_CLIP_FOLDER}${name}`;
   const recordings = [];
   for (const week of TRIAL_WEEKS) {
-    recordings.push({ kind: 'listening', week, url: address(`week-${week}-listening.mp3`), captions: address(`week-${week}-listening.vtt`) });
+    recordings.push({ kind: 'listening', week, url: playedAudioUrl(address(`week-${week}-listening.mp3`)), captions: address(`week-${week}-listening.vtt`) });
   }
   for (const week of TRIAL_WEEKS) {
     const speaker = SPEAKING_WEEK_SPEAKERS[week];
     recordings.push({ kind: 'talk', week, speaker, url: modelTalkUrl(week, address(`speaking-week-${week}-model.mp3`)) });
-    for (const index of [1, 2, 3]) recordings.push({ kind: 'phrase', week, speaker, url: address(`speaking-week-${week}-shadowing-${index}.mp3`) });
+    for (const index of [1, 2, 3]) recordings.push({ kind: 'phrase', week, speaker, url: playedAudioUrl(address(`speaking-week-${week}-shadowing-${index}.mp3`)) });
   }
   for (const { week, speaker, text } of await readVocabPlan()) {
     recordings.push({ kind: 'word', week, speaker, url: wordClipUrl(week, { target: text }) });

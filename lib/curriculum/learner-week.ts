@@ -3,6 +3,7 @@ import details from '../../supabase-b1-b2/content/curriculum/weeks-01-04-details
 import listeningSupport from '../../supabase-b1-b2/content/curriculum/listening-support-weeks-01-04.json';
 import readingSupportContent from '../../supabase-b1-b2/content/curriculum/reading-support-weeks-01-04.json';
 import vocabularyMeanings from './vocabulary-meanings.json';
+import { playedAudioUrl } from './cleaned-audio.mjs';
 import { projectSupport } from './listening-support.mjs';
 import { projectReadingSupport } from './reading-support.mjs';
 import type {
@@ -157,7 +158,7 @@ export async function loadLearnerWeek(number: number): Promise<LearnerWeek | nul
   };
   return {
     title: week.title, canDo: week.canDo,
-    shadowingChunks: week.speaking.shadowingChunks.map((chunk) => ({ text: chunk.chunk, note: chunk.listenFor, audioUrl: audio.sentenceAudio[chunk.chunk] ?? null })),
+    shadowingChunks: week.speaking.shadowingChunks.map((chunk) => ({ text: chunk.chunk, note: chunk.listenFor, audioUrl: playedAudioUrl(audio.sentenceAudio[chunk.chunk] ?? null) })),
     speakingPrompt: week.speaking.prompt, speakingLength: week.speaking.flow.record.match(/\b\d+[–-]\d+\s*s\b/)?.[0].replace(/\s*s$/, ' seconds') ?? null, cueCard: week.speaking.cueCard,
     speakingParts: rawWeekSpeaking.parts ?? null,
     writingPrompt: week.writing.prompt,

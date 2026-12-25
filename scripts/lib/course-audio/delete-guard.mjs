@@ -16,6 +16,7 @@
  * 4. Released weeks: a week that is live for learners is never deleted. Revoke
  *    it first, so the files cannot vanish underneath a live page.
  */
+import { CLEANED_AUDIO, cleanedFileName } from '../../../lib/curriculum/cleaned-audio.mjs';
 import { WEEK_4_TALK_FILE } from '../../../lib/curriculum/word-clips.mjs';
 
 export const AUDIO_BUCKET = 'course-audio';
@@ -146,6 +147,15 @@ export function assertWeek4TalkKey(key, bucket = AUDIO_BUCKET) {
   assertTrialObjectKey(key, bucket);
   if (bucket !== AUDIO_BUCKET || key !== `${TRIAL_PREFIX}${WEEK_4_TALK_FILE}`) {
     throw new Error(`Refusing "${bucket}/${key}": it is not the newer Week 4 talk`);
+  }
+  return key;
+}
+
+/** A cleaned copy: only of a recording named in cleaned-audio.json. Public bucket only. */
+export function assertCleanedKey(key, bucket = AUDIO_BUCKET) {
+  assertTrialObjectKey(key, bucket);
+  if (bucket !== AUDIO_BUCKET || !Object.keys(CLEANED_AUDIO).some((name) => key === `${TRIAL_PREFIX}${cleanedFileName(name)}`)) {
+    throw new Error(`Refusing "${bucket}/${key}": it is not a cleaned copy named in cleaned-audio.json`);
   }
   return key;
 }

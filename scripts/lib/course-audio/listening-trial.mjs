@@ -52,6 +52,7 @@ import {
   uploadToBucket,
 } from './publish.mjs';
 import { DEFAULT_REVIEW_BUCKET, TRIAL_PREFIX, AUDIO_BUCKET } from './delete-guard.mjs';
+import { CLEANED_AUDIO } from '../../../lib/curriculum/cleaned-audio.mjs';
 import { assertQuietBackground } from './background-check.mjs';
 
 export const DEFAULT_CURRICULUM = 'supabase-b1-b2/content/curriculum/weeks-01-04-details.json';
@@ -362,6 +363,10 @@ export async function generateListeningTrial(options) {
     log = () => {},
   } = options;
   const resolved = resolvePace(pace);
+  // Learners would keep hearing the cleaned copy of the old track, with the captions of the new one.
+  if ((options.cleaned ?? CLEANED_AUDIO)[`week-${weekSpec.week}-listening.mp3`]?.released === true) {
+    throw new Error(`Week ${weekSpec.week} plays a cleaned copy. Turn its switch off in lib/curriculum/cleaned-audio.json before you record it again`);
+  }
 
   const speakerFallback = defaultSpeakerFor(weekSpec);
   const lines = parseScript(weekSpec.script, speakerFallback);

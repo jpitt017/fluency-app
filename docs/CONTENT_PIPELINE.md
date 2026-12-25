@@ -650,6 +650,27 @@ given to the step, nothing is recorded, and the file on the site is not touched.
 The length and the timing stay the same, to 5 ms, or the run fails. So the captions
 and the short clips cut from them still match.
 
+#### Release and undo a cleaned copy
+
+The cleaned copy gets its own name, `week-4-listening-cleaned.mp3`. The current file is
+never written or deleted, and no database row changes.
+
+1. Listen to the whole file. When the owner approves it, put its run, the SHA-256 of
+   the `cleaned-audio` download (`artifactSha256`) and the SHA-256 of the MP3 (`sha256`)
+   in `lib/curriculum/cleaned-audio.json`. Another recording gets its own entry there.
+2. Run `mode: clean-release` with the file name in `only` and `dry_run`. It checks both
+   hashes, and that the current public file is still the one that was cleaned.
+3. Run it again without `dry_run`, with the usual checkbox and phrase. It uploads the
+   copy, then downloads it as a learner would and compares it.
+4. Only after it is green, set `released` to `true` for that file, in a PR. CI fails if
+   the copy is not online. Learners hear it after the deployment.
+
+To undo it, set `released` to `false`, merge and deploy: the current file plays again.
+Leave the cleaned copy in Storage. No other mode deletes it, revoke included.
+
+Turn the switch off before you record that listening track again: `generate` refuses the
+week while it is on, because learners would hear the old sound with new captions.
+
 ### Taking a week's speaking clips away
 
 `mode: speaking-revoke` clears the week's speaking addresses in the database, and then
