@@ -243,7 +243,8 @@ test('grammar validation counts 2–3 sentences and notices unfinished starters'
   assert.equal(hasUnfilledStarter('I used to run. Now I walk.'), false);
 });
 
-test('the example route reveals only the requested example for the correct week and item', async () => {
+/** `currentWeek`: a learner's stored week, null when it cannot be read, undefined for a visitor. */
+function exampleRoute(currentWeek) {
   const source = read('src/app/api/week/sentence/example/route.ts');
   const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
   const exports = {};
@@ -251,6 +252,13 @@ test('the example route reveals only the requested example for the correct week 
     exports, URL,
     require(name) {
       if (name === 'next/server') return { NextResponse: { json: (body, init = {}) => ({ body, status: init.status ?? 200, headers: init.headers ?? {} }) } };
+      if (name === '@/utils/supabase/server') return { createServerSupabase: async () => ({
+        auth: { getUser: async () => ({ data: { user: currentWeek === undefined ? null : { id: 'learner' } } }) },
+      }) };
+      if (name === '@/lib/curriculum/stored-current-week') return { readStoredCurrentWeek: async (_client, id) => {
+        assert.equal(id, 'learner');
+        return currentWeek;
+      } };
       if (name === '@/lib/curriculum/week-sentence-support') return { sentenceSupport: (week, id) => {
         if (id.startsWith(`W${week}-`)) return grammar.weeks.find((entry) => entry.week === week)?.items.find((entry) => entry.id === id) ?? null;
         if (id.startsWith(`V${week}-`)) return vocabulary.items.find((entry) => entry.id === id) ?? null;
@@ -260,7 +268,29 @@ test('the example route reveals only the requested example for the correct week 
       throw new Error(`Unexpected dependency ${name}`);
     },
   });
-  const get = (query) => exports.GET({ url: `https://test.invalid/api/week/sentence/example?${query}` });
+  return (query) => exports.GET({ url: `https://test.invalid/api/week/sentence/example?${query}` });
+}
+
+test('the example route gives no example of a week that is not open', async () => {
+  const items = [
+    ...grammar.weeks.flatMap((week) => week.items.map((item) => ({ week: week.week, id: item.id }))),
+    ...vocabulary.items.map((item) => ({ week: Number(item.id[1]), id: item.id })),
+  ];
+  assert.deepEqual([...new Set(items.map((item) => item.week))].sort(), [1, 2, 3, 4]);
+  for (const currentWeek of [undefined, 1, 2, 3, 4]) {
+    const get = exampleRoute(currentWeek);
+    for (const { week, id } of items) {
+      const reply = await get(`week=${week}&id=${id}&number=1&currentWeek=4`);
+      if (week <= (currentWeek ?? 1)) assert.equal(typeof reply.body.example, 'string', `${currentWeek}: ${id}`);
+      else assert.equal(JSON.stringify([reply.status, reply.body]), '[403,{"error":"This week is not open yet."}]', `${currentWeek}: ${id}`);
+    }
+  }
+  const unknown = await exampleRoute(null)('week=2&id=V2-S1&number=1');
+  assert.equal(JSON.stringify([unknown.status, unknown.body]), '[503,{"error":"Could not check your progress."}]');
+});
+
+test('the example route reveals only the requested example for the correct week and item', async () => {
+  const get = exampleRoute(4);
   const first = await get('week=1&id=V1-S1&number=1');
   const second = await get('week=1&id=V1-S1&number=2');
   assert.equal(first.body.example, vocabulary.items[0].examples[0]);

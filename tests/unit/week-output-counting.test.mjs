@@ -54,7 +54,8 @@ function load(path, modules, logs) {
 
 function setup({ noAdmin = false, failWrite = false, throwWrite = false, failRefresh = false, duration = null,
   failSave = false, failSpeakingSave = false, part3Turn = null, part3User = 'learner-1',
-  writingModelAnswer = 'A fresh Labs model with clear paragraphs and linking words.', role = 'learner', marked = false, failRead = false } = {}) {
+  writingModelAnswer = 'A fresh Labs model with clear paragraphs and linking words.', role = 'learner', marked = false, failRead = false, currentWeek = 32, signedIn = true } = {}) {
+  const charges = [];
   const rows = [];
   const supportRows = [];
   // 0090: weekly writing and Labs speaking are saved to the account now. This
@@ -67,6 +68,7 @@ function setup({ noAdmin = false, failWrite = false, throwWrite = false, failRef
   const logs = [];
   let refreshes = 0;
   const client = {
+    auth: { getUser: async () => ({ data: { user: signedIn ? { id: part3User } : null } }) },
     from(table) {
       if (table === 'writing_submissions') {
         return { insert(row) {
@@ -197,7 +199,15 @@ function setup({ noAdmin = false, failWrite = false, throwWrite = false, failRef
         `${userId}/week-speaking/${weekNumber}/${attemptId}/take-${takeNumber}.webm`,
       recordingContentTypeFromPath: () => 'audio/webm',
     },
-    '@/lib/b1b2/ai-guard': { enforceAiUsage: async () => ({ allowed: true, headers: {}, userId: part3User }) },
+    '@/lib/b1b2/ai-guard': { enforceAiUsage: async () => {
+      if (!signedIn) return { allowed: false, headers: {}, response: { body: { error: 'Sign in to use AI learning features.' }, status: 401 } };
+      charges.push(1);
+      return { allowed: true, headers: {}, userId: part3User };
+    } },
+    '@/lib/curriculum/stored-current-week': { readStoredCurrentWeek: async (_client, id) => {
+      assert.equal(id, part3User);
+      return currentWeek;
+    } },
     '@/lib/b1b2/eval-cache': { buildEvalCacheKey: () => 'fake', readEvalCache: async () => validated, writeEvalCache: async () => {} },
     '@/lib/b1b2/feedback-schema': {
       buildWritingSystemPrompt: () => '', buildSpeakingSystemPrompt: () => '',
@@ -263,7 +273,7 @@ function setup({ noAdmin = false, failWrite = false, throwWrite = false, failRef
   };
   const writing = load('src/app/api/writing/correct/route.ts', modules, logs).POST;
   const speaking = load('src/app/api/speaking/evaluate/route.ts', modules, logs).POST;
-  return { rows, supportRows, attempts, part3Queries, uploads, saved, logs, writing, speaking, refreshes: () => refreshes };
+  return { charges, rows, supportRows, attempts, part3Queries, uploads, saved, logs, writing, speaking, refreshes: () => refreshes };
 }
 
 const words = (count) => Array.from({ length: count }, (_, index) => `word${index}`).join(' ');
@@ -549,4 +559,51 @@ test('a copied writing draft is rejected before feedback, saving or model unlock
   assert.equal(Object.hasOwn(result.body, 'modelAnswer'), false);
   assert.equal(fixture.saved.length, 0);
   assert.equal(fixture.rows.length, 0);
+});
+
+test('writing for a week that is not open is refused before any AI check, and nothing is saved or counted', async () => {
+  const task = writingLabTasks.writingLabTasksForWeek(2)[0];
+  const requests = [
+    { prompt: week1.writing.prompt, weekNumber: 2 },
+    { prompt: 'An unrelated task', weekNumber: 2, source: 'week' },
+    { prompt: task.prompt, weekNumber: 2, source: 'labs', labTaskId: task.id },
+    // Extra fields from the browser cannot open the week.
+    { prompt: 'An unrelated task', weekNumber: 4, currentWeek: 4, taskId: 'a12a4b34-46c2-4a49-8f72-123456789abc' },
+  ];
+  for (const role of ['learner', 'teacher']) {
+    for (const request of requests) {
+      const fixture = setup({ currentWeek: 1, role });
+      const reply = await fixture.writing({ json: async () => ({ text: words(60), ...request }) });
+      assert.equal(JSON.stringify([reply.status, reply.body]), '[403,{"error":"This week is not open yet."}]');
+      assert.deepEqual([fixture.charges.length, fixture.saved.length, fixture.rows.length], [0, 0, 0]);
+    }
+  }
+});
+
+test('writing for an open week, and free writing, are still checked and saved', async () => {
+  const weekly = setup({ currentWeek: 1 });
+  const counted = await weekly.writing(writingRequest());
+  assert.deepEqual([counted.status, counted.body.weekRecorded, weekly.charges.length], [200, true, 1]);
+
+  const task = writingLabTasks.writingLabTasksForWeek(1)[0];
+  for (const request of [
+    { prompt: task.prompt, weekNumber: 1, source: 'labs', labTaskId: task.id },
+    { prompt: 'Write a review of a place you know.', source: 'labs' },
+  ]) {
+    const fixture = setup({ currentWeek: 1 });
+    const reply = await fixture.writing({ json: async () => ({ text: words(60), ...request }) });
+    assert.deepEqual([reply.status, reply.body.saved, fixture.saved.length, fixture.rows.length], [200, true, 1, 0]);
+  }
+});
+
+test('writing is not checked when the week cannot be read, and free writing does not need the week', async () => {
+  const fixture = setup({ currentWeek: null });
+  const reply = await fixture.writing(writingRequest());
+  assert.equal(JSON.stringify([reply.status, reply.body]), '[503,{"error":"Could not check your progress."}]');
+  assert.deepEqual([fixture.charges.length, fixture.saved.length, fixture.rows.length], [0, 0, 0]);
+  const free = await fixture.writing({ json: async () => ({ text: words(60), prompt: 'Write a review.', source: 'labs' }) });
+  assert.equal(free.status, 200);
+  const visitor = setup({ signedIn: false });
+  assert.equal((await visitor.writing(writingRequest())).status, 401);
+  assert.equal(visitor.saved.length, 0);
 });
