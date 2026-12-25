@@ -92,8 +92,8 @@ weeks 5+ will quietly behave like an unscheduled week:
 - `src/app/api/participle/mark/route.ts` — a Participle-check answer is only
   stored for weeks 1–4, so history (and therefore next-session verb choice)
   stops growing outside the pilot weeks.
-- `src/app/api/week/sentence/example/route.ts` — the week query param is
-  matched with `/^[1-4]$/`.
+- `src/app/api/week/sentence/example/route.ts` — done: the week may be 1–32, and
+  the shared check `checkWeekOpen()` decides if it is open.
 - `lib/curriculum/week-sentence-practice.ts` — returns no support for a week
   above 4.
 - `lib/b1b2/week-speaking-recordings.mjs` — the Storage path pattern is
