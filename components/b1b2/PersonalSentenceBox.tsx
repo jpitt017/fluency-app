@@ -6,6 +6,7 @@ import { computeWordDiff } from '@/lib/b1b2/diff';
 import { writingCapitalisationNote } from '@/lib/curriculum/answer-feedback.mjs';
 import { LEARNER_MESSAGES, verdictLabel, verdictTextClass } from '@/lib/curriculum/learner-messages.mjs';
 import { useRef, useState } from 'react';
+import ReadyBox, { usePageReady } from './ReadyBox';
 import { SENTENCE_TEXTAREA_PHONE_ROWS, useAutoGrowTextarea } from './useAutoGrow';
 import { useFeedbackScrollAfterCheck } from './useFeedbackScroll';
 import type { SentencePractice, SentenceVersion } from '@/lib/curriculum/week-sentence-practice';
@@ -115,6 +116,7 @@ export default function PersonalSentenceBox({
   const [addedToReview, setAddedToReview] = useState(false);
   const { feedbackRef, requestFeedbackScroll } = useFeedbackScrollAfterCheck(saved, Boolean(saved.first));
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const ready = usePageReady();
   // "Use it" asks for 2–3 sentences: four lines on a phone, growing as the
   // learner writes. The authored `rows` still applies on a wider screen.
   useAutoGrowTextarea(inputRef, answer, {
@@ -253,16 +255,18 @@ export default function PersonalSentenceBox({
       <label htmlFor={inputId} className="block text-sm font-medium">
         {saved.first ? 'Write your improved version' : 'Your answer'}
       </label>
-      <textarea id={inputId} ref={inputRef} value={answer} rows={kind === 'grammar-use-it' ? 3 : 2}
-        maxLength={kind === 'grammar-use-it' ? 600 : 500} disabled={busy}
-        aria-describedby={`${inputId}-prompt ${inputId}-help`}
-        onChange={(event) => { setAnswer(event.target.value); setCopyMessage(''); }}
-        className="w-full rounded-lg border border-stone-300 bg-white p-2 text-base leading-6 sm:text-sm" placeholder="Write your answer here." />
+      <ReadyBox value={answer} className="min-h-24 w-full rounded-lg border border-stone-300 bg-white p-2 text-base leading-6 sm:text-sm">
+        <textarea id={inputId} ref={inputRef} value={answer} rows={kind === 'grammar-use-it' ? 3 : 2}
+          maxLength={kind === 'grammar-use-it' ? 600 : 500} disabled={busy}
+          aria-describedby={`${inputId}-prompt ${inputId}-help`}
+          onChange={(event) => { setAnswer(event.target.value); setCopyMessage(''); }}
+          className="w-full rounded-lg border border-stone-300 bg-white p-2 text-base leading-6 sm:text-sm" placeholder="Write your answer here." />
+      </ReadyBox>
       <p id={`${inputId}-help`} className="text-sm text-stone-600">
         Write your response and press Check. The app will give you feedback.{' '}
         {kind === 'vocabulary-sentence' ? 'Write about your own life.' : ''}
       </p>
-      <button type="button" disabled={!signedIn || busy || !answer.trim()} onClick={check}
+      <button type="button" disabled={!ready || !signedIn || busy || !answer.trim()} onClick={check}
         className={ACTION_BUTTON_CLASS}>
         {busy ? 'Checking…' : 'Check'}
       </button>

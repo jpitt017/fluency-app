@@ -8,6 +8,7 @@ import { CorrectSentence, ExampleWithWord } from './FeedbackBits';
 import { LEARNER_MESSAGES, verdictPanelClass, verdictSentence } from '@/lib/curriculum/learner-messages.mjs';
 import { withoutRepeats } from '@/lib/curriculum/feedback-lines.mjs';
 import { VerdictLabel } from './LearnerFeedback';
+import { usePageReady } from './ReadyBox';
 import { useFeedbackScrollAfterCheck } from './useFeedbackScroll';
 
 type GapItem = { id: string; gap: number };
@@ -152,6 +153,7 @@ export default function GapText({
   const [openGap, setOpenGap] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [savedTick, setSavedTick] = useState(false);
+  const ready = usePageReady();
   const { feedbackRef, requestFeedbackScroll } = useFeedbackScrollAfterCheck(
     marks,
     Object.keys(marks).length > 0,
@@ -439,7 +441,7 @@ export default function GapText({
         <button
           type="button"
           data-testid="gap-check"
-          disabled={!signedIn || busy || finishing || !allFilled}
+          disabled={!ready || !signedIn || busy || finishing || !allFilled}
           onClick={checkAll}
           className={ACTION_BUTTON_CLASS}
         >

@@ -38,6 +38,7 @@ import { useFeedbackScrollAfterCheck } from './useFeedbackScroll';
 import { usePendingChecks } from './usePendingChecks';
 import { CorrectSentence, ExampleWithWord, TryLabel } from './FeedbackBits';
 import OptionCards from './OptionCards';
+import ReadyBox, { usePageReady } from './ReadyBox';
 import TaskBar, { type TaskBarAction } from './TaskBar';
 import TaskStepper from './TaskStepper';
 
@@ -215,6 +216,7 @@ function PracticeQuestion({
   const [busy, setBusy] = useState(false);
   const [savedAt, setSavedAt] = useState(false);
   const { feedbackRef, requestFeedbackScroll } = useFeedbackScrollAfterCheck(result);
+  const ready = usePageReady();
 
   async function check() {
     setError('');
@@ -324,10 +326,12 @@ function PracticeQuestion({
         onChange={change}
       />
     ) : (
-      <input id={question.id} value={answer} disabled={busy || resolved} onChange={(event) => change(event.target.value)} maxLength={500} className="min-h-12 w-full rounded-control border border-line-strong bg-white px-3 py-2 text-body" />
+      <ReadyBox value={answer} className="min-h-12 w-full rounded-control border border-line-strong bg-white px-3 py-2 text-body">
+        <input id={question.id} value={answer} disabled={busy || resolved} onChange={(event) => change(event.target.value)} maxLength={500} className="min-h-12 w-full rounded-control border border-line-strong bg-white px-3 py-2 text-body" />
+      </ReadyBox>
     )}
     <div className={ACTION_ROW_CLASS}>
-      <button type="button" disabled={!signedIn || empty || busy || finishing || resolved} aria-describedby={signedIn && empty ? `${question.id}-hint` : undefined} onClick={check} className={ACTION_BUTTON_CLASS}>{busy ? 'Checking…' : 'Check'}</button>
+      <button type="button" disabled={!ready || !signedIn || empty || busy || finishing || resolved} aria-describedby={signedIn && empty ? `${question.id}-hint` : undefined} onClick={check} className={ACTION_BUTTON_CLASS}>{busy ? 'Checking…' : 'Check'}</button>
       {typedRecall && !resolved && <TryLabel tries={tries + 1} />}
       {signedIn && empty && <span id={`${question.id}-hint`} className="text-small text-ink-soft">{typedRecall ? WRITE_FIRST_HINT : CHOOSE_FIRST_HINT}</span>}
     </div>
