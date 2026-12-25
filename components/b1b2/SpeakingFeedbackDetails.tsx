@@ -6,6 +6,7 @@ import { respelledSoundText } from '@/lib/b1b2/sound-symbol-text.mjs';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import BritishAudioButton from './BritishAudioButton';
 import { SoundTip } from './FeedbackBits';
+import TalkTimer from './TalkTimer';
 import { SHOW_SOUND_SYMBOLS_LABEL } from '@/lib/curriculum/learner-messages.mjs';
 import { cleanSpokenVersion, deterministicVerifiedPositive, hasObviousLeftoverError, specificSpeakingComment, unusedSpeakingNextStep } from '@/lib/b1b2/speaking-quality.mjs';
 import { keyPhrasesForWeek } from '@/lib/curriculum/pronunciation-focus.mjs';
@@ -53,7 +54,7 @@ const SPEAKING_AREAS_META = [
 const speakingScoreWord = scoreWord;
 
 /** One browser recording. Nothing leaves the device until onRecorded is called. */
-export function RecordButton({ label, disabled, onRecorded, onRecordingChange, primary = false }: { label: string; disabled?: boolean; onRecorded: (blob: Blob, generation: string) => void; onRecordingChange?: (recording: boolean) => void; primary?: boolean }) {
+export function RecordButton({ label, disabled, onRecorded, onRecordingChange, primary = false, talk = false }: { label: string; disabled?: boolean; onRecorded: (blob: Blob, generation: string) => void; onRecordingChange?: (recording: boolean) => void; primary?: boolean; /** The Part 2 talk: show the seconds and the target. */ talk?: boolean }) {
   const [recording, setRecording] = useState(false);
   useAnnounceRecording(recording);
   const [starting, setStarting] = useState(false);
@@ -160,6 +161,7 @@ export function RecordButton({ label, disabled, onRecorded, onRecordingChange, p
           {starting ? 'Starting microphone…' : label}
         </button>
       )}
+      {talk && recording && <TalkTimer />}
       {error && (
         <p role="alert" className="text-sm text-rose-700">
           {error}

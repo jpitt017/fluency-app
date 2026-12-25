@@ -399,6 +399,7 @@ export default function WeekSpeakingSupport(props: Props) {
         <RecordButton
           label={RECORD_AGAIN}
           disabled={busy}
+          talk
           onRecordingChange={setRecording}
           onRecorded={(blob, generation) => handleRecorded(kept.meta, blob, generation)}
         />
@@ -526,6 +527,7 @@ export default function WeekSpeakingSupport(props: Props) {
             <RecordButton
               label="Record try 1"
               disabled={blocked || props.firstVersions >= 3 || !checksRemaining}
+              talk
               onRecordingChange={setRecording}
               onRecorded={(blob, generation) => handleRecorded({ kind: 'first' }, blob, generation)}
               primary={!(first?.id && !first.deleted && ['ready', 'checking'].includes(first.status))}
@@ -649,6 +651,7 @@ export default function WeekSpeakingSupport(props: Props) {
                   <RecordButton
                     label={`Record try ${nextTryNumber}`}
                     disabled={blocked}
+                    talk
                     onRecordingChange={setRecording}
                     onRecorded={(blob, generation) => handleRecorded({ kind: 'retry', sourceTakeId: first?.id ?? undefined }, blob, generation)}
                   />
@@ -664,6 +667,7 @@ export default function WeekSpeakingSupport(props: Props) {
               disabled={blocked}
               // Once a retry is checked, Next is the main button.
               primary={!retryChecked}
+              talk
               onRecordingChange={setRecording}
               onRecorded={(blob, generation) => handleRecorded({ kind: 'retry', sourceTakeId: first?.id ?? undefined }, blob, generation)}
             />

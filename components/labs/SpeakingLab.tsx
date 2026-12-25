@@ -14,6 +14,7 @@ import type { ShortSpeakingFeedback } from '@/lib/b1b2/speaking-feedback.mjs';
 import { browserDeletionGeneration, DELETION_EPOCH_HEADER } from '@/lib/b1b2/deletion-epoch.mjs';
 import { noticeDataDeletedElsewhere } from '@/lib/b1b2/data-deleted-elsewhere.mjs';
 import { KEPT_RECORDING_DISCARD_WARNING, keptRecordingMessage, RECORD_AGAIN } from '@/lib/b1b2/kept-recording.mjs';
+import TalkTimer from '@/components/b1b2/TalkTimer';
 import KeptRecordingPanel from '@/components/b1b2/KeptRecordingPanel';
 import { useKeptRecording, type KeptRecording } from '@/components/b1b2/useKeptRecording';
 import { speakForMinutesLabel } from '@/lib/curriculum/learner-messages.mjs';
@@ -406,6 +407,8 @@ export default function SpeakingLab({
               Recording live…
             </span>
           )}
+          {/* Part 1 and Part 4 answers are not the 60–90 second talk. */}
+          {isRecording && showPlanCard && <TalkTimer />}
         </div>
       )}
 

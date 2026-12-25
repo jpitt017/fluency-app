@@ -164,7 +164,7 @@ jobs:
       # Task 20: the speaking plan card (goal, structure, phrases, skippable
       # 60-second timer, notes), the Part 3 report prompt, the self-check and
       # the positive-first interaction facts in the Part 3 feedback.
-      - run: node --test tests/unit/speaking-plan.test.mjs
+      - run: node --test tests/unit/speaking-plan.test.mjs tests/unit/talk-timer.test.mjs
       # Task 49 (1.18): the support level fades the same way in speaking and writing.
       - run: node --test tests/unit/support-level.test.mjs
       - run: node --test tests/unit/input-answer-key.test.mjs
