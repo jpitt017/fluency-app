@@ -27,7 +27,7 @@ test('exports the new key type by default, under the same setting names', () => 
     'NEXT_PUBLIC_SUPABASE_ANON_KEY=local-publishable-key',
     'E2E_SUPABASE_OTHER_SERVICE_ROLE_KEY=local-service-role-key',
   ]);
-  const { PUBLISHABLE_KEY: _p, SECRET_KEY: _s, ...oldOnly } = goodStatus();
+  const oldOnly = { ...goodStatus(), PUBLISHABLE_KEY: undefined, SECRET_KEY: undefined };
   assert.throws(() => exportLocalSupabaseEnv(oldOnly, { stdout: capture().stdout }), /missing API_URL, PUBLISHABLE_KEY/, 'never falls back to the old type in silence');
   assert.throws(() => exportLocalSupabaseEnv(goodStatus(), { stdout: capture().stdout, keys: 'constructor' }), /must be new or old/);
 });
