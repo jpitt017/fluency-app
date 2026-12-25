@@ -249,7 +249,10 @@ test.describe('placement quiz reaches the writing step', () => {
     // Signed-in learners must still be able to finish (server scoring + save).
     await page.getByRole('button', { name: 'Skip sample' }).click();
     await expect(page.getByRole('heading', { name: 'Your result' })).toBeVisible({ timeout: 30_000 });
-    await expect(page.getByText(/Your level: (Below B1|B1\+?)$/)).toBeVisible();
+    const level = page.getByRole('main').getByText(/Your level: (Below B1|B1\+?)$/);
+    await expect(level).toBeVisible();
+    // The menu says the same level as the test (row 24).
+    await expect(page.locator('header').getByText(await level.innerText(), { exact: true })).toBeVisible();
 
     expect(problems.pageErrors).toEqual([]);
     expect(problems.console.filter((text) => !/favicon|manifest/i.test(text))).toEqual([]);

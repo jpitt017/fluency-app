@@ -58,6 +58,8 @@ function rosterFixture(generationResult, takes = [], { recentSpeaking, tables = 
     '@/utils/supabase/admin': { createAdminSupabase: () => null },
     // Task 47: the header reads the 18+ confirmation from auth metadata.
     '@/lib/auth/adult-confirmation.mjs': { isAdultConfirmed: () => true },
+    // The header reads the level test result; the roster does not.
+    '@/lib/curriculum/placement-progress.mjs': { savedLevelTestResult: () => null },
     // The roster reads no learner's words.
     '@/lib/curriculum/extra-words.mjs': {
       loadExtraReviewCards() { throw new Error('Unexpected extra words in teacher roster'); },

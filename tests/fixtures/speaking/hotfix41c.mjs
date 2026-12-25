@@ -1,14 +1,15 @@
 /**
  * Hotfix 41c fixtures (16 December 2026 live retests, after #196 and #197).
+ * Both are the owner's own test text, not a learner's.
  *
  * F25 — Week 1 Part 1 retest. Better dropped the subject of the duration
  * repair ("… city centre. have lived there for three years."). The live
  * transcript was shared in fragments; the joins between them ("and small
  * shops", "with my friends", "Sometimes we watch a movie at home because")
  * are filled with plain, correct words so every reported error is present
- * exactly as the learner said it and nothing else needs a correction.
+ * exactly as it was said and nothing else needs a correction.
  *
- * F26 — Week 2 Part 3 retest (the learner's turns from the class-trip
+ * F26 — Week 2 Part 3 retest (the owner's turns from the class-trip
  * discussion after #197, joined in order). "nobody want" was missed live.
  *
  * Two of the F25 expected spans are known misses that belong to task 42

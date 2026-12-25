@@ -143,7 +143,7 @@ for (const [id, fixture] of Object.entries(task34dGeneralisation)) {
     protectedNames: fixture.protectedNames ?? [],
   });
 }
-// Task 34e · A1 (13 Dec 2026 live retest): real learner answers, week-grammar recall.
+// Task 34e · A1 (13 Dec 2026 live retest): F17 and F18, the owner's own test text, not a learner's; week-grammar recall.
 for (const [id, fixture] of Object.entries(task34eLiveRetest)) {
   specs.push({
     id,
