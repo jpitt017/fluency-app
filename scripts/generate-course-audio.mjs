@@ -39,6 +39,11 @@
  *                           public bucket (production needs the release
  *                           override); --dry-run only checks the files
  *
+ * Background sound:
+ *   --background-check      measure all the public Weeks 1-4 listening tracks,
+ *                           talks, phrases and word cards, and write
+ *                           ./background-check/: reads only, no key
+ *
  * Weeks 1-4 listening (the current production path, ElevenLabs voices):
  *   --voice-check       the reviewed lines -> private review bucket: Tom's first
  *                       two Week 2 lines, Marta's three longest Week 3 turns and
@@ -127,6 +132,7 @@ import {
 import { VOCAB_CHARACTER_LIMIT, generateVocabClips, planVocabRun } from './lib/course-audio/vocab-trial.mjs';
 import { finishVocabClips } from './lib/course-audio/vocab-level.mjs';
 import { readApprovedTalk, releaseWeek4Talk } from './lib/course-audio/week-4-talk-release.mjs';
+import { checkPublicAudio, reportLines, reportNotice } from './lib/course-audio/public-background.mjs';
 import { readApprovedVocabClips, releaseVocabClips } from './lib/course-audio/vocab-release.mjs';
 import { SAY_IT_PEAK_DBTP, comparisonAdvice, levelSayItClips, measureCourseAudio, parseTargetLufs } from './lib/course-audio/say-it-level.mjs';
 
@@ -1150,7 +1156,24 @@ async function week4TalkRelease(artifactDir) {
   if (process.env.GITHUB_STEP_SUMMARY) await appendSummary(`# Week 4 talk ${dryRun ? '— release dry run' : 'uploaded'}`, '', result, '', `${clip.name}: ${clip.sha256}`);
 }
 
+/** Measures the public audio and reports. No key: it can only download public files. */
+async function backgroundCheck() {
+  const report = await checkPublicAudio();
+  const lines = reportLines(report);
+  const outputDir = path.join(process.cwd(), 'background-check');
+  await mkdir(outputDir, { recursive: true });
+  await writeFile(path.join(outputDir, 'report.md'), `${lines.join('\n')}\n`, 'utf8');
+  await writeFile(path.join(outputDir, 'report.json'), `${JSON.stringify(report, null, 2)}\n`, 'utf8');
+  console.log(lines.join('\n'));
+  // Also as an annotation: it can be read from the API, unlike the log.
+  console.log(`::notice title=Background sound (dB)::${reportNotice(report)}`);
+  if (process.env.GITHUB_STEP_SUMMARY) await appendSummary(...lines);
+  const unread = report.results.filter((item) => item.error).length;
+  if (unread) throw new Error(`${unread} recordings could not be read, so the report is not complete`);
+}
+
 async function main() {
+  if (args.includes('--background-check')) return backgroundCheck();
   if (args.includes('--vocab-generate')) return vocabGenerate(args[args.indexOf('--vocab-generate') + 1], args[args.indexOf('--earlier-run') + 1], nameListArg('--only'));
   if (args.includes('--speaking-week-4-release')) return week4TalkRelease(args[args.indexOf('--speaking-week-4-release') + 1]);
   if (args.includes('--vocab-release')) return vocabRelease(args[args.indexOf('--vocab-release') + 1]);

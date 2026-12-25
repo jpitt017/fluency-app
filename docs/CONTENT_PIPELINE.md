@@ -621,6 +621,24 @@ in the same PR. The older talk is still in its place. Leave the new file in Stor
 `speaking-release` refuses Week 4, because it would copy the newer talk over the
 older one.
 
+### Background sound
+
+`mode: background-check` measures the 78 public recordings of Weeks 1–4: the listening
+tracks, the talks and phrases, and the word cards. It reads and reports only, and no
+key is given to it. The report is on the run's page and in its `background-check`
+artifact.
+
+- The number is loud speech against quiet moments, without the complete silence.
+  Below 30 dB fails; 30 to 35 dB is a warning. A warning is never cleaned before a
+  person has listened at the times in the report.
+- Each speaker of a listening track is measured alone, from the captions, and the
+  worst one decides. A clean speaker can hide a noisy one in the total.
+- Under 20 s of sound there is no fair verdict: short clean speech has few quiet
+  moments. So the phrases and word cards of one voice are measured together, and a
+  single clip fails only if its group fails too.
+- Fast speech can be low without any background sound. Then the quietest 0.1 s is
+  still far below the loud speech. Listen before you decide.
+
 ### Taking a week's speaking clips away
 
 `mode: speaking-revoke` clears the week's speaking addresses in the database, and then

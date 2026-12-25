@@ -84,6 +84,19 @@ export function quietMoments(levels, frames) {
     .map((item) => ({ at: round(item[0] * FRAME_SECONDS), seconds: Number((item.length * FRAME_SECONDS).toFixed(2)) }));
 }
 
+/** The level of the quietest 0.1 s. A steady background sound never drops far below the speech. */
+export function quietestDb(levels, frames) {
+  let lowest = null;
+  for (let i = 0; i + QUIET_FRAMES <= frames.length; i += 1) {
+    if (frames[i + QUIET_FRAMES - 1] - frames[i] !== QUIET_FRAMES - 1) continue;
+    let power = 0;
+    for (let k = i; k < i + QUIET_FRAMES; k += 1) power += 10 ** (levels[frames[k]] / 10) / QUIET_FRAMES;
+    const level = 10 * Math.log10(power);
+    if (lowest === null || level < lowest) lowest = level;
+  }
+  return lowest === null ? null : round(lowest);
+}
+
 /** "0:52.4" */
 export function clock(seconds) {
   const tenths = Math.round(seconds * 10);
@@ -101,7 +114,7 @@ export const worst = (verdicts) => verdicts.reduce((a, b) => (RANK[b] > RANK[a] 
 export function measureSamples(samples, cues = []) {
   const levels = frameLevels(samples);
   const frames = soundFrames(levels);
-  const part = (indexes) => ({ ...measureLevels(indexes.map((index) => levels[index])), quietMoments: quietMoments(levels, indexes) });
+  const part = (indexes) => ({ ...measureLevels(indexes.map((index) => levels[index])), quietestDb: quietestDb(levels, indexes), quietMoments: quietMoments(levels, indexes) });
   const total = part(frames);
   const speakers = {};
   for (const speaker of new Set(cues.map((cue) => cue.speaker))) {
