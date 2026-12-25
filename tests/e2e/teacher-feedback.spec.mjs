@@ -159,6 +159,8 @@ test('teacher comments on writing and a Part 3 turn, and the learner sees them',
     // signed link: the 60-second link is made when the teacher presses Play.
     const turnRow = page.getByTestId('teacher-feedback-item').filter({ hasText: 'Week 4 · Part 3 turn 1' });
     const player = turnRow.getByTestId(`part3-recording-${turnId}`);
+    // British dates, Madrid time.
+    await expect(turnRow).toContainText(/\d{1,2} [A-Z][a-z]+ 20\d\d, \d\d:\d\d/);
     await expect(player).toHaveAttribute('src', `/api/speaking/part3/recording/${turnId}`);
     const html = await page.content();
     expect(html).not.toContain(turnPath);

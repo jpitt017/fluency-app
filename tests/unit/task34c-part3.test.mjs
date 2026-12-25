@@ -42,7 +42,6 @@ test('C2: the phrase counter finds "So, shall we go with" in the learner’s own
   const decision = feedback.keyPhrases.find((item) => /shall we go with/i.test(item.phrase));
   assert.ok(decision, 'the decision phrase is counted');
   assert.equal(decision.count, 1);
-  assert.match(feedback.phraseLine, /So, shall we go with ×1/);
 });
 
 test('C2: a leading "So," and a missing comma still count the decision phrase', () => {
@@ -102,10 +101,10 @@ test('C3: an option that was already discussed is never suggested again', () => 
   }
 });
 
-test('C3: the tip names the options the learner said, and never counts them', () => {
+test('C3: the tip fits what the learner said, and never repeats or counts the options', () => {
   const tip = (content) => buildPart3Feedback({ conversation: [{ role: 'user', content }], options: OPTIONS }).discourseTip;
-  assert.equal(tip('I like the museum.'), 'You talked about the museum. Next time, compare it with another option and say which one is better.');
-  assert.match(tip('I like the museum and the beach.'), /^You talked about the (?:museum|beach) and the (?:museum|beach)\. Next time/);
+  assert.equal(tip('I like the museum.'), 'Next time, compare your option with another one and say which is better.');
+  assert.match(tip('I like the museum and the beach.'), /^Next time, say which option suits the goal best/);
   assert.equal(tip('I like going out.'), 'Next time, compare two of the options and say which one is better.');
 });
 

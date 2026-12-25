@@ -35,4 +35,8 @@ export function planStructureLine(part: SpeakingPlanPart): string | null;
 export function part3PlanGoal(discussAndDecide: { decisionTask?: string } | null | undefined): string;
 export function selfCheckSummaryLines(ratings: Record<string, number> | null | undefined): SelfCheckSummaryLine[];
 export function part3InteractionNote(kind: 'followUp' | 'disagreement', present: boolean): string;
+export function part3PartnerLines(feedback: {
+  phraseLine?: string; keyPhrases?: Array<{ phrase: string; count: number }>; discourseTip?: string;
+  questionsAsked?: number; mentionedOptions?: string[]; decisionChecked?: boolean;
+} | null | undefined): { used: string; tryNextTime: string; facts: string; tip: string };
 export function part3TurnFacts(feedback: { questionsAsked?: number; mentionedOptions?: string[]; decisionChecked?: boolean }): string;

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { ADULT_TEACHER_LABEL } from '@/lib/auth/adult-confirmation.mjs';
 import { useRouter } from 'next/navigation';
 import { Award, CheckCircle2, Mic, PenLine, UserCheck } from 'lucide-react';
+import { teacherDateTime } from '@/lib/b1b2/teacher-date.mjs';
 import { lastActiveText, weeksFinishedText } from '@/lib/b1b2/teacher-activity.mjs';
 import { EXTRA_WORDS_A_WEEK } from '@/lib/curriculum/extra-words.mjs';
 import Part3Recordings from './Part3Recordings';
@@ -649,7 +650,7 @@ export default function TeacherConsoleClient({ learners }: { learners: TeacherRo
                           Week {take.week_number} · {take.kind === 'first' ? 'First kept recording' : `Retry ${take.sequence}`}
                         </span>
                         <span className="text-stone-500">
-                          {new Date(take.created_at).toLocaleString()}
+                          {teacherDateTime(take.created_at)}
                         </span>
                       </div>
                       {take.transcript && (
@@ -868,7 +869,7 @@ export default function TeacherConsoleClient({ learners }: { learners: TeacherRo
                         </span>
                       )}
                       <span className="ml-auto text-stone-500">
-                        {new Date(attempt.created_at).toLocaleString()}
+                        {teacherDateTime(attempt.created_at)}
                       </span>
                     </div>
                     <p className="whitespace-pre-line rounded-lg bg-white p-2.5 text-stone-800">

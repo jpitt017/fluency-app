@@ -13,7 +13,7 @@ import { keyPhrasesForWeek } from '@/lib/curriculum/pronunciation-focus.mjs';
 import ImprovedAnswerCard from './ImprovedAnswerCard';
 import { pickPracticeSentence } from '@/lib/b1b2/speaking-corrections.mjs';
 import { browserDeletionGeneration } from '@/lib/b1b2/deletion-epoch.mjs';
-import { part3InteractionNote, part3TurnFacts } from '@/lib/b1b2/speaking-plan.mjs';
+import { part3InteractionNote, part3PartnerLines } from '@/lib/b1b2/speaking-plan.mjs';
 import type { ShortSpeakingFeedback } from '@/lib/b1b2/speaking-feedback.mjs';
 import { visibleSoundTips } from '@/lib/b1b2/speaking-feedback.mjs';
 import { scoreWord } from '@/lib/b1b2/feedback-display.mjs';
@@ -386,6 +386,7 @@ export default function SpeakingFeedbackDetails({
 
   const positive = speakingPositive(feedback, weekNumber);
 
+  const partnerLines = feedback.part3Feedback ? part3PartnerLines(feedback.part3Feedback) : null;
   const part3Corrections = spokenFixesOnly(feedback.part3Feedback?.corrections);
   const isPart3Feedback = Boolean(feedback.part3Feedback);
 
@@ -472,9 +473,10 @@ export default function SpeakingFeedbackDetails({
       {feedback.part3Feedback && (
         <section aria-label="Talking with your partner" className="space-y-2 rounded-xl border border-teal-200 bg-teal-50/70 p-3.5">
           <h4 className="font-semibold text-teal-950">Talking with your partner</h4>
-          <p>{feedback.part3Feedback.phraseLine}</p>
-          <p><strong>From your turns:</strong> {part3TurnFacts(feedback.part3Feedback)}</p>
-          <p><strong>Discourse tip:</strong> {feedback.part3Feedback.discourseTip}</p>
+          {partnerLines?.used && <p>{partnerLines.used}</p>}
+          {partnerLines?.tryNextTime && <p><strong>Try next time:</strong> {partnerLines.tryNextTime}</p>}
+          <p><strong>From your turns:</strong> {partnerLines?.facts}</p>
+          {partnerLines?.tip && <p><strong>Tip:</strong> {partnerLines.tip}</p>}
           {feedback.interaction?.followUp && <p className="text-stone-800">{part3InteractionNote('followUp', true)}</p>}
           {feedback.interaction?.disagreement && <p className="text-stone-800">{part3InteractionNote('disagreement', true)}</p>}
         </section>

@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { teacherDateTime } from '@/lib/b1b2/teacher-date.mjs';
 import IssueStatus from './IssueStatus';
 import { ISSUE_TYPE_LABELS, issueEmailWaiting } from '@/lib/issues/types.mjs';
 import { createServerSupabase } from '@/utils/supabase/server';
@@ -29,7 +30,7 @@ export default async function IssueList({ type, status }: { type?: string; statu
             </span>
           )}
         </div>
-        <time>{new Date(issue.created_at).toLocaleString()}</time>
+        <time dateTime={issue.created_at}>{teacherDateTime(issue.created_at)}</time>
       </div>
       <p className="whitespace-pre-wrap">{issue.message}</p>
       {isReportedCard(issue.message) && issue.last_answer && (
