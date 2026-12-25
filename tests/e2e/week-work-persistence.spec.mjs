@@ -77,6 +77,47 @@ test('a Week 4 draft saved on one device is on the account on a second device', 
   }
 });
 
+test('writing for a week that is not open is refused, and the text is not lost', async ({ page }) => {
+  test.skip(!url || !key, 'the isolated E2E project is required');
+  const admin = createClient(url, key, { auth: { persistSession: false } });
+  const user = await acquireTestUser(admin, 'week-work-closed');
+  try {
+    await signIn(page, user);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/week/4/writing');
+    const writing = page.locator('#writing-practice-body');
+    await openStep(stepFlow(writing), 'draft1');
+    const box = writing.locator('textarea').first();
+    await box.fill(WEEK_4_TEXT);
+    const [reply] = await Promise.all([
+      page.waitForResponse((response) => new URL(response.url()).pathname === '/api/writing/correct'),
+      writing.getByRole('button', { name: 'Check and save Draft 1' }).click(),
+    ]);
+    expect(reply.status()).toBe(403);
+    expect(await reply.json()).toEqual({ error: 'This week is not open yet.' });
+    await expect(writing.getByText('This week is not open yet.')).toBeVisible();
+    await expect(box).toHaveValue(WEEK_4_TEXT);
+    if (process.env.REVIEW_SHOTS) {
+      await box.scrollIntoViewIfNeeded();
+      await page.screenshot({ path: `${process.env.REVIEW_SHOTS}/8-writing-week-not-open.png` });
+    }
+
+    // The draft is still saved to the account, and nothing was submitted.
+    await expect.poll(async () => (await admin.from('writing_drafts').select('text')
+      .eq('user_id', user.id).eq('week_number', 4)).data?.[0]?.text, { timeout: 30_000 }).toBe(WEEK_4_TEXT);
+    for (const table of ['writing_submissions', 'week_output_submissions']) {
+      const rows = await admin.from(table).select('user_id').eq('user_id', user.id);
+      expect(rows.error).toBeNull();
+      expect(rows.data).toEqual([]);
+    }
+    await page.reload();
+    await openStep(stepFlow(writing), 'draft1');
+    await expect(box).toHaveValue(WEEK_4_TEXT);
+  } finally {
+    await releaseTestUser(admin, user.id);
+  }
+});
+
 test('submitted writing from every week and Lab is on My work after signing in elsewhere', async ({ page }) => {
   test.skip(!url || !key, 'the isolated E2E project is required');
   const admin = createClient(url, key, { auth: { persistSession: false } });

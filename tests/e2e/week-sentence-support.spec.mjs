@@ -12,6 +12,11 @@ const grammarExample = 'I used to ride my bike to school. I walk to work now.';
 const vocabularyExample1 = 'It took me a few weeks to get used to working from home.';
 const vocabularyExample2 = 'It took me a long time to get used to the cold weather.';
 
+async function openWeek(admin, user, week) {
+  const moved = await admin.from('profiles').update({ current_week: week }).eq('id', user.id).select('current_week').single();
+  expect(moved.data?.current_week).toBe(week);
+}
+
 async function openGrammarUseIt(page) {
   const grammar = page.getByTestId('grammar-practice');
   await expect(grammar.getByText(/Step \d of 6 ·/)).toBeVisible();
@@ -108,18 +113,39 @@ test('each of Weeks 2–4 shows its own imaginary learner model', async ({ page 
 test('Week 4 vocabulary reveals the revised first example before the unchanged second example', async ({ page }) => {
   const first = "In my town, it's a tradition to have a big festival in August, and visitors are invited to join.";
   const second = "It's a local custom to eat grapes at midnight on New Year's Eve.";
-  await page.goto('/week/4');
-  const { vocabulary, item } = await openVocabularySentences(page, 'Write 1 sentence to tell a visitor about a custom or tradition in your town.');
-  await vocabulary.getByRole('tab', { name: 'Go to item 2 of 2' }).click();
-  await expect(item).toBeVisible();
-  await expect(item.getByText(first)).toHaveCount(0);
-  await expect(item.getByText(second)).toHaveCount(0);
+  test.skip(!canUseReadingGateFixture, 'A learner in Week 4 needs an isolated service-key test user');
+  test.setTimeout(150_000);
+  const { admin, user } = await createReadingLearner(page, 'sentence-support-week-4');
+  try {
+    await page.goto('/week/4');
+    const { vocabulary, item } = await openVocabularySentences(page, 'Write 1 sentence to tell a visitor about a custom or tradition in your town.');
+    await vocabulary.getByRole('tab', { name: 'Go to item 2 of 2' }).click();
+    await expect(item).toBeVisible();
+    await expect(item.getByText(first)).toHaveCount(0);
+    await expect(item.getByText(second)).toHaveCount(0);
+    // Opening a page works out the week again, so the week is set after it.
+    await openWeek(admin, user, 3);
+    await item.getByRole('button', { name: 'Show an example' }).click();
+    await expect(item.getByRole('alert')).toHaveText('This week is not open yet.');
+    await expect(item.getByText(first)).toHaveCount(0);
+    await openWeek(admin, user, 4);
+    await item.getByRole('button', { name: 'Show an example' }).click();
+    await expect(item.getByText(first)).toBeVisible();
+    await expect(item.getByText(second)).toHaveCount(0);
+    await item.getByRole('button', { name: 'Show an example' }).click();
+    await expect(item.getByText(second)).toBeVisible();
+    await expect(item.getByRole('button', { name: 'Show an example' })).toBeDisabled();
+  } finally {
+    await removeReadingLearner(admin, user);
+  }
+});
+
+test('a signed-out visitor reads the Week 2 page but gets no example from it', async ({ page }) => {
+  await page.goto('/week/2');
+  const { item } = await openVocabularySentences(page, 'Write 1 sentence about a plan you have for this year.');
   await item.getByRole('button', { name: 'Show an example' }).click();
-  await expect(item.getByText(first)).toBeVisible();
-  await expect(item.getByText(second)).toHaveCount(0);
-  await item.getByRole('button', { name: 'Show an example' }).click();
-  await expect(item.getByText(second)).toBeVisible();
-  await expect(item.getByRole('button', { name: 'Show an example' })).toBeDisabled();
+  await expect(item.getByRole('alert')).toHaveText('This week is not open yet.');
+  await expect(item.getByText(/Example 1/)).toHaveCount(0);
 });
 
 test('copied examples do not spend a check; the UI displays one rewrite and both feedback versions', async ({ page }) => {

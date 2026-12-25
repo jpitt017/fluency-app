@@ -24,6 +24,7 @@ import { modelFor, recordWeekSubmission } from '@/lib/curriculum/week-models';
 import { writingLabModel, writingLabWordRange } from '@/lib/curriculum/writing-lab-tasks.mjs';
 import { getViewer } from '@/lib/b1b2/data';
 import { canViewWeek } from '@/lib/curriculum/week-content-status.mjs';
+import { readStoredCurrentWeek } from '@/lib/curriculum/stored-current-week';
 import { saveDraft } from '@/lib/curriculum/work-storage';
 import { isSyllabusWeek } from '@/lib/curriculum/week-done.mjs';
 import { sanitizeLearnerText } from '@/lib/b1b2/prompt-guard';
@@ -131,6 +132,27 @@ export async function POST(req: NextRequest) {
   let isSignedIn = false;
 
   try {
+    const body = (await req.json().catch(() => ({}))) as WritingCorrectBody;
+    const weekNumber = Number.isInteger(body.weekNumber) ? body.weekNumber! : null;
+
+    // Writing for a week is checked, saved and counted only when that week is
+    // open: the same rule as the weekly exercises. This comes first, so a refusal
+    // costs no AI check. The learner's working draft is not touched. A text with
+    // no week is free writing. The guard below answers a signed-out request.
+    const user = supabase && weekNumber !== null ? (await supabase.auth.getUser()).data.user : null;
+    if (supabase && user && weekNumber !== null) {
+      isSignedIn = true;
+      const currentWeek = await readStoredCurrentWeek(supabase, user.id);
+      if (currentWeek === null) {
+        statusCode = 503;
+        return NextResponse.json({ error: 'Could not check your progress.' }, { status: statusCode });
+      }
+      if (weekNumber > currentWeek) {
+        statusCode = 403;
+        return NextResponse.json({ error: 'This week is not open yet.' }, { status: statusCode });
+      }
+    }
+
     // One request, one unit (task 34c · E2).
     const guard = await enforceAiUsage(supabase, ENDPOINT, 1);
     isSignedIn = Boolean(guard.userId);
@@ -139,7 +161,6 @@ export async function POST(req: NextRequest) {
       return guard.response;
     }
 
-    const body = (await req.json().catch(() => ({}))) as WritingCorrectBody;
     const rawLength = String(body.text ?? '').trim().length;
     if (rawLength > MAX_WRITING_CHARS) {
       statusCode = 400;
@@ -172,7 +193,6 @@ export async function POST(req: NextRequest) {
     const revisedFrom = typeof body.revisedFrom === 'string' ? body.revisedFrom.trim() : '';
     const variety = body.variety ?? 'British';
 
-    const weekNumber = Number.isInteger(body.weekNumber) ? body.weekNumber! : null;
     const weekTask = weekNumber ? await loadLearnerWeek(weekNumber) : null;
     const weeklyTask = Boolean(
       weekTask && prompt.startsWith(sanitizeLearnerText(weekTask.writingPrompt, 500).text),
