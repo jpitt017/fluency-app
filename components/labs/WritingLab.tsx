@@ -865,10 +865,7 @@ function WritingLabContent({
       {improving && (
         <div role="status" className="rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-sm font-medium text-indigo-950">
           {revisionMessage === 'copied' ? (
-            <>
-              <p>Your Draft 1 is in the box. Change it, then press Check improved draft.</p>
-              <p>The button is called “Check and save Draft 2”.</p>
-            </>
+            <p>Your Draft 1 is in the box. Change it, then press Check and save Draft 2.</p>
           ) : (
             <p>Your text is still in the box. Change it, then press Check and save Draft 2.</p>
           )}

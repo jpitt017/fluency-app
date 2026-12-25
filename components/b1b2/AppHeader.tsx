@@ -134,7 +134,7 @@ export default function AppHeader({ summary, week, pricingEnabled }: { summary: 
                 href="/onboarding/placement"
                 className="inline-flex min-h-11 items-center rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 shadow-2xs transition hover:bg-stone-50"
               >
-                Placement check
+                Level test
               </Link>
               <Link
                 href="/"
@@ -159,7 +159,7 @@ export default function AppHeader({ summary, week, pricingEnabled }: { summary: 
                 href="/onboarding/placement"
                 className="inline-flex min-h-11 items-center rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 shadow-2xs transition hover:bg-stone-50"
               >
-                Placement check
+                Level test
               </Link>
               <Link
                 href="/login"

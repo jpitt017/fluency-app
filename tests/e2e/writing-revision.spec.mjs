@@ -166,7 +166,7 @@ test('Draft 1 shows fixes, Corrected and Make it B2; Draft 2 shows tabs, highlig
     await openStep(flow, 'draft2');
     await expect(box).toHaveValue(DRAFT_1);
     await expect(box).toBeVisible();
-    await expect(body.getByText('Your Draft 1 is in the box. Change it, then press Check improved draft.', { exact: true })).toBeVisible();
+    await expect(body.getByText('Your Draft 1 is in the box. Change it, then press Check and save Draft 2.', { exact: true })).toBeVisible();
     // Draft 2: a changed text is required, then it is checked and kept as a second draft.
     await box.fill(DRAFT_2);
     await body.getByRole('button', { name: 'Check and save Draft 2' }).click();
@@ -321,7 +321,7 @@ test('saved weekly Draft 1 can be improved after reload, and a linked saved Draf
     await openStep(flow, 'draft2');
     await expect(box).toHaveValue(DRAFT_1);
     await expect(box).toBeVisible();
-    await expect(body.getByText('Your Draft 1 is in the box. Change it, then press Check improved draft.')).toBeVisible();
+    await expect(body.getByText('Your Draft 1 is in the box. Change it, then press Check and save Draft 2.')).toBeVisible();
 
     const second = await admin.from('writing_submissions').insert({
       user_id: user.id, week_number: 4, source: 'week', body: DRAFT_2,

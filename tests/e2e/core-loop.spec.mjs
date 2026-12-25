@@ -208,7 +208,7 @@ test.describe('B1 -> B2 Core Learning Loop', () => {
 
     if (!hasRealSupabase) {
       await expect(
-        page.getByText(/about 30 minutes|Placement questions are currently unavailable/i),
+        page.getByText(/about 30 minutes|The level test is not available right now/i),
       ).toBeVisible();
       return;
     }

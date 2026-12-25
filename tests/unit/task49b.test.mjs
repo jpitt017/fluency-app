@@ -302,7 +302,7 @@ test('7.64: one "Done for today", "Practise anyway (5 cards)" and tomorrow\'s co
 
 test('7.20, 7.65: placement has a start screen, saves progress and gives a plain result', () => {
   const quiz = read('components/b1b2/PlacementQuizClient.tsx');
-  assert.match(quiz, /Placement · about 30 minutes · \{questions\.length\} questions and a short piece of writing\./);
+  assert.match(quiz, /Level test · about 30 minutes · \{questions\.length\} questions and a short piece of writing\./);
   assert.match(quiz, /Please don&apos;t use a dictionary or a translator\./);
   assert.match(quiz, /Your level: \{level\.level\}/);
   assert.deepEqual(Object.values(PLACEMENT_LEVELS).map((entry) => entry.level), ['Below B1', 'B1', 'B1+']);
