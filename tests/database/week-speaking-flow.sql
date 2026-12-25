@@ -180,4 +180,71 @@ begin
     raise exception 'Weekly take privacy policies are missing';
   end if;
 end $$;
+-- No migration: the server uses these functions, then corrects one row itself
+-- (lib/b1b2/week-speaking-checks.mjs). The database must accept both orders.
+do $$
+declare
+  u uuid := gen_random_uuid(); first_take uuid := gen_random_uuid(); check_id uuid;
+  short_try uuid := gen_random_uuid(); next_try uuid := gen_random_uuid(); after_failure uuid := gen_random_uuid();
+  f public.week_speaking_flows%rowtype; blocked boolean := false; changed integer; short_path text; result jsonb;
+begin
+  insert into auth.users(id, email, raw_user_meta_data, raw_app_meta_data, aud, role)
+    values (u, 'speaking-give-back@example.test', '{}', '{}', 'authenticated', 'authenticated');
+  perform public.reserve_week_speaking_take(u, 1::smallint, first_take, 'first', 'webm', '[]', '[]', null);
+  perform public.finish_week_speaking_upload(u, first_take, true);
+  check_id := gen_random_uuid(); perform public.reserve_week_speaking_check(u, first_take, check_id);
+  perform public.finish_week_speaking_check(u, check_id, 'succeeded', 'I moved to a new city.', '{}');
+
+  -- A try we did not hear. Before the fix the cancelled check blocked the next try.
+  perform public.reserve_week_speaking_take(u, 1::smallint, short_try, 'retry', 'webm', '[]', '[]', null);
+  select recording_path into short_path from public.week_speaking_takes where id = short_try;
+  insert into storage.objects(bucket_id, name, created_at, updated_at)
+    values ('speaking-recordings', short_path, now() - interval '13 months', now() - interval '13 months');
+  perform public.finish_week_speaking_upload(u, short_try, true);
+  check_id := gen_random_uuid(); perform public.reserve_week_speaking_check(u, short_try, check_id);
+  perform public.finish_week_speaking_check(u, check_id, 'cancelled', null, null);
+  begin perform public.reserve_week_speaking_take(u, 1::smallint, gen_random_uuid(), 'retry', 'webm', '[]', '[]', null);
+  exception when raise_exception then blocked := true; end;
+  if not blocked then raise exception 'The database no longer needs the short try set aside: simplify the server'; end if;
+  execute 'set local role service_role';
+  update public.week_speaking_takes set status = 'abandoned', feedback = '{"notHeard": true}'
+    where id = short_try and user_id = u and kind = 'retry' and status = 'ready';
+  get diagnostics changed = row_count;
+  if changed <> 1 then raise exception 'The short try was not set aside'; end if;
+  update public.week_speaking_flows set retry_count = 0 where user_id = u and week_number = 1 and retry_count = 1;
+  get diagnostics changed = row_count;
+  if changed <> 1 then raise exception 'The short try still counts'; end if;
+  execute 'reset role';
+  perform public.reserve_week_speaking_take(u, 1::smallint, next_try, 'retry', 'webm', '[]', '[]', null);
+  perform public.finish_week_speaking_upload(u, next_try, true);
+  select * into f from public.week_speaking_flows where user_id = u and week_number = 1;
+  if f.retry_count <> 1 or f.checks_used <> 1 then raise exception 'A short try used a try or a check: %', row_to_json(f); end if;
+
+  -- The AI failed: the check comes back, and the learner may record the next try.
+  check_id := gen_random_uuid(); perform public.reserve_week_speaking_check(u, next_try, check_id);
+  perform public.finish_week_speaking_check(u, check_id, 'cancelled', null, null);
+  execute 'set local role service_role';
+  update public.week_speaking_checks set status = 'failed' where id = check_id and user_id = u and status = 'cancelled';
+  execute 'reset role';
+  perform public.reserve_week_speaking_take(u, 1::smallint, after_failure, 'retry', 'webm', '[]', '[]', null);
+  perform public.finish_week_speaking_upload(u, after_failure, true);
+  select * into f from public.week_speaking_flows where user_id = u and week_number = 1;
+  if f.retry_count <> 2 or f.checks_used <> 1 then raise exception 'The given-back check was not given back once: %', row_to_json(f); end if;
+
+  -- The unheard recording is only hidden from the lists. Its audio still goes
+  -- after 12 months, and with "Delete my data".
+  if exists (select 1 from public.list_expired_week_speaking_files(null, '', 500) where object_name = short_path) then
+    raise exception 'A recording from this year is listed for the 12-month deletion';
+  end if;
+  update public.week_speaking_takes set created_at = now() - interval '13 months' where id = short_try;
+  if not exists (select 1 from public.list_expired_week_speaking_files(null, '', 500) where object_name = short_path) then
+    raise exception 'The 12-month deletion misses an unheard recording';
+  end if;
+  check_id := gen_random_uuid();
+  if not public.begin_week_speaking_deletion(u, check_id) then raise exception 'Deletion barrier was not acquired'; end if;
+  perform set_config('request.jwt.claim.sub', u::text, true);
+  result := public.finish_week_speaking_deletion(u, check_id);
+  if not (result->'audio_paths' ? short_path) then raise exception 'Delete my data omitted an unheard recording'; end if;
+  if exists (select 1 from public.week_speaking_takes where id = short_try) then raise exception 'Delete my data left an unheard recording'; end if;
+end $$;
 rollback;

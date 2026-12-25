@@ -6,6 +6,7 @@ import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
 import * as epoch from '../../lib/b1b2/deletion-epoch.mjs';
 import * as transcriptionBackup from '../../lib/b1b2/transcription-backup.mjs';
+import { weekSpeakingTakeRecording } from '../../lib/b1b2/week-speaking-recordings.mjs';
 import * as ttsConfig from '../../lib/b1b2/improved-tts-config.mjs';
 
 const STAFF = '11111111-1111-4111-8111-111111111111';
@@ -24,11 +25,11 @@ function loadTs(file, modules) {
   return exports;
 }
 
-function rosterFixture(generationResult) {
+function rosterFixture(generationResult, takes = []) {
   const events = [];
   const query = (table) => {
     const result = table === 'profiles' ? { data: { role: 'teacher' }, error: null }
-      : { data: [], error: null };
+      : { data: table === 'week_speaking_takes' ? takes : [], error: null };
     const builder = {
       select: () => builder, eq: () => builder, order: () => builder,
       limit: () => builder, in: () => builder,
@@ -62,7 +63,7 @@ function rosterFixture(generationResult) {
       countExtraCardsDue() { throw new Error('Unexpected extra words in teacher roster'); },
     },
     './feedback-schema': { ERROR_CATEGORY_LABELS: {} },
-    './week-speaking-recordings.mjs': { weekSpeakingAttemptRecordings: () => [], weekSpeakingTakeRecording: () => null, deletedWeekRecordings: async () => new Set() },
+    './week-speaking-recordings.mjs': { weekSpeakingAttemptRecordings: () => [], weekSpeakingTakeRecording, deletedWeekRecordings: async () => new Set() },
     './improved-tts-config.mjs': ttsConfig,
     './transcription-backup.mjs': transcriptionBackup,
     './review-queue.mjs': { orderQueue() {}, planQueue() {} },
@@ -103,6 +104,30 @@ test('staff pins each target generation before reading the roster, and 0080 rema
   assert.equal(legacy.authorized, true);
   assert.equal(legacy.learners[0].deletion_generation, null);
   assert.match(readFileSync('components/b1b2/TeacherConsoleClient.tsx', 'utf8'), /deletionGeneration: selected\?\.deletion_generation/);
+});
+
+test('a recording we did not hear is never a try on the teacher page', async () => {
+  const attempt = '44444444-4444-4444-8444-444444444444';
+  const take = (digit, extra) => {
+    const id = `${digit.repeat(8)}-5555-4555-8555-555555555555`;
+    return { id, user_id: LEARNER, week_number: 1, attempt_id: attempt, kind: 'retry', sequence: 1, transcript: null, feedback: null,
+      recording_path: `${LEARNER}/week-speaking/1/${attempt}/recording-${id}.webm`, created_at: '2026-12-24T10:00:00Z', ...extra };
+  };
+  const heard = take('a', { status: 'checked', transcript: 'I moved to a new city.', feedback: { summary: 'Good.' } });
+  const unheard = take('b', { status: 'abandoned', feedback: { notHeard: true } });
+  // Left behind after a failed check: a real try, so the teacher can still play it.
+  const leftBehind = take('c', { status: 'abandoned', sequence: 2 });
+  const { loadTeacherRoster } = rosterFixture(Promise.resolve({ data: {}, error: null }), [leftBehind, heard, unheard]);
+  const [learner] = (await loadTeacherRoster()).learners;
+  assert.deepEqual(Array.from(learner.weekly_recordings, (item) => [item.id, item.label]),
+    [[heard.id, 'Week 1 · Try 1'], [leftBehind.id, 'Week 1 · Try 2']]);
+  assert.deepEqual(Array.from(learner.weekly_takes, (item) => item.id), [heard.id]);
+
+  // Only an unheard recording: the page says there are none, with no empty feedback.
+  const only = rosterFixture(Promise.resolve({ data: {}, error: null }), [unheard]);
+  const [alone] = (await only.loadTeacherRoster()).learners;
+  assert.equal(alone.weekly_recordings?.length ?? 0, 0);
+  assert.equal(alone.weekly_takes?.length ?? 0, 0);
 });
 
 function pilotRoute(rpcError = null, signedIn = true, { role = 'teacher', admin = true, confirmError = null } = {}) {

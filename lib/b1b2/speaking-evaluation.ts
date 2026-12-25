@@ -2,6 +2,7 @@ import 'server-only';
 import type Groq from 'groq-sdk';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { buildEvalCacheKey, readEvalCache, writeEvalCache } from './eval-cache';
+import { hasModelMarks } from './model-marks.mjs';
 import { buildSpeakingSystemPrompt, validateSpeakingFeedback } from './feedback-schema';
 import { createGroqJsonCompletion } from './groq-json';
 import { wrapLearnerSubmission } from './prompt-guard';
@@ -131,6 +132,8 @@ export async function evaluateSpeakingTranscript(params: {
   let extraPassFailed = false;
   let fallbackUsed = false;
   let weekGrammarPassUsed = false;
+  // Only a real marking is ever cached, so a cached answer has its marks.
+  let marked = true;
   const weekGrammarCandidateSpans: string[] = findWeekGrammarCandidates(preCleaned, weekNumber, weekBrief?.structures)
     .map((candidate) => candidate.span);
   let extraPassFailureReason: 'extra_pass_failed' | 'leftover_repair_failed' | 'leftover_unresolved' | null = null;
@@ -192,6 +195,7 @@ ${wrapLearnerSubmission(preCleaned)}`;
       evaluation.parsed && typeof evaluation.parsed === 'object'
         ? (evaluation.parsed as Record<string, unknown>)
         : {};
+    marked = hasModelMarks(raw);
 
     // A1: a grammar-specific checking pass for the week's own structures. It
     // runs for every week with a brief, not only long turns, and its proposals
@@ -340,7 +344,7 @@ ${wrapLearnerSubmission(preCleaned)}`;
     const cuePoints = cuePointEvidence(raw.cuePoints, effectiveTranscript, cueLabels);
     const cueChecklist = cueChecklistFromEvidence(raw.cuePoints, effectiveTranscript, cueLabels);
     // A failed extra pass must not turn into a durable first-pass-only cache hit.
-    if (!extraPassFailed && !extraPassFailureReason && !fallbackUsed) await writeEvalCache(supabase, {
+    if (marked && !extraPassFailed && !extraPassFailureReason && !fallbackUsed) await writeEvalCache(supabase, {
       cacheKey,
       endpoint: '/api/speaking/evaluate',
       model: correctionModel,
@@ -444,6 +448,8 @@ ${wrapLearnerSubmission(preCleaned)}`;
     extraPassFailed,
     extraPassFailureReason,
     fallbackUsed,
+    /** False: the model gave no marks, so the marks here are not real. Do not show them. */
+    marked,
     structure: structurePoint(raw.structure, effectiveTranscript, weekNumber),
     cuePoints,
     cueChecklist,

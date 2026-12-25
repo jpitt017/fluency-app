@@ -4,6 +4,7 @@ import speakingSupport from '../../supabase-b1-b2/content/curriculum/speaking-su
 import { createServerSupabase } from '@/utils/supabase/server';
 import { publicSpeakingSupport } from './speaking-support.mjs';
 import { getCachedWeekAudio } from './syllabus-cache';
+import { isUnheardTake } from '@/lib/b1b2/week-speaking-checks.mjs';
 import { deletedWeekRecordings, weekSpeakingAttemptRecordings, weekSpeakingTakeRecording } from '@/lib/b1b2/week-speaking-recordings.mjs';
 import {
   cueChecklistFromEvidence,
@@ -197,7 +198,7 @@ export async function loadWeekSpeakingSupport(weekNumber: number) {
         if (saved.error || takeRows.error || checkRows.error || !saved.data) available = false;
         else {
           attempt = saved.data as SavedAttempt;
-          takes = (takeRows.data ?? []) as Take[];
+          takes = ((takeRows.data ?? []) as Take[]).filter((take) => !isUnheardTake(take));
           failedTakeIds = new Set((checkRows.data ?? []).map((row) => String(row.take_id)));
         }
       } else {
