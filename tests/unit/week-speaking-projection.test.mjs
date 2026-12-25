@@ -167,3 +167,16 @@ test('a recording we did not hear is not one of the tries, and a try left after 
     week_speaking_takes: [{ ...first, status: 'abandoned', feedback: { notHeard: true } }] });
   assert.equal(none.first, null);
 });
+
+test('the page counts only the checks that gave feedback', async () => {
+  const check = (id, status) => ({ id, user_id: USER, week_number: 1, take_id: FIRST, status });
+  const failed = ['a', 'b', 'c', 'd'].map((id) => check(id, 'failed'));
+  const page = async (checks, more = {}) => (await load({
+    week_speaking_flows: [{ ...flow, checks_used: 5, ...more }], week_speaking_attempts: [attempt],
+    week_speaking_takes: [first], week_speaking_checks: checks,
+  })).checksUsed;
+  assert.equal(await page([...failed, check('e', 'failed')]), 0, 'only AI failures: nothing is used');
+  assert.equal(await page([...failed, check('e', 'succeeded')]), 1);
+  const running = { active_check_id: 'e', active_since: new Date().toISOString() };
+  assert.equal(await page([...failed, check('e', 'reserved')], running), 1, 'a running check counts');
+});

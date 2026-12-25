@@ -8,6 +8,7 @@ import { freshRecordingKeyId } from '@/lib/b1b2/recording-key.mjs';
 import { validSupportNotes } from '@/lib/curriculum/speaking-support.mjs';
 import { speakingSupportConfig } from '@/lib/curriculum/week-speaking-support';
 import { parseWeekSpeakingTakePath } from '@/lib/b1b2/week-speaking-recordings.mjs';
+import { giveBackLostChecks } from '@/lib/b1b2/week-speaking-checks.mjs';
 import { findSavedRecording, recordingSaveKey, SAVE_KEY_METADATA } from '@/lib/b1b2/saved-recording.mjs';
 
 const MAX_AUDIO_BYTES = 10 * 1024 * 1024;
@@ -90,6 +91,7 @@ export async function POST(req: NextRequest) {
       if (parsedPhrases.some((phrase) => !allowedPhrases.has(phrase))) return NextResponse.json({ error: 'Please check your notes and selected phrases.' }, { status: 400, headers: NO_STORE });
     }
     const takeId = await freshRecordingKeyId(admin, generation);
+    await giveBackLostChecks(admin, { userId: user.id, weekNumber: week });
     const { data, error: reserveError } = await admin.rpc('reserve_week_speaking_take', {
       p_user_id: user.id, p_week_number: week, p_take_id: takeId, p_kind: kind,
       p_extension: extension, p_notes: notes, p_phrases: parsedPhrases,
