@@ -844,7 +844,8 @@ function WritingLabContent({
           {loading ? 'Checking…' : stage === 'revise' ? 'Check and save Draft 2' : 'Check and save Draft 1'}
         </button>
       </div>
-      {tooShortText && !loading && <p role="alert" className="text-sm font-semibold text-amber-800">Your feedback is ready, but this does not count for Week {lessonContext?.weekNumber} yet.</p>}
+      {/* The week page shows one step at a time, so the feedback is not on this screen. */}
+      {weekTask && tooShortText && !loading && <p role="status" className="text-sm font-semibold text-amber-800">Your feedback is ready, but this does not count for Week {lessonContext?.weekNumber} yet.</p>}
     </>
   );
 
