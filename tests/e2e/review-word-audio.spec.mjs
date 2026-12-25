@@ -1,5 +1,6 @@
 import { test, expect } from './helpers/isolated-test.mjs';
 import { createClient } from '@supabase/supabase-js';
+import { wordClipUrl } from '../../lib/curriculum/word-clips.mjs';
 import { acquireTestUser, releaseTestUser } from '../../scripts/lib/e2e-user-pool.mjs';
 
 /**
@@ -68,7 +69,7 @@ test.describe('Listen in Review', () => {
         await listen.click();
         const played = await page.evaluate(() => window.played);
         expect(played).toHaveLength(1);
-        expect(played[0].src).toMatch(/get-used-to\.mp3$/);
+        expect(played[0].src).toBe(wordClipUrl(1, { target: term, audioUrl: '/audio/module-1/get-used-to.mp3' }));
         expect(played[0].tap).toBe(true);
       } finally {
         await releaseTestUser(admin, user.id);
