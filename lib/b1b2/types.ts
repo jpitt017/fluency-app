@@ -714,6 +714,10 @@ export interface TeacherRosterLearner {
   streak_days: number;
   longest_streak: number;
   last_active_on: string | null;
+  /** The newest saved work of any kind. Absent when it could not be read. */
+  last_active_day?: string | null;
+  /** Weeks with speaking, writing, and reading or listening done. Absent when not read. */
+  weeks_finished?: number[];
   current_lesson_number: number;
   total_sessions_completed: number;
   listening_weeks: number;
