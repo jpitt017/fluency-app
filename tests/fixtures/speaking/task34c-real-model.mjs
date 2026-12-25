@@ -2,7 +2,8 @@
  * Task 34c real-model fixtures: F9–F13 (12 December live retest) and the two
  * Week 1 Part 3 conversations from the same session.
  *
- * Every fixture is a learner text, not a model output. `expected` lists the
+ * Every fixture is the owner's own test text, not a learner's, and not a model
+ * output. `expected` lists the
  * errors the eval has to find in Better (wrong span absent, an accepted form
  * present) and `mustNotChange` lists text that is already right and must
  * survive untouched — F9's "at 20 years old" was rewritten into ungrammatical

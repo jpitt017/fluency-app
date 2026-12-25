@@ -1,6 +1,7 @@
 /**
  * Task 41 · item 6: the Week 2 Part 3 conversation reported live on
- * 16 December. The learner turns are reconstructed from the reported evidence
+ * 16 December. The turns are the owner's own test text, not a learner's.
+ * They are reconstructed from the reported evidence
  * (the exact transcript was not supplied); every behaviour the report names is
  * in it:
  *   - the partner invented "-ing" forms of the options ("museuming",
