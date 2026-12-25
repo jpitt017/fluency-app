@@ -5,6 +5,7 @@ import { createAdminSupabase } from '@/utils/supabase/admin';
 import { requireUploadEpochForFencedRequest } from '@/lib/b1b2/deletion-generation.mjs';
 import { uploadEpochFailure } from '@/lib/b1b2/data-deleted-elsewhere.mjs';
 import { enforceAiUsage } from '@/lib/b1b2/ai-guard';
+import { NOT_HEARD_MESSAGE } from '@/lib/b1b2/speaking-feedback.mjs';
 import { logAiRequest } from '@/lib/b1b2/observability';
 import { providerFailureResponse } from '@/lib/b1b2/provider-failure-response';
 
@@ -58,7 +59,7 @@ export async function POST(req: NextRequest) {
     if (!transcript) {
       statusCode = 400;
       return NextResponse.json(
-        { error: "We didn't hear anything — try again." },
+        { error: NOT_HEARD_MESSAGE },
         { status: 400, headers: guard.headers },
       );
     }

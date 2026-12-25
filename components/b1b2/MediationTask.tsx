@@ -10,6 +10,8 @@ import { useKeptRecording, type KeptRecording } from './useKeptRecording';
 import type { WeekMediation } from '@/lib/curriculum/syllabus';
 
 interface MediationFeedback {
+  /** The answer is saved, but nobody could give feedback on it. */
+  unavailable?: boolean;
   attemptId?: string;
   needsReview?: boolean;
   reviewReason?: string | null;
@@ -232,7 +234,13 @@ export default function MediationTask({
         </p>
       )}
 
-      {feedback && (
+      {feedback?.unavailable && (
+        <p role="status" data-testid="mediation-unavailable" className="rounded-xl border border-stone-200 bg-white p-4 text-sm text-stone-800">
+          We can&rsquo;t give you feedback right now. Your answer is saved, and your teacher can read it.
+        </p>
+      )}
+
+      {feedback && !feedback.unavailable && (
         <div role="status" className="space-y-3 rounded-xl border border-stone-200 bg-white p-4 text-sm">
           <div>
             <p className="text-xs font-bold uppercase tracking-wider text-stone-500">Four criteria</p>
@@ -245,11 +253,13 @@ export default function MediationTask({
               ))}
             </ul>
           </div>
-          <p className="rounded-lg bg-emerald-50 p-3 font-semibold text-emerald-900">
-            Did the reader get what they need? {feedback.readerNeed}
-          </p>
-          <p className="text-stone-700">{feedback.feedback}</p>
-          <p className="text-xs text-stone-600">Next time: {feedback.suggestion}</p>
+          {feedback.readerNeed && (
+            <p className="rounded-lg bg-emerald-50 p-3 font-semibold text-emerald-900">
+              Did the reader get what they need? {feedback.readerNeed}
+            </p>
+          )}
+          {feedback.feedback && <p className="text-stone-700">{feedback.feedback}</p>}
+          {feedback.suggestion && <p className="text-xs text-stone-600">Next time: {feedback.suggestion}</p>}
           <div className="flex flex-wrap items-center gap-3 border-t border-stone-200 pt-3 text-xs text-stone-600">
             <span>Saved to your mediation practice log.</span>
             {feedback.needsReview && (

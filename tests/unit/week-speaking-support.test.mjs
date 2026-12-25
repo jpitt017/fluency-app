@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { checksRemainingMessage } from '../../lib/curriculum/learner-messages.mjs';
 import { publicSpeakingSupport, phrasesUsed, splitHighlightedText, validSupportNotes } from '../../lib/curriculum/speaking-support.mjs';
 
 const require = createRequire(import.meta.url);
@@ -164,4 +165,11 @@ test('migration and Delete my data history are retained without clearing old att
   }
   assert.match(migration, /delete from public\.week_speaking_attempts/);
   assert.match(migration, /delete_my_learning_data\(\)/);
+});
+
+test('the checks left are for the week, and the message says so', () => {
+  assert.equal(checksRemainingMessage(3), 'You can get feedback 3 more times this week.');
+  assert.equal(checksRemainingMessage(2), 'You can get feedback 2 more times this week.');
+  assert.equal(checksRemainingMessage(1), 'You can get feedback 1 more time this week.');
+  for (const none of [5, 4, 0, -1, undefined]) assert.equal(checksRemainingMessage(none), null);
 });

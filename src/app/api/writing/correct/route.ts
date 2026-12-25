@@ -14,6 +14,7 @@ import {
   type WritingWeekGoals,
 } from '@/lib/b1b2/feedback-schema';
 import { proposeWritingFeedback } from '@/lib/b1b2/writing-evaluation';
+import { NoFeedbackError } from '@/lib/b1b2/model-marks.mjs';
 import { verifiedWritingFeedback } from '@/lib/b1b2/verify-writing-feedback';
 import { logAiRequest } from '@/lib/b1b2/observability';
 import { providerFailureResponse } from '@/lib/b1b2/provider-failure-response';
@@ -263,6 +264,7 @@ export async function POST(req: NextRequest) {
       modelUsed = proposed.modelUsed;
       promptTokens = proposed.promptTokens;
       completionTokens = proposed.completionTokens;
+      if (!proposed.marked) throw new NoFeedbackError();
       feedbackRaw = proposed.raw;
       validated = validateWritingFeedback(proposed.raw, text, validationOptions);
 

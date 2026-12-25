@@ -42,6 +42,32 @@ export function decideMediationReview({
   return { needsReview: false, reviewReason: null };
 }
 
+const MEDIATION_CRITERIA = ['Task fulfilment', 'Clarity for the reader', 'Language accuracy', 'Organisation'];
+
+export interface MediationNotes {
+  criteria: { label: string; note: string }[];
+  readerNeed: string;
+  feedback: string;
+  suggestion: string;
+}
+
+/**
+ * Only what the assessor really said. A missing part stays missing: a kind
+ * sentence that nobody wrote about this answer is not feedback. Null when the
+ * reply has no note on any of the four criteria.
+ */
+export function mediationNotes(reply: Record<string, unknown>): MediationNotes | null {
+  const words = (value: unknown) => (typeof value === 'string' ? value.trim() : '');
+  const rows = Array.isArray(reply.criteria) ? reply.criteria : [];
+  const criteria = MEDIATION_CRITERIA.flatMap((label, index) => {
+    const row = rows[index] as { label?: unknown; note?: unknown } | null | undefined;
+    const note = words(row?.note);
+    return note ? [{ label: words(row?.label) || label, note }] : [];
+  });
+  if (!criteria.length) return null;
+  return { criteria, readerNeed: words(reply.readerNeed), feedback: words(reply.feedback), suggestion: words(reply.suggestion) };
+}
+
 export interface MediationAttemptInput {
   userId: string;
   week: number;

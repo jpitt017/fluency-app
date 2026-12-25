@@ -1,4 +1,5 @@
 import type Groq from 'groq-sdk';
+import { hasModelMarks } from './model-marks.mjs';
 import { buildWritingSystemPrompt, type WritingTargetLevel, type WritingWeekGoals } from './feedback-schema';
 import { createGroqJsonCompletion } from './groq-json';
 import { GRAMMAR_CORRECTION_PROMPT, numberCorrectionSentences } from './grammar-correction-prompt.mjs';
@@ -92,6 +93,8 @@ ${wrapLearnerSubmission(text)}`,
     raw: { ...base, corrections } as Record<string, unknown>,
     modelUsed: marking.value.modelUsed,
     fallbackUsed,
+    /** False: the model gave no marks, so do not show the filled-in ones. */
+    marked: hasModelMarks(base),
     /** A pass failed: usable now, but not worth caching for a week. */
     incomplete,
     promptTokens,
