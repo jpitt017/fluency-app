@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { groqClientModules } from '../helpers/groq-client-modules.mjs';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
@@ -167,7 +168,7 @@ test('transient speaking endpoints reject old tabs before reading audio or charg
   } }) }) }) };
   const modules = {
     'next/server': { NextResponse: { json: (body, init = {}) => ({ body, status: init.status ?? 200 }) } },
-    'groq-sdk': class {},
+    ...groqClientModules(),
     '@/utils/supabase/server': { createServerSupabase: async () => ({}) },
     '@/utils/supabase/admin': { createAdminSupabase: () => admin },
     '@/lib/b1b2/deletion-generation.mjs': { requireUploadEpochForFencedRequest },
@@ -284,7 +285,7 @@ test('live bug: a server-side epoch failure is 503 with a logged reason, never "
   let admin = null;
   const modules = {
     'next/server': { NextResponse: { json: (body, init = {}) => ({ body, status: init.status ?? 200 }) } },
-    'groq-sdk': class {},
+    ...groqClientModules(),
     '@/utils/supabase/server': { createServerSupabase: async () => ({}) },
     '@/utils/supabase/admin': { createAdminSupabase: () => admin },
     '@/lib/b1b2/deletion-generation.mjs': { requireUploadEpochForFencedRequest },

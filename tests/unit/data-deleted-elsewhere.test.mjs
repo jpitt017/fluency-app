@@ -4,6 +4,7 @@
 // help, and only clearing site data did. These tests pin the fix end to end
 // with fake clients only — nothing here talks to a real database.
 import assert from 'node:assert/strict';
+import { groqClientModules } from '../helpers/groq-client-modules.mjs';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
@@ -497,7 +498,7 @@ test('delete on device A → device B reload → week page shows server state an
   let reachedQuota = 0;
   const evaluate = loadTs('src/app/api/speaking/evaluate/route.ts', {
     'next/server': { NextResponse: { json: (body, init = {}) => ({ body, status: init.status ?? 200 }) } },
-    'groq-sdk': class {},
+    ...groqClientModules(),
     '@/utils/supabase/server': { createServerSupabase: async () => ({}) },
     '@/utils/supabase/admin': { createAdminSupabase: () => account.client },
     '@/lib/b1b2/deletion-generation.mjs': deletionGeneration,

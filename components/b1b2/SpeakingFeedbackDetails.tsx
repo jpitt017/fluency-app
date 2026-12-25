@@ -6,13 +6,14 @@ import { respelledSoundText } from '@/lib/b1b2/sound-symbol-text.mjs';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import BritishAudioButton from './BritishAudioButton';
 import { SoundTip } from './FeedbackBits';
+import TalkTimer from './TalkTimer';
 import { SHOW_SOUND_SYMBOLS_LABEL } from '@/lib/curriculum/learner-messages.mjs';
 import { cleanSpokenVersion, deterministicVerifiedPositive, hasObviousLeftoverError, specificSpeakingComment, unusedSpeakingNextStep } from '@/lib/b1b2/speaking-quality.mjs';
 import { keyPhrasesForWeek } from '@/lib/curriculum/pronunciation-focus.mjs';
 import ImprovedAnswerCard from './ImprovedAnswerCard';
 import { pickPracticeSentence } from '@/lib/b1b2/speaking-corrections.mjs';
 import { browserDeletionGeneration } from '@/lib/b1b2/deletion-epoch.mjs';
-import { part3InteractionNote } from '@/lib/b1b2/speaking-plan.mjs';
+import { part3InteractionNote, part3PartnerLines } from '@/lib/b1b2/speaking-plan.mjs';
 import type { ShortSpeakingFeedback } from '@/lib/b1b2/speaking-feedback.mjs';
 import { visibleSoundTips } from '@/lib/b1b2/speaking-feedback.mjs';
 import { scoreWord } from '@/lib/b1b2/feedback-display.mjs';
@@ -53,7 +54,7 @@ const SPEAKING_AREAS_META = [
 const speakingScoreWord = scoreWord;
 
 /** One browser recording. Nothing leaves the device until onRecorded is called. */
-export function RecordButton({ label, disabled, onRecorded, onRecordingChange, primary = false }: { label: string; disabled?: boolean; onRecorded: (blob: Blob, generation: string) => void; onRecordingChange?: (recording: boolean) => void; primary?: boolean }) {
+export function RecordButton({ label, disabled, onRecorded, onRecordingChange, primary = false, talk = false }: { label: string; disabled?: boolean; onRecorded: (blob: Blob, generation: string) => void; onRecordingChange?: (recording: boolean) => void; primary?: boolean; /** The Part 2 talk: show the seconds and the target. */ talk?: boolean }) {
   const [recording, setRecording] = useState(false);
   useAnnounceRecording(recording);
   const [starting, setStarting] = useState(false);
@@ -160,6 +161,7 @@ export function RecordButton({ label, disabled, onRecorded, onRecordingChange, p
           {starting ? 'Starting microphone…' : label}
         </button>
       )}
+      {talk && recording && <TalkTimer />}
       {error && (
         <p role="alert" className="text-sm text-rose-700">
           {error}
@@ -384,6 +386,7 @@ export default function SpeakingFeedbackDetails({
 
   const positive = speakingPositive(feedback, weekNumber);
 
+  const partnerLines = feedback.part3Feedback ? part3PartnerLines(feedback.part3Feedback) : null;
   const part3Corrections = spokenFixesOnly(feedback.part3Feedback?.corrections);
   const isPart3Feedback = Boolean(feedback.part3Feedback);
 
@@ -470,9 +473,10 @@ export default function SpeakingFeedbackDetails({
       {feedback.part3Feedback && (
         <section aria-label="Talking with your partner" className="space-y-2 rounded-xl border border-teal-200 bg-teal-50/70 p-3.5">
           <h4 className="font-semibold text-teal-950">Talking with your partner</h4>
-          <p>{feedback.part3Feedback.phraseLine}</p>
-          <p><strong>From your turns:</strong> You asked {feedback.part3Feedback.questionsAsked} {feedback.part3Feedback.questionsAsked === 1 ? 'question' : 'questions'}; introduced {feedback.part3Feedback.optionsIntroduced} {feedback.part3Feedback.optionsIntroduced === 1 ? 'option' : 'options'}{feedback.part3Feedback.mentionedOptions.length ? ` (${feedback.part3Feedback.mentionedOptions.join(', ')})` : ''}; decision checked: {feedback.part3Feedback.decisionChecked ? 'yes' : 'not yet'}.</p>
-          <p><strong>Discourse tip:</strong> {feedback.part3Feedback.discourseTip}</p>
+          {partnerLines?.used && <p>{partnerLines.used}</p>}
+          {partnerLines?.tryNextTime && <p><strong>Try next time:</strong> {partnerLines.tryNextTime}</p>}
+          <p><strong>From your turns:</strong> {partnerLines?.facts}</p>
+          {partnerLines?.tip && <p><strong>Tip:</strong> {partnerLines.tip}</p>}
           {feedback.interaction?.followUp && <p className="text-stone-800">{part3InteractionNote('followUp', true)}</p>}
           {feedback.interaction?.disagreement && <p className="text-stone-800">{part3InteractionNote('disagreement', true)}</p>}
         </section>

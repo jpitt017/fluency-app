@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { assertE2ESupabaseApiTarget } from '../../scripts/assert-e2e-supabase-target.mjs';
 import { acquireTestUser, releaseTestUser } from '../../scripts/lib/e2e-user-pool.mjs';
+import { buildPart3Feedback } from '../../lib/b1b2/part3-feedback.mjs';
 import { PART3_BUCKET } from '../../lib/b1b2/speaking-part3.mjs';
 import { canUseReadingGateFixture, signInExistingLearnerForE2E } from './helpers/reading-gate.mjs';
 import { openStep, openStepKey, stepInList } from './helpers/phone-steps.mjs';
@@ -111,6 +112,11 @@ async function fakeDiscussion(page, admin, userId) {
       summary: 'You reached a clear decision.', nextStep: 'Ask your partner for a reason.', improvedResponse: transcript,
       wordsToBetter: null, highlights: [], showExampleFirst: false, tips: [], areas: AREAS,
       interaction: { followUp: true, disagreement: true }, partType: 'discuss_and_decide',
+      // Saved in the older wording, with counts: the page must not show them.
+      part3Feedback: {
+        ...buildPart3Feedback({ conversation: [{ role: 'user', content: 'I think the food market is best.' }], options: ['a food market', 'museum'] }),
+        phraseLine: "You used: I think ×1; That's a good point, but ×0 / Try next time: “It is best” → “So, shall we go with the food market?”",
+      },
     };
     const inserted = await admin.from('speaking_attempts').insert({
       user_id: userId, week_number: 1, source: 'week', audio_path: state.path, mime_type: 'audio/webm', duration_seconds: 18,
@@ -202,6 +208,12 @@ test('finishing Part 3 keeps its feedback open, and Next becomes the main button
     const more = part3.getByRole('button', { name: 'More feedback' });
     if ((await more.getAttribute('aria-expanded')) !== 'true') await more.click();
     await expect(part3.getByText('Ask your partner for a reason.')).toBeVisible();
+    const partner = part3.getByRole('region', { name: 'Talking with your partner' });
+    await expect(partner.getByText('You used: “I think”.', { exact: true })).toBeVisible();
+    await expect(partner.getByText('Try next time: “It is best” → “So, shall we go with the food market?”', { exact: true })).toBeVisible();
+    await expect(partner).toContainText('You talked about the food market. Next time, check the decision with your partner.');
+    await expect(partner).toContainText('Tip: Next time, compare');
+    await expect(partner).not.toContainText(/×|Discourse tip|decision checked| \/ /);
     await expect(part3.getByRole('region', { name: 'Talking with your partner' }).getByText('You asked your partner a follow-up question — that kept the conversation going.')).toBeVisible();
     // Next is the one main button now.
     await expect(next).toHaveClass(MAIN);

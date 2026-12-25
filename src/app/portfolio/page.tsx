@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { LEARNER_MESSAGES } from '@/lib/curriculum/learner-messages.mjs';
 import MyRecording from '@/components/b1b2/MyRecording';
 import LocalDateTime from '@/components/b1b2/LocalDateTime';
-import { firstTalkCard, savedSpeakingFeedback, speakingWorkCards, type SpeakingWorkCard } from '@/lib/curriculum/portfolio-speaking.mjs';
+import { firstTalkCard, savedSpeakingFeedback, savedSpeakingSummary, speakingWorkCards, type SpeakingWorkCard } from '@/lib/curriculum/portfolio-speaking.mjs';
 import { scoreWord } from '@/lib/b1b2/feedback-display.mjs';
 import { ChangedText } from '@/components/labs/WritingFeedbackView';
 import { bandChangeGroups, NOT_SURE_MESSAGE, writingFeedbackDisplay } from '@/lib/b1b2/writing-revision.mjs';
@@ -64,7 +64,7 @@ const SPEAKING_AREAS = [
 /** The four parts the learner saw when the answer was checked. */
 function SavedSpeakingFeedback({ feedback }: { feedback: Record<string, unknown> | null }) {
   const saved = savedSpeakingFeedback(feedback);
-  const summary = text(asRecord(feedback).summary);
+  const summary = savedSpeakingSummary(feedback);
   const hasParts = saved.fixes.length || saved.better || saved.sounds.length || saved.grammar.length;
   if (!hasParts) return summary ? <p className="text-sm leading-6 text-stone-700">{summary}</p> : null;
   return (

@@ -5,7 +5,7 @@ import { createServerSupabase } from '@/utils/supabase/server';
 import { publicSpeakingSupport } from './speaking-support.mjs';
 import { getCachedWeekAudio } from './syllabus-cache';
 import { modelTalkUrl } from './word-clips.mjs';
-import { isUnheardTake } from '@/lib/b1b2/week-speaking-checks.mjs';
+import { isUnheardTake, weeklyChecksUsed } from '@/lib/b1b2/week-speaking-checks.mjs';
 import { deletedWeekRecordings, weekSpeakingAttemptRecordings, weekSpeakingTakeRecording } from '@/lib/b1b2/week-speaking-recordings.mjs';
 import {
   cueChecklistFromEvidence,
@@ -171,7 +171,7 @@ export async function loadWeekSpeakingSupport(weekNumber: number) {
       if (state.error) available = false;
       else if (state.data) {
         flow = state.data as Flow;
-        const [saved, takeRows, checkRows] = await Promise.all([
+        const [saved, takeRows, checkRows, attemptRows] = await Promise.all([
           client
             .from('week_speaking_attempts')
             .select(
@@ -191,16 +191,23 @@ export async function loadWeekSpeakingSupport(weekNumber: number) {
             .order('created_at', { ascending: true }),
           client
             .from('week_speaking_checks')
-            .select('take_id,status')
+            .select('id,take_id,status')
             .eq('user_id', user.id)
-            .eq('week_number', weekNumber)
-            .eq('status', 'failed'),
+            .eq('week_number', weekNumber),
+          client
+            .from('week_speaking_attempts')
+            .select('first_recording_path,second_recording_path')
+            .eq('user_id', user.id)
+            .eq('week_number', weekNumber),
         ]);
-        if (saved.error || takeRows.error || checkRows.error || !saved.data) available = false;
+        if (saved.error || takeRows.error || checkRows.error || attemptRows.error || !saved.data) available = false;
         else {
           attempt = saved.data as SavedAttempt;
           takes = ((takeRows.data ?? []) as Take[]).filter((take) => !isUnheardTake(take));
-          failedTakeIds = new Set((checkRows.data ?? []).map((row) => String(row.take_id)));
+          const checks = checkRows.data ?? [];
+          failedTakeIds = new Set(checks.filter((row) => row.status === 'failed').map((row) => String(row.take_id)));
+          // A check that gave no feedback is never one of the learner's five.
+          flow.checks_used = weeklyChecksUsed({ flow, checks, attempts: attemptRows.data ?? [] });
         }
       } else {
         const legacy = await client

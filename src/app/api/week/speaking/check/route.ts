@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import Groq from 'groq-sdk';
+import { createGroqClient } from '@/lib/b1b2/groq-client';
 import { createServerSupabase } from '@/utils/supabase/server';
 import { createAdminSupabase } from '@/utils/supabase/admin';
 import { enforceAiUsage } from '@/lib/b1b2/ai-guard';
@@ -27,7 +27,7 @@ import { learnerGrammar } from '@/lib/curriculum/learner-grammar';
 import { getWeek } from '@/lib/curriculum/syllabus';
 import { RECORDING_DELETED_MESSAGE, isRecordingDeleted } from '@/lib/b1b2/recording-retention.mjs';
 import { parseWeekSpeakingTakePath } from '@/lib/b1b2/week-speaking-recordings.mjs';
-import { finishAfterAiFailure, finishUnheard, isAiFailure } from '@/lib/b1b2/week-speaking-checks.mjs';
+import { finishAfterAiFailure, finishUnheard, giveBackLostChecks, isUnreadableRecording } from '@/lib/b1b2/week-speaking-checks.mjs';
 import { sanitizeLearnerText } from '@/lib/b1b2/prompt-guard';
 import { providerFailureResponse } from '@/lib/b1b2/provider-failure-response';
 import { logAiRequest, logTranscriptionBackup } from '@/lib/b1b2/observability';
@@ -37,6 +37,7 @@ import { speakingSupportConfig } from '@/lib/curriculum/week-speaking-support';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ENDPOINT = '/api/speaking/evaluate';
 const NO_STORE = { 'cache-control': 'private, no-store' };
+type Outcome = 'cancelled' | 'failed' | 'unheard' | null;
 
 /** Atomically reserve one of the five checks, then charge the normal AI quota. */
 export async function POST(req: NextRequest) {
@@ -47,8 +48,8 @@ export async function POST(req: NextRequest) {
   let checkId = '';
   let takeId = '';
   let reservedTake: { kind: string; week: number } | null = null;
-  // 'unheard' and 'ai-failed' give the weekly check back (week-speaking-checks.mjs).
-  let outcome: 'cancelled' | 'failed' | 'unheard' | 'ai-failed' | null = null;
+  // Each of these gives the weekly check back (week-speaking-checks.mjs).
+  let outcome: Outcome = null;
   let statusCode = 200;
   let cacheHit = false;
   let modelUsed = 'openai/gpt-oss-120b';
@@ -86,6 +87,8 @@ export async function POST(req: NextRequest) {
         { status: statusCode, headers: NO_STORE },
       );
     }
+    const owned = await admin.from('week_speaking_takes').select('week_number').eq('id', takeId).eq('user_id', user.id).maybeSingle();
+    if (owned.data) await giveBackLostChecks(admin, { userId: user.id, weekNumber: owned.data.week_number });
     checkId = crypto.randomUUID();
     const reserved = await admin.rpc('reserve_week_speaking_check', {
       p_user_id: user.id,
@@ -208,17 +211,28 @@ export async function POST(req: NextRequest) {
       return guard.response;
     }
     outcome = 'failed';
-    const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
+    const groq = createGroqClient({ apiKey: process.env.GROQ_API_KEY });
     const mime = parsed.extension === 'm4a' ? 'audio/mp4' : `audio/${parsed.extension}`;
     const audio = new File([downloaded.data], `recording.${parsed.extension}`, { type: mime });
     // Verbatim settings (docs/SPEAKING_TRANSCRIPTION.md): the learner's errors
     // stay in the transcript, and word/segment timing feeds the pronunciation
     // flags below. One shared provider path (TRANSCRIPTION_PROVIDER, task 47).
-    const transcription = (await transcribeLearnerAudio({ groq, file: audio })) as {
-      text?: string;
-      words?: unknown;
-      segments?: unknown;
+    const notHeard = (reason: string) => {
+      statusCode = 400;
+      outcome = 'unheard';
+      errorMessage = reason;
+      return NextResponse.json(
+        { error: NOT_HEARD_MESSAGE },
+        { status: statusCode, headers: { ...NO_STORE, ...guard.headers } },
+      );
     };
+    let transcription: { text?: string; words?: unknown; segments?: unknown };
+    try {
+      transcription = await transcribeLearnerAudio({ groq, file: audio });
+    } catch (error) {
+      if (isUnreadableRecording(error)) return notHeard('Recording could not be opened');
+      throw error;
+    }
     await logTranscriptionBackup(supabase, transcription, Boolean(userId));
     const transcribedText = sanitizeLearnerText(transcription.text, 4000).text;
     const transcript = info.kind === 'structure' ? transcribedText : stripLeadingCountdown(transcribedText);
@@ -229,13 +243,7 @@ export async function POST(req: NextRequest) {
     // a take. The check is given back and the recording is set aside, so the
     // learner can record again at once and it is not one of their tries.
     if (!transcript || isTooShortRecording(fluency)) {
-      statusCode = 400;
-      outcome = 'unheard';
-      errorMessage = transcript ? 'Recording too short' : 'No speech detected';
-      return NextResponse.json(
-        { error: NOT_HEARD_MESSAGE },
-        { status: statusCode, headers: { ...NO_STORE, ...guard.headers } },
-      );
+      return notHeard(transcript ? 'Recording too short' : 'No speech detected');
     }
 
     let feedback: Record<string, unknown>;
@@ -394,8 +402,6 @@ export async function POST(req: NextRequest) {
       { headers: { ...NO_STORE, ...guard.headers } },
     );
   } catch (cause) {
-    // Only after the daily quota is charged; before that nothing was used.
-    if (outcome === 'failed' && isAiFailure(cause)) outcome = 'ai-failed';
     const failure = await providerFailureResponse({
       admin: supabase,
       endpoint: '/api/week/speaking/check',
@@ -408,17 +414,18 @@ export async function POST(req: NextRequest) {
     errorMessage = failure.errorMessage;
     return failure.response;
   } finally {
-    if (outcome && checkId && userId && admin) {
+    const ended = outcome as Outcome;
+    if (ended && checkId && userId && admin) {
       const check = { userId, checkId, takeId };
-      if (outcome === 'ai-failed') {
+      if (ended === 'failed') {
         await finishAfterAiFailure(admin, check);
-      } else if (outcome === 'unheard' && reservedTake) {
+      } else if (ended === 'unheard' && reservedTake) {
         await finishUnheard(admin, { ...check, weekNumber: reservedTake.week, kind: reservedTake.kind });
       } else {
         const result = await admin.rpc('finish_week_speaking_check', {
           p_user_id: userId,
           p_check_id: checkId,
-          p_status: outcome,
+          p_status: ended,
           p_transcript: null,
           p_feedback: null,
         });

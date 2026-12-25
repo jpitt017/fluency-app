@@ -143,7 +143,7 @@ jobs:
       - run: node --test tests/unit/week-speaking-recordings.test.mjs
       # Spoken Part 3: reserved keys, language prompts, recasts, exact agreement
       # summaries, and the shared partner rules across all 32 weeks.
-      - run: node --test tests/unit/speaking-part3.test.mjs tests/unit/part3-turn-route.test.mjs tests/unit/part3-partner-behaviour.test.mjs tests/unit/part3-quality.test.mjs tests/unit/part3-option-phrase.test.mjs tests/unit/part3-try-next-time.test.mjs tests/unit/part3-partner-reply.test.mjs tests/unit/part3-feedback-task41.test.mjs tests/unit/hotfix41c-part3-partner.test.mjs
+      - run: node --test tests/unit/speaking-part3.test.mjs tests/unit/part3-turn-route.test.mjs tests/unit/part3-partner-behaviour.test.mjs tests/unit/part3-quality.test.mjs tests/unit/part3-honest-numbers.test.mjs tests/unit/part3-option-phrase.test.mjs tests/unit/part3-try-next-time.test.mjs tests/unit/part3-partner-reply.test.mjs tests/unit/part3-feedback-task41.test.mjs tests/unit/hotfix41c-part3-partner.test.mjs
       # 0100 guard: fail if any other migration changes the four functions
       # 0100 rewrites in full, so 0100 must be rebased on it first.
       - run: node --test tests/unit/part3-function-baseline.test.mjs
@@ -160,11 +160,11 @@ jobs:
       - run: node --experimental-strip-types --test tests/unit/pilot-app-fixes-b.test.mjs
       # Short speaking feedback, fixed sound rules, saved-check quotas and
       # privacy-safe deletion. Provider and Storage calls are faked here.
-      - run: node --test tests/unit/speaking-feedback.test.mjs tests/unit/speaking-recorder.test.mjs tests/unit/week-speaking-server.test.mjs tests/unit/week-speaking-delete.test.mjs tests/unit/week-speaking-projection.test.mjs tests/unit/week-speaking-rollout.test.mjs tests/unit/database-load-boundaries.test.mjs tests/unit/delete-user-storage.test.mjs tests/unit/deletion-safety-sweep.test.mjs tests/unit/issue-deletion-generation.test.mjs tests/unit/recording-key.test.mjs tests/unit/deletion-epoch.test.mjs tests/unit/partitioned-auth-cookies.test.mjs tests/unit/data-deleted-elsewhere.test.mjs tests/unit/eval-cache-deletion.test.mjs tests/unit/teacher-deletion-generation.test.mjs
+      - run: node --test tests/unit/speaking-feedback.test.mjs tests/unit/speaking-recorder.test.mjs tests/unit/groq-client.test.mjs tests/unit/week-speaking-server.test.mjs tests/unit/week-speaking-delete.test.mjs tests/unit/week-speaking-projection.test.mjs tests/unit/week-speaking-rollout.test.mjs tests/unit/database-load-boundaries.test.mjs tests/unit/delete-user-storage.test.mjs tests/unit/deletion-safety-sweep.test.mjs tests/unit/issue-deletion-generation.test.mjs tests/unit/recording-key.test.mjs tests/unit/deletion-epoch.test.mjs tests/unit/partitioned-auth-cookies.test.mjs tests/unit/data-deleted-elsewhere.test.mjs tests/unit/eval-cache-deletion.test.mjs tests/unit/teacher-deletion-generation.test.mjs
       # Task 20: the speaking plan card (goal, structure, phrases, skippable
       # 60-second timer, notes), the Part 3 report prompt, the self-check and
       # the positive-first interaction facts in the Part 3 feedback.
-      - run: node --test tests/unit/speaking-plan.test.mjs
+      - run: node --test tests/unit/speaking-plan.test.mjs tests/unit/talk-timer.test.mjs
       # Task 49 (1.18): the support level fades the same way in speaking and writing.
       - run: node --test tests/unit/support-level.test.mjs
       - run: node --test tests/unit/input-answer-key.test.mjs

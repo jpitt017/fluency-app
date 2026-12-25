@@ -28,7 +28,7 @@ test('item 4: the 16 Dec conversation gets a Try next time built from the learne
   assert.doesNotMatch(rewrite, /mountaining|museuming|beaching|fooding/);
   // The learner used "I think" and "So shall we go with", so the missing one is
   // "That's a good point, but", put in front of their own "but" clause.
-  assert.match(feedback.phraseLine, /That's a good point, but ×0/);
+  assert.equal(feedback.keyPhrases.find(({ phrase }) => phrase === "That's a good point, but").count, 0);
   // Task 42 · 22: the rewrite uses a turn that reacts to the partner's
   // museum suggestion, not the learner's first opinion.
   assert.equal(rewrite, '“The museum is OK, but some students think museums are boring” → “That\'s a good point, but some students think museums are boring.”');

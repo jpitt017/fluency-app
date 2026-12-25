@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import Groq from 'groq-sdk';
+import { AI_TIME_LIMITS, createGroqClient } from '@/lib/b1b2/groq-client';
 import { z } from 'zod';
 import { createServerSupabase } from '@/utils/supabase/server';
 import { createAdminSupabase } from '@/utils/supabase/admin';
@@ -66,7 +66,7 @@ async function askForMeaning(client: Client, sentence: string, word: number) {
     }
     const apiKey = process.env.GROQ_API_KEY;
     if (!apiKey) throw Object.assign(new Error('GROQ_API_KEY is not configured'), { status: 401 });
-    const completion = await createGroqJsonCompletion(new Groq({ apiKey }), {
+    const completion = await createGroqJsonCompletion(createGroqClient({ apiKey, totalMs: AI_TIME_LIMITS.shortRequestMs }), {
       ...WORD_MEANING_SETTINGS, messages: wordMeaningMessages(sentence, word),
       accept: (parsed) => readWordMeaning(parsed, sentence, word) !== null,
     });

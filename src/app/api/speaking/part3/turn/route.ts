@@ -1,6 +1,6 @@
 import { LEARNER_MESSAGES } from '@/lib/curriculum/learner-messages.mjs';
 import { NextRequest, NextResponse } from 'next/server';
-import Groq from 'groq-sdk';
+import { createGroqClient } from '@/lib/b1b2/groq-client';
 import { createServerSupabase } from '@/utils/supabase/server';
 import { createAdminSupabase } from '@/utils/supabase/admin';
 import {
@@ -190,7 +190,7 @@ export async function POST(req: NextRequest) {
     if (!process.env.GROQ_API_KEY) {
       throw Object.assign(new Error('Speech service is not configured'), { status: 401 });
     }
-    const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
+    const groq = createGroqClient({ apiKey: process.env.GROQ_API_KEY });
 
     // Allocate the durable key and reserve it before any AI call or upload, so
     // the Storage fence can authorise exactly this object.

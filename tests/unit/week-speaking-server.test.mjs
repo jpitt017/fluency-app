@@ -1,4 +1,5 @@
 import * as recordingRetention from '../../lib/b1b2/recording-retention.mjs';
+import { groqClientModules } from '../helpers/groq-client-modules.mjs';
 import * as learnerMessages from '../../lib/curriculum/learner-messages.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -45,11 +46,12 @@ function fixture(options = {}) {
   const takes = new Map(); const checks = new Map(); const objects = new Map();
   const legacyAllocator = legacyRecordingKeyFixture();
   legacyAllocator.state.insertError = Boolean(options.legacyKeyError);
-  const events = []; let checksUsed = 0; let allocated = 0;
+  const events = []; let allocated = 0;
   const metadata = new Map();
   // The rows the server corrects itself after a check, beside the takes.
-  const checkRows = []; const flow = { user_id: USER, week_number: 1, first_versions: 0, retry_count: 0 };
-  const tables = { week_speaking_checks: () => checkRows, week_speaking_flows: () => [flow], week_speaking_takes: () => [...takes.values()] };
+  const checkRows = []; const flow = { user_id: USER, week_number: 1, first_versions: 0, retry_count: 0, checks_used: options.checksUsed ?? 0,
+    active_check_id: null, active_since: null };
+  const tables = { week_speaking_attempts: () => options.attempts ?? [], week_speaking_checks: () => checkRows, week_speaking_flows: () => [flow], week_speaking_takes: () => [...takes.values()] };
   /** An update with filters, as PostgREST does it: only matching rows change, and only they come back. */
   const updateRows = (table, values) => {
     const filters = {};
@@ -73,6 +75,7 @@ function fixture(options = {}) {
         return { data: `f0000000-0000-8000-8000-${String(++allocated).padStart(12, '0')}`, error: null };
       }
       if (name === 'reserve_week_speaking_take') {
+        if (flow.checks_used >= 5) return { data: null, error: { message: 'conflict' } };
         const path = `${args.p_user_id}/week-speaking/${args.p_week_number}/${ATTEMPT}/recording-${args.p_take_id}.${args.p_extension}`;
         takes.set(args.p_take_id, { id: args.p_take_id, user_id: args.p_user_id, week_number: args.p_week_number,
           kind: args.p_kind, source_take_id: args.p_source_take_id, selected_phrases: args.p_phrases, path, recording_path: path, sequence: 1, status: 'uploading' });
@@ -89,14 +92,15 @@ function fixture(options = {}) {
       }
       if (name === 'reserve_week_speaking_check') {
         const row = takes.get(args.p_take_id);
-        if (!row || row.user_id !== args.p_user_id || row.status !== 'ready' || checksUsed >= 5) return { data: null, error: { message: 'conflict' } };
-        row.status = 'checking'; checksUsed++; checks.set(args.p_check_id, row);
-        checkRows.push({ id: args.p_check_id, take_id: row.id, user_id: row.user_id, status: 'reserved' });
+        if (!row || row.user_id !== args.p_user_id || row.status !== 'ready' || flow.checks_used >= 5) return { data: null, error: { message: 'conflict' } };
+        row.status = 'checking'; flow.checks_used++; flow.active_check_id = args.p_check_id; flow.active_since = new Date().toISOString(); checks.set(args.p_check_id, row);
+        checkRows.push({ id: args.p_check_id, take_id: row.id, user_id: row.user_id, week_number: row.week_number, status: 'reserved' });
         return { data: { path: row.path, kind: row.kind, week: row.week_number, attemptId: ATTEMPT, sourceTakeId: row.source_take_id }, error: null };
       }
       if (name === 'finish_week_speaking_check') {
         const row = checks.get(args.p_check_id); if (!row) return { data: false, error: null };
-        if (args.p_status === 'cancelled') checksUsed--;
+        if (args.p_status === 'cancelled') flow.checks_used--;
+        flow.active_check_id = null; flow.active_since = null;
         checkRows.find((item) => item.id === args.p_check_id).status = args.p_status;
         row.status = args.p_status === 'succeeded' ? 'checked' : 'ready';
         if (args.p_status === 'succeeded') { row.feedback = args.p_feedback; row.transcript = args.p_transcript; }
@@ -126,12 +130,12 @@ function fixture(options = {}) {
         ? { data: null, error: { code: '42703' } }
         : { data: { data_deletion_generation: '44444444-4444-4444-8444-444444444444' }, error: null } }) }) };
       if (table === 'data_deletion_safety_config') return { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { enforce_legacy_fence: Boolean(options.fence) }, error: null }) }) }) };
-      if (table === 'week_speaking_checks' || table === 'week_speaking_flows') {
+      if (['week_speaking_checks', 'week_speaking_flows', 'week_speaking_attempts'].includes(table)) {
         const filters = {};
         const rows = () => tables[table]().filter((row) => Object.entries(filters).every(([key, value]) => row[key] === value));
         const query = { select() { return query; }, eq(key, value) { filters[key] = value; return query; },
           update: (values) => updateRows(table, values),
-          limit: async () => options.checkHistoryError ? { data: null, error: { message: 'offline' } } : { data: rows(), error: null },
+          then: (ok, no) => Promise.resolve(options.checkHistoryError ? { data: null, error: { message: 'offline' } } : { data: rows(), error: null }).then(ok, no),
           maybeSingle: async () => ({ data: rows()[0] ? { ...rows()[0] } : null, error: null }) };
         return query;
       }
@@ -155,7 +159,7 @@ function fixture(options = {}) {
   }
   const modules = {
     'next/server': { NextResponse: { json: (body, init = {}) => ({ body, status: init.status ?? 200, headers: init.headers ?? {} }) } },
-    'groq-sdk': FakeGroq,
+    ...groqClientModules(FakeGroq),
     '../../../../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json': details,
     '@/utils/supabase/server': { createServerSupabase: async () => auth },
     '@/utils/supabase/admin': { createAdminSupabase: () => admin },
@@ -216,7 +220,7 @@ function fixture(options = {}) {
     '@/lib/curriculum/learner-grammar': { learnerGrammar: () => null },
     '@/lib/curriculum/syllabus': { getWeek: () => undefined },
   };
-  return { takes, objects, events, checkRows, flow, options, checksUsed: () => checksUsed,
+  return { takes, objects, events, checkRows, flow, options, checksUsed: () => flow.checks_used,
     capture: load('src/app/api/week/speaking/capture/route.ts', modules),
     check: load('src/app/api/week/speaking/check/route.ts', modules),
   };
@@ -471,7 +475,7 @@ test('an unchecked recording over 12 months old is not checked, and a retry lets
   const old = new Date(Date.now() - 400 * 86_400_000).toISOString();
   try {
     for (const [mode, kind, status, checksUsed] of [
-      ['delete', 'retry', 410, 1], // counts as a failed check, which unlocks the next try
+      ['delete', 'retry', 410, 0], // nothing is used, and the next try is open
       ['delete', 'first', 410, 0], // nothing is used: the learner records again
       ['count', 'first', 200, 1], // the file is still there, so it is checked as usual
     ]) {
@@ -503,35 +507,96 @@ async function savedTake(options, kind = 'first') {
   return { f, takeId: captured.body.takeId };
 }
 
-test('an AI failure gives the weekly check back once for each recording', async () => {
-  const failures = {
-    'provider down': { providerError: apiError(503) },
-    'rate limit': { providerError: apiError(429) },
-    timeout: { providerError: Object.assign(new Error('Request timed out.'), { name: 'APIConnectionTimeoutError' }) },
-    'broken answer': { evaluationError: apiError(400, { error: { code: 'json_validate_failed' } }) },
-    'answer without marks': { noMarks: true },
-  };
-  for (const [name, options] of Object.entries(failures)) {
+const AI_FAILURES = {
+  'provider down': { providerError: apiError(503) },
+  'rate limit': { providerError: apiError(429) },
+  timeout: { providerError: Object.assign(new Error('Request timed out.'), { name: 'APIConnectionTimeoutError' }) },
+  'model switched off': { providerError: apiError(400, { error: { code: 'model_decommissioned' } }) },
+  'broken answer': { evaluationError: apiError(400, { error: { code: 'json_validate_failed' } }) },
+  'request refused': { evaluationError: apiError(413) },
+  'answer without marks': { noMarks: true },
+};
+
+test('an AI failure never uses a weekly check, however often it happens', async () => {
+  for (const [name, options] of Object.entries(AI_FAILURES)) {
     for (const kind of ['first', 'retry']) {
-      const { f, takeId } = await savedTake({ ...options }, kind);
-      assert.equal((await f.check(checkRequest(takeId))).status >= 429, true, name);
-      assert.equal(f.checksUsed(), 0, `${name}: the first failure is given back`);
-      // This row lets the database accept the next try, and is the "once" mark.
-      assert.deepEqual(f.checkRows.map((row) => row.status), ['failed'], name);
-      assert.equal(f.takes.get(takeId).status, 'ready', 'the recording can be checked again');
-      await f.check(checkRequest(takeId));
-      assert.equal(f.checksUsed(), 1, `${name}: the second failure counts`);
-      assert.deepEqual(f.checkRows.map((row) => row.status), ['failed', 'failed']);
+      const live = { ...options };
+      const { f, takeId } = await savedTake(live, kind);
+      for (let failure = 1; failure <= 7; failure += 1) {
+        assert.equal((await f.check(checkRequest(takeId))).status >= 429, true, `${name}: failure ${failure}`);
+        assert.equal(f.checksUsed(), 0, `${name}: failure ${failure} is given back`);
+        assert.equal(f.takes.get(takeId).status, 'ready', 'the recording can be checked again');
+      }
+      // These rows let the database accept the next try.
+      assert.deepEqual([...new Set(f.checkRows.map((row) => row.status))], ['failed'], name);
+      // The daily allowance is still charged each time: that is what limits the cost.
+      assert.equal(f.events.filter((event) => event[0] === 'guard').length, 7, name);
+      // The AI is back: the same recording is checked, and the week is finished.
+      for (const key of Object.keys(live)) delete live[key];
+      assert.equal((await f.check(checkRequest(takeId))).status, 200, name);
+      assert.deepEqual([f.checksUsed(), f.takes.get(takeId).status], [1, 'checked'], name);
     }
   }
 });
 
-test('a check is not given back for a refused file, or when the history cannot be read', async () => {
-  for (const options of [{ providerError: apiError(400) }, { providerError: apiError(415) }, { providerError: true, checkHistoryError: true }]) {
-    const { f, takeId } = await savedTake(options);
-    await f.check(checkRequest(takeId));
-    assert.equal(f.checksUsed(), 1);
-    assert.deepEqual(f.checkRows.map((row) => row.status), ['failed']);
+test('a recording that cannot be opened uses no check and is not a try: the learner records again', async () => {
+  for (const providerError of [apiError(415), apiError(413),
+    apiError(400, { error: { message: 'could not process file - is it a valid media file?' } }),
+    apiError(400, { error: { message: 'Audio file is too short. Minimum audio length is 0.01 seconds.' } })]) {
+    for (const [kind, counter] of [['first', 'first_versions'], ['retry', 'retry_count']]) {
+      const { f, takeId } = await savedTake({ providerError }, kind);
+      const response = await f.check(checkRequest(takeId));
+      assert.equal(response.status, 400);
+      assert.equal(response.body.error, "We didn't hear enough. Please record again.");
+      assert.deepEqual([f.checksUsed(), f.flow[counter], f.takes.get(takeId).status], [0, 0, 'abandoned']);
+      assert.equal(f.objects.size, 1, 'the audio is kept');
+    }
+  }
+});
+
+test('a learner whose checks were used up by earlier AI failures can go on', async () => {
+  const spent = (f, takeId, failed, succeeded = 0) => {
+    f.flow.checks_used = failed + succeeded;
+    for (let index = 0; index < failed + succeeded; index += 1) {
+      f.checkRows.push({ id: randomUUID(), take_id: takeId, user_id: USER, week_number: 1, status: index < failed ? 'failed' : 'succeeded' });
+    }
+  };
+  // Five old failures: check the saved recording, or save a new one.
+  let { f, takeId } = await savedTake({});
+  spent(f, takeId, 5);
+  assert.equal((await f.check(checkRequest(takeId))).status, 200);
+  assert.equal(f.checksUsed(), 1);
+  ({ f, takeId } = await savedTake({}));
+  spent(f, takeId, 5);
+  assert.equal((await f.capture(captureRequest())).status, 200);
+
+  // Checks that gave feedback still count, and so do recordings from before 0080.
+  ({ f, takeId } = await savedTake({}));
+  spent(f, takeId, 0, 5);
+  assert.equal((await f.check(checkRequest(takeId))).status, 409);
+  assert.equal(f.checksUsed(), 5);
+  const attempts = [{ user_id: USER, week_number: 1, first_recording_path: `${USER}/week-speaking/1/a-1.webm`, second_recording_path: `${USER}/week-speaking/1/a-2.webm` }];
+  ({ f, takeId } = await savedTake({ attempts }));
+  spent(f, takeId, 2, 3);
+  assert.equal((await f.check(checkRequest(takeId))).status, 409);
+  assert.equal(f.checksUsed(), 5, 'three checks and two older recordings');
+
+  // The history cannot be read: nothing changes, and the database still decides.
+  ({ f, takeId } = await savedTake({ checkHistoryError: true }));
+  spent(f, takeId, 5);
+  assert.equal((await f.check(checkRequest(takeId))).status, 409);
+  assert.equal(f.checksUsed(), 5);
+});
+
+test('a check that stopped half-way is given back once it is old, never while it may still be running', async () => {
+  for (const [minutes, status] of [[5, 409], [45, 200]]) {
+    const { f, takeId } = await savedTake({});
+    const active = randomUUID();
+    for (let index = 0; index < 4; index += 1) f.checkRows.push({ id: randomUUID(), take_id: takeId, user_id: USER, week_number: 1, status: 'succeeded' });
+    f.checkRows.push({ id: active, take_id: takeId, user_id: USER, week_number: 1, status: 'reserved' });
+    Object.assign(f.flow, { checks_used: 5, active_check_id: active, active_since: new Date(Date.now() - minutes * 60_000).toISOString() });
+    assert.equal((await f.check(checkRequest(takeId))).status, status, `${minutes} minutes`);
+    assert.equal(f.checksUsed(), 5);
   }
 });
 

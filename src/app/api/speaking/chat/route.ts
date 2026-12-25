@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import Groq from 'groq-sdk';
+import { AI_TIME_LIMITS, createGroqClient, type GroqClient } from '@/lib/b1b2/groq-client';
 import { createServerSupabase } from '@/utils/supabase/server';
 import { enforceAiUsage } from '@/lib/b1b2/ai-guard';
 import { currentLearnerWeek } from '@/lib/curriculum/current-week';
@@ -17,12 +17,12 @@ import {
 const ENDPOINT = '/api/speaking/chat';
 const MODEL_ID = PARTNER_MODEL;
 
-function getGroqClient(): Groq {
+function getGroqClient(): GroqClient {
   const apiKey = process.env.GROQ_API_KEY;
   if (!apiKey) {
     throw new Error('GROQ_API_KEY is not configured');
   }
-  return new Groq({ apiKey });
+  return createGroqClient({ apiKey, totalMs: AI_TIME_LIMITS.shortRequestMs });
 }
 
 interface ChatMessage {
@@ -67,7 +67,7 @@ export async function POST(req: NextRequest) {
       return guard.response;
     }
 
-    let groq: Groq;
+    let groq: GroqClient;
     try {
       groq = getGroqClient();
     } catch {
