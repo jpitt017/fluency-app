@@ -15,6 +15,10 @@ import { buildWritingTaskIndex, nextWritingTaskId } from '../../lib/curriculum/w
 import { PLACEMENT_LEVELS, savedLevelTestResult } from '../../lib/curriculum/placement-progress.mjs';
 import { APOSTROPHE_HINT, onlyApostropheWrong } from '../../lib/curriculum/missing-apostrophe.mjs';
 
+import { WRITING_STEP_ORDER } from '../../lib/curriculum/learner-steps.mjs';
+import { showsPlanPoints, supportLevelForWeek } from '../../lib/curriculum/support-level.mjs';
+import { buildParagraphPlanPrompts } from '../../lib/curriculum/week-writing-support.mjs';
+
 const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
 const details = JSON.parse(read('supabase-b1-b2/content/curriculum/weeks-01-04-details.json'));
 const inputReasons = JSON.parse(read('lib/curriculum/input-reasons.json')).items;
@@ -239,9 +243,27 @@ test('row 25: Speaking counts its final steps from the start', () => {
   const speaking = read('components/b1b2/WeekSpeakingSupport.tsx');
   for (const key of ['feedback', 'model', 'finish']) assert.match(speaking, new RegExp(`steps\\.push\\(later\\('${key}'\\)\\);`), key);
   const flow = read('components/b1b2/TaskStepFlow.tsx');
-  assert.match(flow, /const steps = allSteps\.filter\(\(step\) => !step\.later\);/, 'a later step can never be opened');
+  assert.match(flow, /const steps = allSteps\.filter\(\(step\) => !step\.later && !step\.skipped\);/, 'a later or skipped step can never be opened');
   assert.match(flow, /const counted = allSteps\.filter\(\(step\) => !step\.optional\);/);
-  assert.match(read('components/b1b2/TaskStepper.tsx'), /disabled=\{step\.later \|\| /);
+  assert.match(read('components/b1b2/TaskStepper.tsx'), /const closed = step\.later \|\| step\.skipped;[\s\S]*disabled=\{closed \|\| /);
   assert.match(read('components/b1b2/TaskStepper.tsx'), /\{step\.later && <span[^>]*>Opens later<\/span>\}/, 'the words, not only a colour');
   assert.doesNotMatch(read('lib/b1b2/speaking-plan.mjs'), /SPEAKING_HEADER = '[^']*\d parts/);
+});
+
+test('Writing counts its final steps from the start: 6 in Weeks 1–16, 5 in Weeks 17–32', () => {
+  const lab = read('components/labs/WritingLab.tsx');
+  // Every step that is not optional is in the list from the start, open or not.
+  for (const key of ['feedback', 'compare', 'draft2', 'finish']) assert.match(lab, new RegExp(`\\} else if \\(weekTask\\) \\{\\n    writingSteps\\.push\\(later\\('${key}'\\)\\);`), key);
+  for (const start of ["(editable || weekTask) && paragraphPrompts.length > 0", 'editable || weekTask']) assert.ok(lab.includes(`if (${start}) {`), start);
+  // Only the Plan step depends on the week, and never on the learner.
+  const frame = JSON.parse(read('supabase-b1-b2/content/curriculum/weeks-01-04-details.json')).weeks[0].writing.planFrame;
+  const counted = WRITING_STEP_ORDER.filter((key) => key !== 'selfCheck');
+  for (let week = 1; week <= 32; week += 1) {
+    const plan = showsPlanPoints(supportLevelForWeek(week)) && buildParagraphPlanPrompts(frame, [], week).length > 0;
+    assert.equal(counted.filter((key) => key !== 'plan' || plan).length, week <= 16 ? 6 : 5, `week ${week}`);
+  }
+  // A skipped Draft 2 has its own word, never a tick, and cannot be opened.
+  assert.match(lab, /stage === 'skipped'\) \{\n    writingSteps\.push\(\{ key: 'draft2'[^\n]*skipped: true, done: false/);
+  assert.match(read('components/b1b2/TaskStepper.tsx'), /\{step\.skipped && <span[^>]*>Skipped<\/span>\}/);
+  assert.match(read('components/b1b2/TaskStepFlow.tsx'), /complete: !step\.later && !step\.skipped && isDone\(step\)/);
 });

@@ -14,7 +14,7 @@ import WeekSavedSpeaking from '@/components/b1b2/WeekSavedSpeaking';
 import { weekSavedSpeakingItems } from '@/lib/curriculum/week-saved-speaking.mjs';
 import { getViewer } from '@/lib/b1b2/data';
 import { loadDraft, loadWritings, loadRecordings, loadInputReflections } from '@/lib/curriculum/work-storage';
-import { restorableWeeklyDrafts } from '@/lib/b1b2/writing-revision.mjs';
+import { restorableWeeklyDrafts, skippedWeeklyDraft } from '@/lib/b1b2/writing-revision.mjs';
 import { weeklyWritingDraft } from '@/lib/curriculum/week-done.mjs';
 import { loadTeacherFeedback } from '@/lib/curriculum/teacher-feedback';
 import { createServerSupabase } from '@/utils/supabase/server';
@@ -256,6 +256,7 @@ async function writingTask(number: number, viewer: Viewer, details: WeekDetails,
   const weekGrammarIdeas = viewer.signedIn ? grammarWritingIdeas(sentencePractice, number) : [];
   const feedbackByTarget = feedbackByWork(savedWork.feedback);
   const writingComments = savedWork.writing.flatMap((item) => feedbackByTarget.get(`writing:${item.id}`) ?? []);
+  const skippedDraft = skippedWeeklyDraft(savedWork.writing, number);
   const writingFooter = <>
     {writingComments.length > 0 && <TeacherFeedbackCard items={writingComments.map((item) => ({ id: item.id, comment: item.comment, teacherName: item.teacherName, age: item.age }))} />}
         {!viewer.signedIn && <Link href={`/labs/writing?week=${number}`} className={ACTION_BUTTON_CLASS}>Start writing task</Link>}
@@ -270,7 +271,7 @@ async function writingTask(number: number, viewer: Viewer, details: WeekDetails,
             minWords: details.writingWords[0], marked: Boolean(unlockedModels?.writing),
           })}
           savedCount={savedWork.writing.length}
-          savedDrafts={restorableWeeklyDrafts(savedWork.writing, number, Boolean(unlockedModels?.writing))}
+          savedDrafts={skippedDraft ? [skippedDraft] : restorableWeeklyDrafts(savedWork.writing, number, Boolean(unlockedModels?.writing))}
           signedIn={viewer.signedIn}
           unlockedModel={unlockedModels?.writing ?? null}
           grammarIdeas={weekGrammarIdeas}

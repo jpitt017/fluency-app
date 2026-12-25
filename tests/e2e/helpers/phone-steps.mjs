@@ -60,7 +60,7 @@ export async function openStep(flow, key) {
   const list = flow.getByRole('navigation', { name: / steps$/ });
   const allSteps = flow.getByRole('button', { name: 'All steps', exact: true });
   if (!(await list.isVisible()) && await allSteps.isVisible()) await allSteps.click();
-  // A step that opens later is in the list, but it has no content on the page yet.
-  await list.locator('button:not([data-later])').nth(keys.indexOf(key)).click();
+  // A step that opens later, or was skipped, is in the list but has no content on the page.
+  await list.locator('button:not([data-later]):not([data-skipped])').nth(keys.indexOf(key)).click();
   await expect.poll(() => openStepKey(flow)).toBe(key);
 }

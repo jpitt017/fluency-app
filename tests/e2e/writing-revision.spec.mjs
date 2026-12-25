@@ -155,7 +155,9 @@ test('Draft 1 shows fixes, Corrected and Make it B2; Draft 2 shows tabs, highlig
     // The model action must restore the learner's own Draft 1, not the model.
     const box = body.locator('textarea').first();
     await openStep(flow, 'draft1');
-    await box.fill('');
+    // Draft 1 counted, so it is for reading only.
+    await expect(body.getByTestId('draft-1-saved')).toHaveText(DRAFT_1);
+    await expect(body.locator('textarea')).toHaveCount(0);
     const model = body.getByRole('region', { name: 'Model answer' });
     await openStep(flow, 'compare');
     await chooseTwoNoticingPoints(body);

@@ -367,7 +367,7 @@ test('writing: each check opens its own feedback, and ticking one reminder stays
     await flow.getByRole('button', { name: 'Check and save Draft 2' }).click();
     // Draft 2's own feedback, not the end screen.
     await expect(flow.getByTestId('revision-complete')).toBeVisible();
-    expect(await openStepKey(flow)).toBe('feedback');
+    await expect.poll(() => openStepKey(flow)).toBe('feedback');
     await expect(flow.getByRole('tab', { name: /Draft 2/ })).toHaveAttribute('aria-selected', 'true');
     await expect(flow.getByTestId('writing-feedback')).toBeInViewport();
 

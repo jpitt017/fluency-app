@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { test, expect } from './helpers/isolated-test.mjs';
 import { canUseReadingGateFixture, createReadingLearner, removeReadingLearner } from './helpers/reading-gate.mjs';
-import { goToStep, openStep } from './helpers/phone-steps.mjs';
+import { goToStep, openStep, openStepKey, stepHeading } from './helpers/phone-steps.mjs';
 import { weekTaskCard } from './helpers/week-tasks.mjs';
 import { weekSpeakingRecordingPath } from '../../lib/b1b2/week-speaking-recordings.mjs';
 
@@ -128,6 +128,166 @@ test('a short weekly text says how many more words it needs, and is done from 60
     await save('writing_submissions', { user_id: user.id, week_number: 1, source: 'week', body: words(60), word_count: 60, status: 'evaluated', feedback: {} });
     await page.goto('/week/1');
     await expect(card).toContainText('Done ✓');
+  });
+});
+
+/** The step list as the learner reads it: "5. Draft 2, skipped". */
+async function writingStepNames(flow) {
+  const list = flow.getByRole('navigation', { name: 'Writing steps' });
+  if (!(await list.isVisible())) await flow.getByRole('button', { name: 'All steps', exact: true }).click();
+  return list.getByRole('button').evaluateAll((buttons) => buttons.map((button) => button.getAttribute('aria-label') + (button.disabled ? ' [closed]' : '')));
+}
+
+/** Only the paid check is replaced: the saved rows are what the real route leaves. */
+async function fakeWritingCheck(page, { admin, user }) {
+  await page.route('**/api/writing/correct', async (route) => {
+    const { text, revisedFrom } = route.request().postDataJSON();
+    const area = { score: 3, strength: 'Clear.', improvement: 'Add a detail.' };
+    const areas = { content: area, communicative_achievement: area, organisation: area, language: area };
+    const row = await admin.from('writing_submissions').insert({
+      user_id: user.id, week_number: 1, source: 'week', body: text, word_count: text.split(/\s+/).length, status: 'evaluated',
+      feedback: { summary: 'Clear.', areas, corrected: text, b2Upgrades: [], b2Text: text }, evaluated_at: new Date().toISOString(),
+      ...(revisedFrom ? { revised_from: revisedFrom } : {}),
+    }).select('id').single();
+    if (row.error) throw row.error;
+    await admin.from('week_output_submissions').upsert({ user_id: user.id, week_number: 1, skill: 'writing' }, { onConflict: 'user_id,week_number,skill' });
+    await admin.from('writing_drafts').delete().eq('user_id', user.id);
+    await route.fulfill({ json: {
+      submissionId: row.data.id, saved: true, savingFailed: false, weekRecorded: true, modelAnswer: 'I moved to a new city, and it changed my life.', corrected: text,
+      correctedAvailable: true, corrections: [], areas, notes: [], b2Upgrades: [], b2Text: text, feedback: 'Clear.', wordCountTip: null,
+    } });
+  });
+}
+
+/** The same account on another device: signed in, with nothing kept in the browser. */
+async function onAnotherDevice(page, run) {
+  const { cookies } = await page.context().storageState();
+  const context = await page.context().browser().newContext({ viewport: { width: 390, height: 844 }, storageState: { cookies, origins: [] } });
+  try {
+    await run(await context.newPage());
+  } finally {
+    await context.close();
+  }
+}
+
+test('Writing has 6 steps from the start, and a skipped Draft 2 stays "Skipped" everywhere', async ({ page }) => {
+  test.setTimeout(150_000);
+  await withLearner(page, 'clear-writing-skip', async (learner) => {
+    await fakeWritingCheck(page, learner);
+    const url = new URL('/week/1/writing', test.info().project.use.baseURL).href;
+    const flowOf = (target) => target.locator('[data-step-flow="week-1-writing"]');
+    const flow = flowOf(page);
+    await page.goto(url);
+    await expect(stepHeading(flow)).toHaveText('Step 1 of 6 · Plan');
+    expect(await writingStepNames(flow)).toEqual([
+      '1. Plan', '2. Draft 1', '3. Feedback, opens later [closed]', '4. Compare with the model, opens later [closed]',
+      '5. Draft 2, opens later [closed]', '6. Finish, opens later [closed]',
+    ]);
+    await expect(flow.getByText('Opens later', { exact: true })).toHaveCount(4);
+    await shot(page, '10-writing-start');
+
+    await openStep(flow, 'draft1');
+    await flow.getByTestId('writing-box').fill(words(70));
+    await flow.getByRole('button', { name: 'Check and save Draft 1' }).click();
+    await expect(stepHeading(flow)).toHaveText('Step 3 of 6 · Feedback');
+    // Finished steps are for reading only: no box, no note field, nothing to send.
+    for (const [key, text] of [['plan', 'Paragraph 1'], ['draft1', words(70)]]) {
+      await openStep(flow, key);
+      const open = flow.locator('[data-step-open="true"]');
+      await expect(open).toContainText(text);
+      await expect(open.locator('textarea, input')).toHaveCount(0);
+      await expect(open.getByRole('button', { name: /^(?:Check|Use )/ })).toHaveCount(0);
+    }
+
+    // Start Draft 2, change the text, then go back and skip it.
+    await openStep(flow, 'compare');
+    const compare = flow.getByRole('region', { name: 'Compare with the model' });
+    await compare.getByRole('button', { name: 'It answers every part of the task.' }).click();
+    await compare.getByRole('button', { name: 'It uses linking words to connect ideas.' }).click();
+    await flow.getByRole('button', { name: 'Improve it', exact: true }).click();
+    await expect(stepHeading(flow)).toHaveText('Optional · Self-check');
+    await openStep(flow, 'draft2');
+    await expect(stepHeading(flow)).toHaveText('Step 5 of 6 · Draft 2');
+    const draftSaved = page.waitForResponse((response) => response.url().endsWith('/api/writing/draft') && response.request().postData()?.includes('unsent words'));
+    await flow.getByTestId('writing-box').fill(`${words(70)} Some unsent words.`);
+    expect((await draftSaved).ok()).toBe(true);
+    await openStep(flow, 'feedback');
+    await flow.getByRole('button', { name: 'Skip the second draft' }).click();
+    await flow.getByLabel(/Why are you skipping it/).fill('I have no more time today.');
+    await flow.getByRole('button', { name: 'Save reason and finish' }).click();
+    await expect(flow.getByTestId('revision-skipped')).toBeVisible();
+
+    const skippedList = [/^1\. Plan, done$/, /^2\. Draft 1, done$/, /^3\. Feedback, done$/, /^4\. Compare with the model(?:, done)?$/, /^5\. Draft 2, skipped \[closed\]$/, /^6\. Finish(?:, done)?$/];
+    const expectSkipped = async (target) => {
+      const names = await writingStepNames(flowOf(target));
+      expect(names).toHaveLength(6);
+      skippedList.forEach((name, index) => expect(names[index]).toMatch(name));
+      const row = flowOf(target).getByRole('button', { name: '5. Draft 2, skipped' });
+      await expect(row).toHaveText('5. Draft 2Skipped');
+      await expect(stepHeading(flowOf(target))).toHaveText(/^Step \d of 6 · /);
+    };
+    await expectSkipped(page);
+    await shot(page, '11-writing-skipped');
+    // Next goes past the skipped step, to the end of the task.
+    await openStep(flow, 'compare');
+    await flow.getByRole('button', { name: 'Next: Finish' }).click();
+    await expect(stepHeading(flow)).toHaveText('Step 6 of 6 · Finish');
+    await expect(flow.getByTestId('end-screen')).toContainText('It counts as “with help”.');
+    await shot(page, '12-writing-skipped-finish');
+
+    // The unsent words are in the account's working draft. They are not lost,
+    // and they do not open the task again.
+    const check = async (target) => {
+      await target.goto(url);
+      await expectSkipped(target);
+      await expect(flowOf(target).locator('textarea')).toHaveCount(0);
+      await openStep(flowOf(target), 'draft1');
+      await expect(flowOf(target).getByRole('region', { name: 'Text you did not send' })).toContainText('Some unsent words.');
+      await openStep(flowOf(target), 'finish');
+      await expect(flowOf(target).getByTestId('end-screen')).toBeVisible();
+    };
+    await check(page);
+    await onAnotherDevice(page, check);
+    await page.goto('/week/1');
+    await expect(weekTaskCard(page, 'writing')).toContainText('Done ✓');
+  });
+});
+
+test('Writing with two drafts ends on step 6 of 6, with every step there to read', async ({ page }) => {
+  test.setTimeout(120_000);
+  await withLearner(page, 'clear-writing-two', async (learner) => {
+    await fakeWritingCheck(page, learner);
+    const url = new URL('/week/1/writing', test.info().project.use.baseURL).href;
+    const flow = page.locator('[data-step-flow="week-1-writing"]');
+    await page.goto(url);
+    await openStep(flow, 'draft1');
+    await flow.getByTestId('writing-box').fill(words(70));
+    await flow.getByRole('button', { name: 'Check and save Draft 1' }).click();
+    await expect.poll(() => openStepKey(flow)).toBe('feedback');
+    await openStep(flow, 'compare');
+    const compare = flow.getByRole('region', { name: 'Compare with the model' });
+    await compare.getByRole('button', { name: 'It answers every part of the task.' }).click();
+    await compare.getByRole('button', { name: 'It uses linking words to connect ideas.' }).click();
+    await flow.getByRole('button', { name: 'Improve it', exact: true }).click();
+    await openStep(flow, 'draft2');
+    await flow.getByTestId('writing-box').fill(`${words(70)} And one new idea.`);
+    await flow.getByRole('button', { name: 'Check and save Draft 2' }).click();
+    // Draft 2's feedback opens, and the total does not change.
+    await expect(stepHeading(flow)).toHaveText('Step 3 of 6 · Feedback');
+    await expect(flow.getByRole('tab', { name: 'Draft 2' })).toHaveAttribute('aria-selected', 'true');
+    const check = async (target) => {
+      const there = target.locator('[data-step-flow="week-1-writing"]');
+      await target.goto(url);
+      await expect(stepHeading(there)).toHaveText('Step 6 of 6 · Finish');
+      expect((await writingStepNames(there)).slice(0, 5)).toEqual(['1. Plan, done', '2. Draft 1, done', '3. Feedback, done', '4. Compare with the model, done', '5. Draft 2, done']);
+      await shot(target, '13-writing-two-drafts');
+      await openStep(there, 'draft2');
+      await expect(there.getByTestId('draft-2-saved')).toContainText('And one new idea.');
+      await expect(there.locator('textarea')).toHaveCount(0);
+      await expect(there.getByRole('button', { name: /^(?:Check and save|Improve it|Write Draft 2)/, includeHidden: true })).toHaveCount(0);
+    };
+    await check(page);
+    await onAnotherDevice(page, check);
   });
 });
 

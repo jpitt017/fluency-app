@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  revisionStage, savedWeeklyDrafts, restorableWeeklyDrafts, isRevisedText, bandChanges, bandChangeGroups, improvementSteps, highlightChanges, writingFeedbackDisplay, correctedTextCoversCorrections,
+  revisionStage, savedWeeklyDrafts, skippedWeeklyDraft, revisionSkipReason, restorableWeeklyDrafts, isRevisedText, bandChanges, bandChangeGroups, improvementSteps, highlightChanges, writingFeedbackDisplay, correctedTextCoversCorrections,
   addedWords, changedSpanCount, skipReasonError, portfolioDraftLabel, draftTabs, SKIP_COUNTED_AS,
 } from '../../lib/b1b2/writing-revision.mjs';
 
@@ -169,4 +169,12 @@ test('restore only the latest linked weekly pair or an open first draft', () => 
   assert.deepEqual(savedWeeklyDrafts([first, labs], 4), [first]);
   const skipped = { ...first, feedback: { revisionSkip: { reason: 'No time today.' } } };
   assert.deepEqual(savedWeeklyDrafts([skipped], 4), []);
+  // The week page restores the skip itself, on any device.
+  assert.equal(skippedWeeklyDraft([skipped], 4), skipped);
+  assert.equal(revisionSkipReason(skipped), 'No time today.');
+  assert.equal(skippedWeeklyDraft([skipped], 3), null, 'another week');
+  assert.equal(skippedWeeklyDraft([first], 4), null, 'an open first draft is not skipped');
+  assert.equal(skippedWeeklyDraft([skipped, second], 4), null, 'a saved second draft wins');
+  assert.equal(skippedWeeklyDraft([skipped, unrelated], 4), null, 'newer work wins');
+  for (const revisionSkip of [null, 'x', {}, { reason: ' ' }]) assert.equal(revisionSkipReason({ feedback: { revisionSkip } }), '');
 });

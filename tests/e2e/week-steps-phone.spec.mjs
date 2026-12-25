@@ -455,7 +455,7 @@ test('writing at 375 px: every step, a reload back to the feedback, and boxes th
     const flow = page.locator(WRITING);
     await expect(flow).toBeVisible();
     await expect(flow.locator('[data-step-open="true"]')).toHaveCount(1);
-    await expect(stepHeading(flow)).toContainText(WRITING_STEP_LABELS.plan);
+    await expect(stepHeading(flow)).toHaveText(`Step 1 of 6 · ${WRITING_STEP_LABELS.plan}`);
     await captureStep(page, 'writing-1-plan');
 
     // Plan → Draft 1.
@@ -545,6 +545,7 @@ test('writing at 375 px: every step, a reload back to the feedback, and boxes th
     await secondBox.fill(DRAFT_2);
     await flow.getByRole('button', { name: 'Check and save Draft 2' }).click();
     await expect(page.getByTestId('revision-complete')).toBeVisible({ timeout: 60_000 });
+    await expect(stepHeading(flow)).toHaveText(`Step 3 of 6 · ${WRITING_STEP_LABELS.feedback}`);
 
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   } finally {
