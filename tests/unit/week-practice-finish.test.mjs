@@ -283,8 +283,8 @@ test('saved partial snapshots reload unchanged and old optional counts are cappe
 test('a wrong multi-blank answer gets a usable Review card with full corrected sentence and rule', () => {
   const item = details.weeks[0].grammar.practice.items.find((entry) => entry.id === 'W1-C5');
   const card = practiceErrorCard({ userId: 'learner', item, answer: 'Did ... live', category: 'tense' });
-  assert.equal(card.prompt_sentence, '___ you ever ___ in another country?');
-  assert.equal(card.corrected_sentence, 'Have you ever lived in another country?');
+  assert.equal(card.prompt_sentence, '"___ you ever ___ in another country?" "No, not yet."');
+  assert.equal(card.corrected_sentence, '"Have you ever lived in another country?" "No, not yet."');
   assert.equal(card.card_format, 'cloze');
   assert.ok(card.explanation && !/^Write the sentence again/.test(card.explanation));
   const week4 = details.weeks[3].grammar.practice.items.find((entry) => entry.id === 'W4-G5');

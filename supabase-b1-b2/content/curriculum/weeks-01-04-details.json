@@ -495,7 +495,7 @@
               "id": "W1-C5",
               "step": "Choose",
               "target": "Main",
-              "prompt": "___ you ever ___ in another country?",
+              "prompt": "\"___ you ever ___ in another country?\" \"No, not yet.\"",
               "options": [
                 "Did ... live",
                 "Have ... lived"
@@ -508,10 +508,10 @@
                 [],
                 []
               ],
-              "reason": "\"Ever\" asks about life experience up to now.",
+              "reason": "\"No, not yet\" shows that the question is about life up to now, so use the present perfect.",
               "rule": "present-perfect-experience",
               "whyNot": {
-                "Did ... live": "\"Did\" needs a finished time (for example \"last year\"). With \"ever\" and no time, use the present perfect."
+                "Did ... live": "\"Did ... live\" asks about a finished time. \"Not yet\" means up to now, so use the present perfect."
               },
               "formBox": {
                 "verb": "live",
@@ -1878,7 +1878,9 @@
                 "'m not telling",
                 "am not telling",
                 "will never tell",
-                "'ll never tell"
+                "'ll never tell",
+                "won't ever tell",
+                "will not ever tell"
               ],
               "reason": "A promise is a decision made now, so we use will; the negative short form is won't.",
               "rule": "will-offer-opinion",
@@ -1891,7 +1893,9 @@
                 "'m not telling": "The present continuous is also correct: in conversation, it shows you are sure you won't do it.",
                 "am not telling": "The present continuous is also correct: in conversation, it shows you are sure you won't do it.",
                 "will never tell": "Will never tell is also correct: it makes the promise stronger.",
-                "'ll never tell": "'ll never tell is the short form of will never tell."
+                "'ll never tell": "'ll never tell is the short form of will never tell.",
+                "won't ever tell": "Won't ever tell is also correct: it means the same as will never tell.",
+                "will not ever tell": "Will not ever tell is the full form of won't ever tell."
               }
             },
             {
@@ -2116,7 +2120,7 @@
               "accepted": [],
               "reason": "After before, use the present simple for the future.",
               "rule": "time-clauses-present-simple",
-              "hint": "This part comes after before and happens first. Which tense follows before for a future event?"
+              "hint": "This is about the future, but it comes after before. Which tense do we use?"
             },
             {
               "id": "W2-G4",
@@ -4648,14 +4652,16 @@
               "options": [],
               "key": "are spoken",
               "accepted": [
-                "are still spoken"
+                "are still spoken",
+                "are both spoken"
               ],
               "reason": "A fact now with a plural subject: are + past participle. speak – spoke – spoken.",
               "rule": "present-simple-passive",
               "group": "Verb forms",
               "hint": "Two languages, and a fact now. Which form of be, and what is the participle of speak?",
               "acceptedWhy": {
-                "are still spoken": "Still is also correct: it says that this continues today."
+                "are still spoken": "Still is also correct: it says that this continues today.",
+                "are both spoken": "Both is also correct: it says that this is true of the two languages."
               }
             },
             {
@@ -4679,14 +4685,16 @@
               "options": [],
               "key": "are made",
               "accepted": [
-                "are still made"
+                "are still made",
+                "are still being made"
               ],
               "reason": "A fact now with a plural subject: are + past participle. make – made – made.",
               "rule": "present-simple-passive",
               "group": "Verb forms",
               "hint": "This is a fact now, and chairs is plural. Which form of be, and what is the participle of make?",
               "acceptedWhy": {
-                "are still made": "Still is also correct: it says that this continues today."
+                "are still made": "Still is also correct: it says that this continues today.",
+                "are still being made": "Are still being made is also correct: it says that the work continues now."
               }
             },
             {
@@ -4805,14 +4813,18 @@
               "key": "is held",
               "accepted": [
                 "is always held",
-                "'s always held"
+                "'s always held",
+                "is still held",
+                "'s still held"
               ],
               "reason": "It happens every year, and the festival is the focus, so use the present passive. Hold changes to held.",
               "rule": "present-simple-passive",
               "hint": "It happens every August. Use is or are + the past participle of the verb in brackets.",
               "acceptedWhy": {
                 "is always held": "Always is also correct: it says that this happens every year.",
-                "'s always held": "'s always held is the short form of is always held."
+                "'s always held": "'s always held is the short form of is always held.",
+                "is still held": "Still is also correct: it says that this continues today.",
+                "'s still held": "'s still held is the short form of is still held."
               }
             },
             {
@@ -4839,10 +4851,15 @@
               "prompt": "These photos ___ (take) by my grandfather in 1975.",
               "options": [],
               "key": "were taken",
-              "accepted": [],
+              "accepted": [
+                "were all taken"
+              ],
               "reason": "The subject is plural, so use were + past participle: were taken (take, took, taken).",
               "rule": "past-simple-passive",
-              "hint": "The photos are from 1975. Use was or were + the past participle of the verb in brackets."
+              "hint": "The photos are from 1975. Use was or were + the past participle of the verb in brackets.",
+              "acceptedWhy": {
+                "were all taken": "All is also correct: it says that this is true of every photo."
+              }
             },
             {
               "id": "W4-G4",

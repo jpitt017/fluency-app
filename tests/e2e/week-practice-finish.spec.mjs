@@ -462,7 +462,7 @@ test.describe('with a signed-in learner', () => {
       expect(cards.data.length).toBe(2);
       expect(cards.data).toEqual(expect.arrayContaining([
         { category: 'tense', corrected_sentence: 'I moved to Bristol three years ago.' },
-        { category: 'tense', corrected_sentence: 'Have you ever lived in another country?' },
+        { category: 'tense', corrected_sentence: '"Have you ever lived in another country?" "No, not yet."' },
       ]));
 
       // The score is saved, so the bar now leads on instead of offering Finish.

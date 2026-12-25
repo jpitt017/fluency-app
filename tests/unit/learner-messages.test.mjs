@@ -27,6 +27,7 @@ test('the shared module holds exactly the one set of messages', () => {
     sameAsQuestion: 'This is the same as the question. Use the words in brackets.',
     otherWords: 'This is correct English, but use the words in brackets.',
     otherWordsOrMeaning: 'This is correct English, but use the words in brackets and keep the meaning.',
+    otherForm: 'This is correct English, but we practise another form here.',
     otherOrder: 'This is correct English, but use the words in the question.',
     otherMeaning: 'This is correct English, but keep the meaning of the sentence above.',
     otherParticiple: 'This is correct English, but use the past participle here.',
