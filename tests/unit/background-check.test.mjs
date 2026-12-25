@@ -65,6 +65,7 @@ test('a new listening track with a background sound is never uploaded, and no ro
     fetchImpl: async () => new Response(Buffer.alloc(48_000, 1)),
     client: { from: refuse, storage: { from: refuse } },
     upload: true,
+    cleaned: {},
     encoder: async () => {},
     checkBackground: (file, cues) => assertQuietBackground(file, cues, { measure: async () => ({ verdict: 'fail', gapDb: 24.7, speakers: {}, quietMoments: [{ at: 3, seconds: 0.2 }] }) }),
   }), /whole recording: 24\.7 dB, listen at 0:03\.0/);
