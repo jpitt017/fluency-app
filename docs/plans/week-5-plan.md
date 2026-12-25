@@ -1,6 +1,6 @@
 # Week 5 plan: Technology and digital life
 
-Status: **plan agreed by the teacher** (decisions in section 9). Word levels are still to check. This is a plan, not the exercises. No code, tests, migrations or audio
+Status: **plan agreed by the teacher** (decisions in section 9). The word levels are checked. This is a plan, not the exercises. No code, tests, migrations or audio
 were changed. Week 5 stays `draft`, so learners can't see it.
 
 | | |
@@ -116,35 +116,50 @@ all three are accepted. Light items must follow the marking rule for reported st
 **15 cards: 9 words and 6 collocations or phrasal verbs.** None is taught in Weeks 1–4 (checked with a script against the cards,
 word families, linkers, "Words to know" and explained words).
 
-**Levels:** all are marked **"to check"**. I couldn't open the English Vocabulary Profile or another reliable source from here,
-so I didn't guess. The teacher will check them and send them. The course rule for Weeks 5–8 is at least 70% B1 and no more than 3 B2 words. *Scam*, *suspicious* and
-*back up* need checking first.
+**Levels:** checked by the teacher in the English Vocabulary Profile (EVP, British English) on 25 December 2026.
+
+- **12 words are B1 and 3 count as B2** (*log in, turn out, scam*). That is 80% B1. The course rule for Weeks 5–8 is at least 70% B1 and no more than 3 B2 words.
+- *Scam* is **not listed** in the EVP, so we count it as B2.
+- *Click on a link:* *click* is A2 and *link* is B1.
 
 | Word | CEFR | Meaning | Spanish | Example |
 | --- | --- | --- | --- | --- |
-| device (n.) | to check | a machine such as a phone, tablet or computer | dispositivo | You can use the app on any device. |
-| password (n.) | to check | a secret word that opens an account | contraseña | Never tell anyone your password. |
-| delete (v.) | to check | remove something from a phone or computer | borrar, eliminar | I deleted the message straight away. |
-| update (v. / n.) | to check | make a program newer; the newer version | actualizar; actualización | You need to update the app. |
-| scam (n.) | to check | a trick to steal your money | estafa | The email was a scam. |
-| suspicious (adj.) | to check | making you think something is wrong | sospechoso | Don't open suspicious emails. |
-| privacy (n.) | to check | being able to keep your life and information to yourself | privacidad | I changed the settings to protect my privacy. |
-| convince (v.) | to check | make someone believe something | convencer | He convinced me that the website was safe. |
-| addicted (to) (adj.) | to check | not able to stop doing something | enganchado a, adicto a | My brother is addicted to that game. |
-| log in (to) (phr. v.) | to check | enter your account | iniciar sesión, entrar | I can't log in to my account. |
-| click on a link (v. phr.) | to check | open a page by pressing its address | hacer clic en un enlace | Don't click on a link from a stranger. |
-| back up (your files) (phr. v.) | to check | save an extra copy | hacer una copia de seguridad | I back up my files every Friday. |
-| run out of battery (v. phr.) | to check | have no power left | quedarse sin batería | My phone ran out of battery on the train. |
-| plug in (phr. v.) | to check | connect something to the electricity | enchufar | Is the printer plugged in? |
-| turn out (to be) (phr. v.) | to check | be something different in the end | resultar (ser) | The strange noise turned out to be the fridge. |
+| password (n.) | B1 | a secret word that opens an account | contraseña | Never tell anyone your password. |
+| delete (v.) | B1 | remove something from a phone or computer | borrar, eliminar | I deleted the message straight away. |
+| install (v.) | B1 | put a program or app on a phone or computer | instalar | I installed the app this morning. |
+| virus (n., computer) | B1 | a program that damages your computer or files | virus (informático) | My laptop is very slow. It might have a virus. |
+| attach (a file) (v.) | B1 | add a file to an email or message | adjuntar | I've attached the photos to this email. |
+| scam (n.) | not listed | a plan to steal your money by lying | estafa | The email was a scam. |
+| trick (n.) | B1 | something you do to make someone believe a lie | truco, engaño | The message was a trick to get my password. |
+| warn (someone about something) (v.) | B1 | tell someone about a danger or problem | avisar, advertir | My bank warned me about fake messages. |
+| convince (v.) | B1 | make someone believe something | convencer | He convinced me that the website was safe. |
+| log in (to) (phr. v.) | B2 | enter your account | iniciar sesión, entrar | I can't log in to my account. |
+| click on a link (v. phr.) | B1 | open a page by pressing its address | hacer clic en un enlace | Don't click on a link from a stranger. |
+| switch off (phr. v.) | B1 | make a machine stop working | apagar | Switch off the computer and try again. |
+| run out of (battery) (phr. v.) | B1 | have no more of something | quedarse sin (batería) | My phone ran out of battery on the train. |
+| get rid of (phr.) | B1 | remove something you don't want | deshacerse de, eliminar | How can I get rid of this virus? |
+| turn out (to be) (phr. v.) | B2 | be something different in the end | resultar (ser) | The strange noise turned out to be the fridge. |
 
-- **Careful:** *addicted **to***, not *addicted at*. *Run out **of***. *Log in* (verb, two words). *Privacy* has a v sound to practise.
-- **Word families:** suspicious – suspicion; private – privacy; convince – convincing; addicted – addiction.
+- **Careful:**
+  - *Warn **someone about** something*, not *warn to someone*. Spanish *avisar* is not *advise*, and *advertir* is not *advert*.
+  - *Attach a file **to** an email.* *Run out **of***. *Get rid **of***.
+  - *Log in* is two words when it is a verb.
+  - *Switch off* can be separated: *switch off the computer, switch it off* (not *switch off it*).
+- **Word families:** warn – warning; attach – attachment; install – installation; convince – convincing.
 - **Linkers:** *apparently* (I heard this, but I'm not sure) and *at first*.
-- **Words to know in the texts (not main cards):** reading: *parcel, delivery fee, sender, bank details, attachment*.
-  Listening: *smart speaker, timer, caller, helpline, default settings*. That is 10 extra words; the weekly limit is 15.
-- **Exercises, as in Weeks 1–4:** match 3–4, text with 5 gaps (word box, two tries), choose the verb 3, word forms 2, type the word 3,
-  your own sentence 2, and about 30 Review practice items (two for each card).
+- **Words to know in the texts (not main cards):** reading: *parcel, delivery fee, sender, bank details, suspicious*.
+  Listening: *smart speaker, timer, caller, helpline, device, update*. That is 11 extra words; the weekly limit is 15.
+- **Exercises, same types and amounts as in Weeks 1–4:**
+
+| Exercise | Items | Words to practise |
+| --- | --- | --- |
+| Match | 3–4 | virus, trick, convince, turn out |
+| Text with gaps (word box, two tries) | 5 | password, install, scam, delete, log in |
+| Choose the verb | 3 | click on a link, run out of battery, attach a file |
+| Word forms | 2 | warning, convincing |
+| Type the word | 3 | warn, switch off, get rid of |
+| Your own sentence | 2 | warn someone about; get rid of |
+| Review practice | about 30 | all 15 cards, two items each |
 
 ## 4. Reading and listening
 
@@ -190,7 +205,7 @@ Speaking is the most important part of the week, so the grammar, words and texts
 | Plan point | Useful language |
 | --- | --- |
 | What happened | One day, I got… / my phone suddenly… |
-| What was strange | It was suspicious because… |
+| What was strange | It was strange because… |
 | What it might be | It might be… / It can't be…, because… |
 | What someone said | My friend told me that… |
 | What happened next, and my advice | It turned out to be… / If this happens to you,… |
@@ -209,7 +224,7 @@ Speaking is the most important part of the week, so the grammar, words and texts
 | --- | --- |
 | 1 | use a different password for each account |
 | 2 | block unknown callers |
-| 3 | check the privacy settings together |
+| 3 | install an app that warns her about scams |
 | 4 | call the family before she pays for anything |
 | 5 | go to a free phone class at the library |
 
@@ -220,16 +235,16 @@ This is different from the Week 5 topic already in the Labs (*choosing a phone f
 **Follow-up questions (Part 4, optional):**
 
 1. Why do people believe online scams?
-2. Are people today too addicted to their phones?
+2. Do people today find it hard to switch off their phones?
 3. Should parents check their children's phones?
-4. Do you think technology gives us less privacy?
+4. Who should warn people about new scams: the banks, the police or the news?
 
 ### Pronunciation: the v sound
 
 - **How:** top teeth on the bottom lip, voice on, and let the air continue. For *b*, both lips close.
 - **Who needs it:** in Spanish, *b* and *v* sound the same. Many Catalan speakers do the same, but some speakers from the
   Balearic Islands and parts of Valencia already use a v sound.
-- **Words:** *device, privacy, convince, very, video, save, have, receive*.
+- **Words:** *device, virus, convince, very, video, save, have, receive*.
 - **Pairs:** *very / berry, vest / best, vote / boat*.
 
 **New sentence (agreed, not in the app yet):**
@@ -319,7 +334,7 @@ again before choosing a number.
    In the same migration: `claim_week_sentence_check`, `reserve_week_speaking_take` and `guard_week_speaking_storage_object` (the recording
    path rule). Save the live versions of these functions first.
 4. **PR 4: audio addresses.** Add a Week 5 row in `syllabus_week_details` for the talk and pronunciation clips (`0020` is frozen and has only Weeks 1–4).
-5. **PR 5: Week 5 word deck and its 15 cards**, as 0048 and 0108 did. This waits for the checked word levels.
+5. **PR 5: Week 5 word deck and its 15 cards**, as 0048 and 0108 did. The levels are checked. *Scam* is not in the EVP, so record it as B2 in the app.
 
 **C. App code**
 
@@ -369,7 +384,7 @@ again before choosing a number.
 | 2 | Deduction about the past (*must have gone*) | Recognise it only this week. Practise it in Week 17. |
 | 3 | Level of the grammar | Keep it at B1: present forms and simple reported statements only. |
 | 4 | Tenses in reported statements | Teach the change. If it isn't clear whether something is still true, accept present and past. Never mark *She said she is tired* wrong only because of the tense. |
-| 5 | Word levels | The teacher will check them and send them. Keep "to check" until then. If more than three are B2, replace the extra ones. |
+| 5 | Word levels | Checked in the EVP on 25 December 2026. Seven B2 words were replaced with B1 words. Final list: 12 B1 words, 2 B2 words (*log in, turn out*) and *scam*, which is not listed and counts as B2. |
 | 6 | Scams as a topic | Yes. The listening is light, and learners can invent their story. |
 | 7 | The v sound | Use *I've saved every video on my new device*, with new key phrases, stress and linking (section 5). The app is not changed yet. |
 | 8 | Writing task | Forum post. |
