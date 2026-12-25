@@ -27,6 +27,9 @@ const SOURCES = new Set(['week', 'labs', 'free', 'lesson']);
  *
  * Signed-out callers get 401 rather than a silent success: the page keeps its
  * localStorage copy and retries once the learner signs in.
+ *
+ * There is no week check here, on purpose: a draft is not submitted, counted or
+ * sent to the AI, and refusing it could lose the learner's text.
  */
 export async function POST(request: Request) {
   const supabase = await createServerSupabase();
