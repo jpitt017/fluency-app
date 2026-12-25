@@ -39,6 +39,7 @@ import { useFeedbackScrollAfterCheck } from './useFeedbackScroll';
 import { ACTION_BUTTON_CLASS, ACTION_ROW_CLASS, CHOOSE_FIRST_HINT, WRITE_FIRST_HINT, taskBarNextText } from '@/lib/curriculum/week-tasks.mjs';
 import { usePendingChecks } from './usePendingChecks';
 import OptionCards from './OptionCards';
+import ReadyBox, { usePageReady } from './ReadyBox';
 import TaskBar, { type TaskBarAction } from './TaskBar';
 import TaskStepper from './TaskStepper';
 import { DiffSentence, FormBox, SoundSymbolText } from './FeedbackBits';
@@ -69,6 +70,7 @@ type Marked = {
   formBox?: PerfectFormBox | null;
 };
 
+const GAP_BOX_CLASS = 'min-h-12 min-w-40 flex-1 rounded-control border border-line-strong bg-white px-3 py-2 text-body';
 const NO_ANSWERS: Record<string, SavedAnswer> = {};
 
 function remembersItems(title: LearnerGrammarStep['title']): title is 'Practise' | 'Fix it' {
@@ -119,6 +121,7 @@ function Item({
   const [busy, setBusy] = useState(false);
   const [savedAt, setSavedAt] = useState(false);
   const { feedbackRef, requestFeedbackScroll } = useFeedbackScrollAfterCheck(marked);
+  const ready = usePageReady();
 
   // Personal Use it writing has its own guidance and two saved versions.
   // Fix it rewrites keep their existing sentence box and marking.
@@ -234,29 +237,30 @@ function Item({
       ) : (
         <div className="flex flex-wrap gap-2">
           {answer.map((value, index) => (
-            <input
-              key={index}
-              value={value}
-              maxLength={500}
-              aria-label={item.blankCount > 1 ? `Blank ${index + 1}` : 'Your answer'}
-              aria-describedby={`${item.id}-prompt`}
-              disabled={busy || resolved}
-              onChange={(event) => {
-                const next = [...answer];
-                next[index] = event.target.value;
-                setAnswer(next);
-                setMarked(null);
-                setSavedAt(false);
-              }}
-              className="min-h-12 min-w-40 flex-1 rounded-control border border-line-strong bg-white px-3 py-2 text-body"
-            />
+            <ReadyBox key={index} value={value} className={GAP_BOX_CLASS}>
+              <input
+                value={value}
+                maxLength={500}
+                aria-label={item.blankCount > 1 ? `Blank ${index + 1}` : 'Your answer'}
+                aria-describedby={`${item.id}-prompt`}
+                disabled={busy || resolved}
+                onChange={(event) => {
+                  const next = [...answer];
+                  next[index] = event.target.value;
+                  setAnswer(next);
+                  setMarked(null);
+                  setSavedAt(false);
+                }}
+                className={GAP_BOX_CLASS}
+              />
+            </ReadyBox>
           ))}
         </div>
       )}
       <div className={ACTION_ROW_CLASS}>
         <button
           type="button"
-          disabled={!signedIn || busy || finishing || resolved || empty}
+          disabled={!ready || !signedIn || busy || finishing || resolved || empty}
           aria-describedby={needsAnswer ? `${item.id}-hint` : undefined}
           onClick={check}
           className={ACTION_BUTTON_CLASS}

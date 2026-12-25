@@ -43,6 +43,8 @@ function renderPersonalSentenceBox(props) {
         SENTENCE_TEXTAREA_PHONE_ROWS: 4,
         useAutoGrowTextarea: () => () => {},
       };
+      // The page's scripts are running here. Before that: early-typing.test.mjs.
+      if (name === './ReadyBox') return { __esModule: true, default: ({ children }) => children, usePageReady: () => true };
       if (name === './useFeedbackScroll') return {
         useFeedbackScrollAfterCheck: () => ({ feedbackRef: { current: null }, requestFeedbackScroll: () => {} }),
       };
@@ -326,6 +328,8 @@ function mountPersonalSentenceBox(props) {
         SENTENCE_TEXTAREA_PHONE_ROWS: 4,
         useAutoGrowTextarea: () => () => {},
       };
+      // The page's scripts are running here. Before that: early-typing.test.mjs.
+      if (name === './ReadyBox') return { __esModule: true, default: ({ children }) => children, usePageReady: () => true };
       if (name === './useFeedbackScroll') return {
         useFeedbackScrollAfterCheck: () => ({ feedbackRef: { current: null }, requestFeedbackScroll: () => {} }),
       };

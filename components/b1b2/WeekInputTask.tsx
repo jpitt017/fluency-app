@@ -18,6 +18,7 @@ import { CorrectSentence, TryLabel } from './FeedbackBits';
 import ListeningClip from './ListeningClip';
 import ListeningTrialPlayer from './ListeningTrialPlayer';
 import OptionCards from './OptionCards';
+import ReadyBox, { usePageReady } from './ReadyBox';
 import { AnsweredCount } from './AnsweredCount';
 import { ReadingPracticeLayout } from './ReadingSupport';
 import TaskBar, { type TaskBarAction } from './TaskBar';
@@ -61,6 +62,7 @@ function Question({
   const resolved = isInputQuestionResolved(marked, typed);
   const needsAnswer = signedIn && !answer.trim();
   const { feedbackRef, requestFeedbackScroll } = useFeedbackScrollAfterCheck(marked);
+  const ready = usePageReady();
 
   function choose(value: string) {
     if (resolved) return;
@@ -102,15 +104,17 @@ function Question({
       <p id={`${question.id}-question`} className="text-body font-semibold">{question.question}</p>
       {clip && <ListeningClip key={question.id} {...clip} />}
       {typed ? (
-        <input
-          aria-label={`Answer to question ${index + 1}`}
-          aria-describedby={`${question.id}-question`}
-          maxLength={500}
-          value={answer}
-          disabled={busy || finishing || resolved}
-          onChange={(event) => choose(event.target.value)}
-          className="min-h-12 w-full rounded-control border border-line-strong bg-white px-3 py-2 text-body"
-        />
+        <ReadyBox value={answer} className="min-h-12 w-full rounded-control border border-line-strong bg-white px-3 py-2 text-body">
+          <input
+            aria-label={`Answer to question ${index + 1}`}
+            aria-describedby={`${question.id}-question`}
+            maxLength={500}
+            value={answer}
+            disabled={busy || finishing || resolved}
+            onChange={(event) => choose(event.target.value)}
+            className="min-h-12 w-full rounded-control border border-line-strong bg-white px-3 py-2 text-body"
+          />
+        </ReadyBox>
       ) : (
         <OptionCards
           name={question.id}
@@ -125,7 +129,7 @@ function Question({
       <div className={ACTION_ROW_CLASS}>
         <button
           type="button"
-          disabled={!signedIn || busy || finishing || resolved || !answer.trim()}
+          disabled={!ready || !signedIn || busy || finishing || resolved || !answer.trim()}
           aria-describedby={needsAnswer ? `${question.id}-hint` : undefined}
           onClick={check}
           className={ACTION_BUTTON_CLASS}

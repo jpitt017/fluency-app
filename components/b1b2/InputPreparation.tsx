@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { LEARNER_MESSAGES } from '@/lib/curriculum/learner-messages.mjs';
+import ReadyBox from './ReadyBox';
 import type { InputPreparation } from '@/lib/curriculum/learner-week';
 
 type ReflectionSaveState = 'idle' | 'saving' | 'saved' | 'failed' | 'unsupported';
@@ -141,26 +142,28 @@ export function PersonalResponse({
     <h3 id={`${id}-heading`} className="text-lg font-semibold">After you {skill}</h3>
     <p>Optional — say your answer aloud or type it below. It isn&apos;t marked.</p>
     <label htmlFor={id} className="block font-medium">{prompt}</label>
-    <textarea
-      id={id}
-      rows={3}
-      maxLength={2000}
-      value={response}
-      onChange={(event) => {
-        const value = event.target.value;
-        latestResponse.current = value;
-        setResponse(value);
-        if (signedIn && supported) {
-          const persistedValue = persistedReflectionValue(value);
-          setSaveState(persistedValue === lastSavedResponse.current
-            ? pendingValues.current.size > 0 ? 'saving' : persistedValue ? 'saved' : 'idle'
-            : 'saving');
-        }
-      }}
-      onBlur={saveNow}
-      aria-describedby={`${id}-status`}
-      className="w-full rounded-xl border border-stone-300 bg-white p-3"
-    />
+    <ReadyBox value={response} className="min-h-24 w-full rounded-xl border border-stone-300 bg-white p-3">
+      <textarea
+        id={id}
+        rows={3}
+        maxLength={2000}
+        value={response}
+        onChange={(event) => {
+          const value = event.target.value;
+          latestResponse.current = value;
+          setResponse(value);
+          if (signedIn && supported) {
+            const persistedValue = persistedReflectionValue(value);
+            setSaveState(persistedValue === lastSavedResponse.current
+              ? pendingValues.current.size > 0 ? 'saving' : persistedValue ? 'saved' : 'idle'
+              : 'saving');
+          }
+        }}
+        onBlur={saveNow}
+        aria-describedby={`${id}-status`}
+        className="w-full rounded-xl border border-stone-300 bg-white p-3"
+      />
+    </ReadyBox>
     <div className="flex flex-wrap items-center gap-3">
       <p id={`${id}-status`} role="status" aria-live="polite" className="text-sm text-stone-700">
         {statusText}

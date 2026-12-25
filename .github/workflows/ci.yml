@@ -151,6 +151,8 @@ jobs:
       - run: node --test tests/unit/teacher-feedback.test.mjs tests/unit/teacher-feedback-route.test.mjs tests/unit/e2e-pool-reset-tables.test.mjs tests/unit/teacher-feedback-deletion-delta.test.mjs
       # A recording that could not be saved stays on the page, in memory only.
       - run: node --test tests/unit/pilot-app-recordings.test.mjs
+      # A typed box opens only when the page can keep the words.
+      - run: node --test tests/unit/early-typing.test.mjs
       # The other fixes from the pilot check.
       - run: node --experimental-strip-types --test tests/unit/pilot-app-fixes.test.mjs
       - run: node --experimental-strip-types --test tests/unit/pilot-app-fixes-b.test.mjs
