@@ -25,7 +25,6 @@ test('writing task selection changes the prompt and plan, and sends its task and
     const oldPlan = await plan.innerText();
     page.on('dialog', (dialog) => dialog.accept());
     await writing.getByLabel('Choose a writing type').selectOption('review');
-    await writing.getByRole('button', { name: 'Another task' }).click();
     await expect(writing.getByText('Extra task · Review')).toBeVisible();
     const prompt = 'Write a review of a café for a local website. Describe the food and service, and say who would enjoy visiting it. Write 120–150 words.';
     await expect(writing.getByText(prompt, { exact: true })).toBeVisible();
@@ -52,7 +51,6 @@ test('writing task selection changes the prompt and plan, and sends its task and
     expect(sent.labTaskId).toBe('w01-04-review-01');
     await expect(writing.getByText('A model answer for the café task.')).toBeVisible();
     await writing.getByLabel('Choose a writing type').selectOption('article');
-    await writing.getByRole('button', { name: 'Another task' }).click();
     await expect(writing.getByText('Extra task · Article')).toBeVisible();
     await expect(writing.getByText(prompt, { exact: true })).toHaveCount(0);
     await expect(writing.getByText('A model answer for the café task.')).toHaveCount(0);
@@ -62,6 +60,13 @@ test('writing task selection changes the prompt and plan, and sends its task and
     await expect.poll(() => sent?.labTaskId).toBe('w01-04-article-01');
     expect(sent.weekNumber).toBe(1);
     await expect(writing.getByText('A different model answer for the article task.')).toBeVisible();
+    // Another task stays in the chosen type, and the week's own task is one choice away.
+    await writing.getByRole('button', { name: 'Another task' }).click();
+    await expect(writing.getByText('Extra task · Article')).toBeVisible();
+    await expect(writing.getByLabel('Choose a writing type')).toHaveValue('article');
+    await writing.getByLabel('Choose a writing type').selectOption({ label: 'Week 1 task' });
+    await expect(writing.getByText('Task from Week 1')).toBeVisible();
+    await expect(writing.getByText(details.weeks[0].writing.prompt, { exact: true })).toBeVisible();
   } finally {
     await releaseTestUser(admin, user.id);
   }
