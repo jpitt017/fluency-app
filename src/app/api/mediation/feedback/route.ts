@@ -1,6 +1,6 @@
 import { LEARNER_MESSAGES } from '@/lib/curriculum/learner-messages.mjs';
 import { NextRequest, NextResponse } from 'next/server';
-import Groq from 'groq-sdk';
+import { AI_TIME_LIMITS, createGroqClient } from '@/lib/b1b2/groq-client';
 import { createServerSupabase } from '@/utils/supabase/server';
 import { enforceAiUsage } from '@/lib/b1b2/ai-guard';
 import { createGroqJsonCompletion } from '@/lib/b1b2/groq-json';
@@ -172,7 +172,7 @@ export async function POST(req: NextRequest) {
     let confidence: number | null = null;
     let corrections: CorrectionItem[] = [];
     try {
-      const completion = await createGroqJsonCompletion(new Groq({ apiKey }), {
+      const completion = await createGroqJsonCompletion(createGroqClient({ apiKey, totalMs: AI_TIME_LIMITS.shortRequestMs }), {
         model: MODEL_ID,
         messages: [
           { role: 'system', content: SYSTEM_PROMPT },

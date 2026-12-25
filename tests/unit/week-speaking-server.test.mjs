@@ -1,4 +1,5 @@
 import * as recordingRetention from '../../lib/b1b2/recording-retention.mjs';
+import { groqClientModules } from '../helpers/groq-client-modules.mjs';
 import * as learnerMessages from '../../lib/curriculum/learner-messages.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -158,7 +159,7 @@ function fixture(options = {}) {
   }
   const modules = {
     'next/server': { NextResponse: { json: (body, init = {}) => ({ body, status: init.status ?? 200, headers: init.headers ?? {} }) } },
-    'groq-sdk': FakeGroq,
+    ...groqClientModules(FakeGroq),
     '../../../../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json': details,
     '@/utils/supabase/server': { createServerSupabase: async () => auth },
     '@/utils/supabase/admin': { createAdminSupabase: () => admin },

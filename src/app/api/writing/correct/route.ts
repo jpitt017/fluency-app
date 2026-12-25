@@ -1,7 +1,7 @@
 import { draftMostlyCopiesExamples } from '@/lib/curriculum/week-writing-support.mjs';
 import { WRITING_OWN_WORDS } from '@/lib/curriculum/learner-messages.mjs';
 import { NextRequest, NextResponse } from 'next/server';
-import Groq from 'groq-sdk';
+import { createGroqClient, type GroqClient } from '@/lib/b1b2/groq-client';
 import weeks01To04 from '@/supabase-b1-b2/content/curriculum/weeks-01-04-details.json';
 import { createServerSupabase } from '@/utils/supabase/server';
 import { enforceAiUsage } from '@/lib/b1b2/ai-guard';
@@ -38,12 +38,12 @@ const ENDPOINT = '/api/writing/correct';
 const MODEL_ID = 'openai/gpt-oss-120b';
 const MAX_WRITING_CHARS = 3000;
 
-function getGroqClient(): Groq {
+function getGroqClient(): GroqClient {
   const apiKey = process.env.GROQ_API_KEY;
   if (!apiKey) {
     throw new Error('GROQ_API_KEY is not configured');
   }
-  return new Groq({ apiKey });
+  return createGroqClient({ apiKey });
 }
 
 function buildWeekWritingGoals(weekNumber: number | null, weekTask: LearnerWeek | null): WritingWeekGoals | undefined {
@@ -181,7 +181,7 @@ export async function POST(req: NextRequest) {
       statusCode = 422;
       return NextResponse.json({ error: WRITING_OWN_WORDS }, { status: statusCode, headers: guard.headers });
     }
-    let groq: Groq;
+    let groq: GroqClient;
     try {
       groq = getGroqClient();
     } catch {

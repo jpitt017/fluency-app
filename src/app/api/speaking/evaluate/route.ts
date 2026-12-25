@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import Groq from 'groq-sdk';
+import { createGroqClient } from '@/lib/b1b2/groq-client';
 import { createServerSupabase } from '@/utils/supabase/server';
 import { createAdminSupabase } from '@/utils/supabase/admin';
 import { requireUploadEpochForFencedRequest } from '@/lib/b1b2/deletion-generation.mjs';
@@ -227,7 +227,7 @@ export async function POST(req: NextRequest) {
     if (!process.env.GROQ_API_KEY) {
       throw Object.assign(new Error('Speech service is not configured'), { status: 401 });
     }
-    const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
+    const groq = createGroqClient({ apiKey: process.env.GROQ_API_KEY });
 
     let transcriptionVar: { text?: string; words?: unknown; segments?: unknown } | null = null;
     if (audioFile) {

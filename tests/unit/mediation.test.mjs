@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { groqClientModules } from '../helpers/groq-client-modules.mjs';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
@@ -106,7 +107,7 @@ async function postMediation(answer) {
     update: (row) => { state.updates.push(row); return { eq: async () => ({ error: null }) }; },
   };
   const modules = {
-    'next/server': { NextResponse: { json: (body, init = {}) => ({ body, status: init.status ?? 200 }) } }, 'groq-sdk': class {},
+    'next/server': { NextResponse: { json: (body, init = {}) => ({ body, status: init.status ?? 200 }) } }, ...groqClientModules(),
     '@/lib/curriculum/learner-messages.mjs': { LEARNER_MESSAGES: {} },
     '@/utils/supabase/server': { createServerSupabase: async () => ({ auth: { getUser: async () => ({ data: { user: { id: 'learner-1' } } }) }, from: () => table }) },
     '@/lib/b1b2/ai-guard': { enforceAiUsage: async () => ({ allowed: true, userId: 'learner-1', headers: {} }) },

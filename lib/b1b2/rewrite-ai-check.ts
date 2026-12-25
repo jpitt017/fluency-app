@@ -1,4 +1,4 @@
-import Groq from 'groq-sdk';
+import { AI_TIME_LIMITS, createGroqClient } from './groq-client';
 import { z } from 'zod';
 import { createGroqJsonCompletion, type JsonCompletionClient } from './groq-json';
 import { MAX_B1B2_SENTENCE_WORDS, simplifyToB1B2 } from './level-guard.mjs';
@@ -102,7 +102,7 @@ export async function checkRewriteWithAi(
   const apiKey = process.env.GROQ_API_KEY;
   if (!client && !apiKey) return null;
 
-  const completion = await createGroqJsonCompletion(client ?? new Groq({ apiKey }), {
+  const completion = await createGroqJsonCompletion(client ?? createGroqClient({ apiKey, totalMs: AI_TIME_LIMITS.shortRequestMs }), {
     model: REWRITE_CHECK_MODEL,
     messages: [
       { role: 'system', content: systemPrompt(input.exercise) },

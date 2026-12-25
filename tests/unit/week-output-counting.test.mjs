@@ -1,4 +1,5 @@
 import * as modelMarks from '../../lib/b1b2/model-marks.mjs';
+import { groqClientModules } from '../helpers/groq-client-modules.mjs';
 import * as placementWriting from '../../lib/b1b2/placement-writing.mjs';
 import * as writingEdits from '../../lib/b1b2/writing-edits.mjs';
 import * as writingLabTasks from '../../lib/curriculum/writing-lab-tasks.mjs';
@@ -173,7 +174,7 @@ function setup({ noAdmin = false, failWrite = false, throwWrite = false, failRef
   };
   const modules = {
     'next/server': { NextResponse: { json: (body, init = {}) => ({ body, status: init.status ?? 200 }) } },
-    'groq-sdk': FakeGroq,
+    ...groqClientModules(FakeGroq),
     '@/supabase-b1-b2/content/curriculum/weeks-01-04-details.json': testDetails,
     '@/utils/supabase/server': server,
     '@/utils/supabase/admin': { createAdminSupabase: () => admin },

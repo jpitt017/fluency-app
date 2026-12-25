@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { groqClientModules } from '../helpers/groq-client-modules.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
@@ -24,7 +25,7 @@ const context = {
 function setup(parsed) {
   const calls = [];
   const feedbackApi = load('lib/b1b2/grammar-use-it-feedback.ts', {
-    'groq-sdk': { __esModule: true, default: class FakeGroq {} },
+    ...groqClientModules(),
     'zod': { z },
     '@/lib/b1b2/groq-json': { createGroqJsonCompletion: async (_client, options) => {
       calls.push(options);

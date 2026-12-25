@@ -19,7 +19,7 @@ test('all proxy-protected routes authenticate before any AI work', () => {
     '/api/speaking/transcribe': 'transcribeAudio(audio)',
     // Task 44: the marking and recall passes live in one shared module.
     '/api/writing/correct': 'await proposeWritingFeedback(groq,',
-    '/api/mediation/feedback': 'createGroqJsonCompletion(new Groq(',
+    '/api/mediation/feedback': 'createGroqJsonCompletion(createGroqClient(',
     '/api/review/check-rewrite': 'await checkRewriteWithAi(',
   };
   assert.deepEqual([...paths].sort(), Object.keys(aiCalls).sort(), 'Audit any added or removed protected route');

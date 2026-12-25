@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { groqClientModules } from '../helpers/groq-client-modules.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
@@ -112,7 +113,7 @@ function fixture(options = {}) {
   }
   const modules = {
     'next/server': { NextRequest: class {}, NextResponse: { json: (body, init = {}) => ({ body, status: init.status ?? 200, headers: init.headers ?? {} }) } },
-    'groq-sdk': FakeGroq,
+    ...groqClientModules(FakeGroq),
     '@/utils/supabase/server': { createServerSupabase: async () => serverClient },
     '@/utils/supabase/admin': { createAdminSupabase: () => admin },
     '@/lib/b1b2/deletion-generation.mjs': deletionGeneration,

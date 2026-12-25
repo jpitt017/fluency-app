@@ -327,7 +327,7 @@ test('saved recordings recover from quota, provider and retry-check errors after
     await expect(page.getByRole('button', { name: 'Keep and check this recording' })).toBeEnabled();
     await page.getByRole('button', { name: 'Keep and check this recording' }).click();
     await expect(page.getByRole('alert').filter({ hasText: 'The check is unavailable.' })).toBeVisible();
-    // B: checks remaining is hidden when N > 3 (4 remain here).
+    // B: checks remaining is hidden when N > 3 (the AI failure used none, so 5 remain here).
     await expect(page.getByText(/You can get feedback .* more times? this week/)).toHaveCount(0);
     await page.getByRole('button', { name: 'Keep and check this recording' }).click();
     await expect(page.getByText('Your first recording counts for Week 1.')).toBeVisible();
@@ -339,14 +339,15 @@ test('saved recordings recover from quota, provider and retry-check errors after
     // so the body line is gone; this legacy fixture has no ranked fixes, so
     // it must not claim any were shown either.
     await expect(retryStep.getByText(/fixes? above/)).toHaveCount(0);
-    await expect(retryStep.getByText('You can get feedback 3 more times this week.', { exact: true })).toBeVisible();
+    // Only the check that gave feedback counts, so 4 remain and no number is shown.
+    await expect(page.getByText(/You can get feedback .* more times? this week/)).toHaveCount(0);
     await record(page, 'Record try 2');
     await expect(page.getByRole('alert').filter({ hasText: LEARNER_MESSAGES.saveFailed })).toBeVisible();
     responses.push('failed');
     // The recording is still on the page, so sending it again is enough.
     await retryStep.getByTestId('kept-recording').getByRole('button', { name: 'Try saving again' }).click();
     await expect(retryStep.getByRole('button', { name: 'Check your saved try' })).toBeVisible();
-    await expect(retryStep.getByText('You can get feedback 2 more times this week').first()).toBeVisible();
+    await expect(page.getByText(/You can get feedback .* more times? this week/)).toHaveCount(0);
     await page.reload();
     await openWeekTask(page, 'speaking-practice');
     await openStep(page, 'try2');
@@ -355,7 +356,7 @@ test('saved recordings recover from quota, provider and retry-check errors after
     await expect(await stepInList(speakingFlow(page), 'Record try 3')).toHaveAccessibleName(/, done$/, { timeout: 30_000 });
     expect(await openStepKey(speakingFlow(page))).toBe('try2');
     await expect(retryStep.getByRole('heading', { name: 'Try 1', exact: true })).toBeVisible();
-    await expect(retryStep.getByText('You can get feedback 1 more time this week').first()).toBeVisible();
+    await expect(retryStep.getByText('You can get feedback 3 more times this week').first()).toBeVisible();
   } finally { await releaseTestUser(admin, learner.id); }
 });
 

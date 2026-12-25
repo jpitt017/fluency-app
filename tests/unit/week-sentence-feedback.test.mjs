@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { groqClientModules } from '../helpers/groq-client-modules.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
@@ -16,7 +17,7 @@ runInNewContext(compiled, {
   process: { env: {} },
   require(name) {
     const modules = {
-      'groq-sdk': { __esModule: true, default: class FakeGroq {} },
+      ...groqClientModules(),
       zod: { z },
       '@/lib/b1b2/groq-json': { createGroqJsonCompletion: async () => ({ parsed: {}, promptTokens: 0, completionTokens: 0 }) },
       '@/lib/b1b2/level-guard.mjs': { MAX_B1B2_SENTENCE_WORDS: 20, simplifyToB1B2: (text) => text },

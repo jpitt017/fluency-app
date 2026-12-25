@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import Groq from 'groq-sdk';
+import { createGroqClient } from '@/lib/b1b2/groq-client';
 import { createServerSupabase } from '@/utils/supabase/server';
 import { createAdminSupabase } from '@/utils/supabase/admin';
 import { enforceAiUsage } from '@/lib/b1b2/ai-guard';
@@ -211,7 +211,7 @@ export async function POST(req: NextRequest) {
       return guard.response;
     }
     outcome = 'failed';
-    const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
+    const groq = createGroqClient({ apiKey: process.env.GROQ_API_KEY });
     const mime = parsed.extension === 'm4a' ? 'audio/mp4' : `audio/${parsed.extension}`;
     const audio = new File([downloaded.data], `recording.${parsed.extension}`, { type: mime });
     // Verbatim settings (docs/SPEAKING_TRANSCRIPTION.md): the learner's errors

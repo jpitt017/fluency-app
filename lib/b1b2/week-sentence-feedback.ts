@@ -1,4 +1,4 @@
-import Groq from 'groq-sdk';
+import { AI_TIME_LIMITS, createGroqClient } from './groq-client';
 import { z } from 'zod';
 import { createGroqJsonCompletion } from '@/lib/b1b2/groq-json';
 import { MAX_B1B2_SENTENCE_WORDS, simplifyToB1B2 } from '@/lib/b1b2/level-guard.mjs';
@@ -110,7 +110,7 @@ export async function sentenceFeedback(
   apiKey: string | undefined = process.env.GROQ_API_KEY,
 ): Promise<{ onTarget: boolean; feedback: SentenceFeedback; promptTokens: number; completionTokens: number } | null> {
   if (!apiKey) return null;
-  const groq = new Groq({ apiKey });
+  const groq = createGroqClient({ apiKey, totalMs: AI_TIME_LIMITS.shortRequestMs });
   const completion = await createGroqJsonCompletion(groq, {
     model: SENTENCE_MODEL_ID,
     messages: [
