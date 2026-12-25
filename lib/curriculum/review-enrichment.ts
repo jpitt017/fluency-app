@@ -36,6 +36,11 @@ export function enrichVocabReviewCard(card: {
   return enricher.enrichVocabReviewCard(card) as VocabReviewMeta;
 }
 
+/** The course week of one practice item, or null when there is no such item. */
+export function reviewPracticeItemWeek(itemId: string): number | null {
+  return (enricher.getRecordById(itemId.trim()) as { week: number } | null)?.week ?? null;
+}
+
 export const {
   checkReviewCardAnswer,
   checkReviewPracticeItem,

@@ -242,11 +242,16 @@ test('capital letters and full stops alone never make an answer wrong', async ()
 
 // ---- Extra practice inside a Review card ----
 
-async function practiceRoute(ai = {}) {
+async function practiceRoute(ai = {}, { currentWeek = 4, userId = 'learner' } = {}) {
+  const profile = { select: () => profile, eq: (column, value) => { assert.deepEqual([column, value], ['id', userId]); return profile; },
+    maybeSingle: async () => (currentWeek === null ? { data: null, error: { message: 'offline' } } : { data: { current_week: currentWeek }, error: null }) };
   const check = fakeOpenAnswerCheck(ai);
   const { POST } = await loadAppModule('src/app/api/review/practice-check/route.ts', {
     'next/server': { NextResponse: { json: (body, init = {}) => ({ body, status: init.status ?? 200 }) } },
-    '@/utils/supabase/server': { createServerSupabase: async () => ({ auth: { getUser: async () => ({ data: { user: { id: 'learner' } } }) } }) },
+    '@/utils/supabase/server': { createServerSupabase: async () => ({
+      auth: { getUser: async () => ({ data: { user: userId ? { id: userId } : null } }) },
+      from: (table) => { assert.equal(table, 'profiles'); return profile; },
+    }) },
     './open-answer-check': check.module,
   });
   return { ai: check.calls, post: async (itemId, answer, extra = {}) => POST({ json: async () => ({ itemId, answer, ...extra }) }) };
@@ -328,4 +333,70 @@ test('extra practice: the other modal is correct English, not a mistake', async 
   assert.ok((await post('W3-E3', 'Can ask')).body.notice);
   assert.equal((await post('W3-G5', 'Must borrow')).body.correct, false);
   assert.equal(ai.charged, 0);
+});
+
+/** Every practice item in the course: grammar, words, and the typed reading and listening questions. */
+function practiceItems() {
+  const bank = read('supabase-b1-b2/content/curriculum/vocabulary-exercises-weeks-01-04-v2.json');
+  const words = read('supabase-b1-b2/content/curriculum/vocab-review-practice-weeks-01-04.json').items;
+  return [
+    ...details.weeks.flatMap((week) => week.grammar.practice.items),
+    ...read('lib/curriculum/retired-grammar-items.json').weeks.flatMap((week) => week.items),
+    ...words,
+    ...bank.weeks.flatMap((week) => [...week.chooseVerb, ...week.wordForms]),
+    ...['reading', 'listening'].flatMap((mode) => details[mode].weeks.flatMap((week) => week.questions)),
+  ].map((item) => enricher.getRecordById(item.id)).filter(Boolean);
+}
+
+test('extra practice refuses every item of a week that is not open, with no answer and no AI', async () => {
+  const items = practiceItems();
+  assert.deepEqual([...new Set(items.map((item) => item.source))].sort(), ['grammar', 'input', 'vocab-practice', 'vocabulary']);
+  assert.ok(items.every((item) => Number.isInteger(item.week)));
+  for (const currentWeek of [1, 2, 3]) {
+    const { post, ai } = await practiceRoute({ verdict: AI_RIGHT }, { currentWeek });
+    for (const item of items.filter((entry) => entry.week > currentWeek)) {
+      // The browser cannot open the week: extra fields change nothing.
+      for (const id of [item.id, ` ${item.id} `]) {
+        const refused = await post(id, 'zzz', { week: 1, currentWeek: 32, again: true });
+        assert.deepEqual([refused.status, refused.body], [403, { error: 'This week is not open yet.' }], item.id);
+      }
+    }
+    assert.equal(ai.charged, 0);
+  }
+});
+
+test('extra practice still checks every item of the open weeks', async () => {
+  for (const currentWeek of [1, 2, 3, 4, 17]) {
+    const { post } = await practiceRoute({ verdict: AI_RIGHT }, { currentWeek });
+    for (const item of practiceItems().filter((entry) => entry.week <= currentWeek)) {
+      const { status, body } = await post(item.id, item.correctedSentence);
+      assert.deepEqual([status, body.correct], [200, true], item.id);
+    }
+  }
+});
+
+test('a card from an open week offers only practice that is open', () => {
+  let offered = 0;
+  for (const item of practiceItems().filter((entry) => entry.source !== 'vocab-practice')) {
+    for (const practice of enricher.enrichErrorReviewCard({ prompt_sentence: item.prompt }).practiceItems) {
+      offered += 1;
+      assert.ok(enricher.getRecordById(practice.id).week <= item.week, `${item.id} offers ${practice.id}`);
+    }
+  }
+  for (const { number, vocabulary } of details.weeks) {
+    for (const { target } of ['core', 'collocations', 'optional'].flatMap((group) => vocabulary[group] ?? [])) {
+      for (const practice of enricher.enrichVocabReviewCard({ term: target }).practiceItems) {
+        offered += 1;
+        assert.ok(enricher.getRecordById(practice.id).week <= number, `${target} offers ${practice.id}`);
+      }
+    }
+  }
+  assert.ok(offered > 200);
+});
+
+test('extra practice gives no answer when the week cannot be read, to a visitor, or for an unknown item', async () => {
+  const offline = await (await practiceRoute({}, { currentWeek: null })).post('W1-F1', 'zzz');
+  assert.deepEqual([offline.status, offline.body], [503, { error: 'Could not check your progress.' }]);
+  assert.equal((await (await practiceRoute({}, { userId: null })).post('W1-F1', 'zzz')).status, 401);
+  assert.equal((await (await practiceRoute()).post('W9-F1', 'zzz')).status, 404);
 });
