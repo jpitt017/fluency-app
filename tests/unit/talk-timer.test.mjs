@@ -1,23 +1,43 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { recordedSeconds, TALK_TARGET, talkLengthHint } from '../../lib/b1b2/talk-length.mjs';
+import { recordedSeconds, talkLength, talkLengthHint, talkTarget } from '../../lib/b1b2/talk-length.mjs';
 
 test('the weekly talk timer shows whole seconds and the target', () => {
-  assert.equal(TALK_TARGET, 'Target: 60–90 seconds');
   assert.deepEqual([0, 999, 1000, 61_900].map((ms) => recordedSeconds(ms).label), ['0 seconds', '0 seconds', '1 second', '61 seconds']);
   assert.equal(recordedSeconds(-5).seconds, 0);
-  assert.deepEqual([0, 59, 60, 90, 91].map(talkLengthHint), ['', '', 'You can stop when you are ready.', 'You can stop when you are ready.', 'Finish your talk now.']);
+});
+
+const STOP = 'You can stop when you are ready.';
+const FINISH = 'Finish your talk now.';
+const hints = (week, seconds) => seconds.map((second) => talkLengthHint(second, week));
+
+test('Weeks 1–5 keep the 60–90 second talk and the same timer messages', () => {
+  for (const week of [1, 2, 3, 4, 5, null, undefined]) {
+    assert.equal(talkLength(week).text, '60–90 seconds', `week ${week}`);
+    assert.equal(talkTarget(week), 'Target: 60–90 seconds', `week ${week}`);
+    assert.deepEqual(hints(week, [0, 59, 60, 90, 91]), ['', '', STOP, STOP, FINISH], `week ${week}`);
+  }
+});
+
+test('the talk is 90 seconds in Week 6 and 2 minutes from Week 7', () => {
+  assert.equal(talkTarget(6), 'Target: 90 seconds');
+  assert.deepEqual(hints(6, [80, 89, 90, 105, 106]), ['', '', STOP, STOP, FINISH]);
+  for (let week = 7; week <= 32; week++) {
+    assert.equal(talkLength(week).text, '2 minutes', `week ${week}`);
+    assert.equal(talkTarget(week), 'Target: 2 minutes (120 seconds)', `week ${week}`);
+    assert.deepEqual(hints(week, [90, 119, 120, 135, 136]), ['', '', STOP, STOP, FINISH], `week ${week}`);
+  }
 });
 
 test('every button that records the weekly talk has the timer, and other recordings do not', () => {
   const week = readFileSync('components/b1b2/WeekSpeakingSupport.tsx', 'utf8');
   const buttons = week.match(/<RecordButton[\s\S]*?\/>/g);
   assert.equal(buttons.length, 4);
-  for (const button of buttons) assert.match(button, /\n\s+talk\n/, button);
+  for (const button of buttons) assert.match(button, /\n\s+talkWeek=\{week\}\n/, button);
   const details = readFileSync('components/b1b2/SpeakingFeedbackDetails.tsx', 'utf8');
-  assert.match(details, /\{talk && recording && <TalkTimer \/>\}/);
-  for (const button of details.match(/<RecordButton[\s\S]*?\/>/g)) assert.doesNotMatch(button, /\btalk\b/);
-  // Labs has the same talk for all 32 weeks; Part 1 and Part 4 have other lengths.
-  assert.match(readFileSync('components/labs/SpeakingLab.tsx', 'utf8'), /\{isRecording && showPlanCard && <TalkTimer \/>\}/);
+  assert.match(details, /\{talkWeek && recording && <TalkTimer week=\{talkWeek\} \/>\}/);
+  for (const button of details.match(/<RecordButton[\s\S]*?\/>/g)) assert.doesNotMatch(button, /\btalkWeek\b/);
+  // Part 1 and Part 4 have other lengths.
+  assert.match(readFileSync('components/labs/SpeakingLab.tsx', 'utf8'), /\{isRecording && showPlanCard && <TalkTimer week=\{talkWeek\} \/>\}/);
 });

@@ -1,14 +1,14 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { recordedSeconds, TALK_TARGET, talkLengthHint } from '@/lib/b1b2/talk-length.mjs';
+import { recordedSeconds, talkLengthHint, talkTarget } from '@/lib/b1b2/talk-length.mjs';
 
 /**
- * The seconds of a talk while it is being recorded, with the target. Show it
+ * The seconds of a talk while it is being recorded, with the week's target. Show it
  * only during a recording: it starts at 0 each time it appears. It reads the
  * clock, so a phone that slows the page down still shows the right number.
  */
-export default function TalkTimer() {
+export default function TalkTimer({ week }: { week?: number | null }) {
   const [elapsed, setElapsed] = useState(0);
   useEffect(() => {
     const startedAt = Date.now();
@@ -22,9 +22,9 @@ export default function TalkTimer() {
         {/* A timer role is not read aloud every second. */}
         <span role="timer" aria-label="Recording time" className="font-semibold tabular-nums text-rose-700">{label}</span>
         {' · '}
-        <span>{TALK_TARGET}</span>
+        <span>{talkTarget(week)}</span>
       </p>
-      <p aria-live="polite">{talkLengthHint(seconds)}</p>
+      <p aria-live="polite">{talkLengthHint(seconds, week)}</p>
     </div>
   );
 }

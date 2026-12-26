@@ -1,7 +1,9 @@
 export type SpeakingPlanPart = 'part2' | 'part3';
-export type PlanGoalKey = 'part2' | 'part3Discuss' | 'part3Free';
+export type PlanGoalKey = 'part3Discuss' | 'part3Free';
 
 export function PART2_HEADER(week: number): string;
+export function PART2_RECORD_HEADER(week: number): string;
+export function part2PlanGoal(week?: number | null): string;
 export const PART2_PLAN_COPY: string;
 export const PART2_PLAN_SECONDS: number;
 export const PART2_PLAN_TIMER_START: string;
