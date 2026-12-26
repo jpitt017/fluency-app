@@ -86,6 +86,8 @@ jobs:
       # One loader for each kind of course content: the same text as the files, a
       # second week group, a week in two files, and a draft week that stays closed.
       - run: node --test tests/unit/content-loader.test.mjs
+      # The Week 5 reading and listening: complete, still a draft, not in the browser.
+      - run: node --test tests/unit/week-5-reading-listening.test.mjs
       # Every route that takes a week: closed, unpublished and open. A new weekly
       # route without the shared check fails here. Review shows published weeks only.
       - run: node --test tests/unit/week-access-routes.test.mjs tests/unit/review-published-weeks.test.mjs
