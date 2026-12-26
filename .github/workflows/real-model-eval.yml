@@ -38,6 +38,15 @@ on:
         description: 'Fair answers: run ONLY the 80 invented answers (40 correct, 40 wrong) through the check that Review uses, with a $1 budget stop. Leave the other boxes empty'
         type: boolean
         default: false
+      week5:
+        description: 'Week 5 grammar: run ONLY the invented guesses and reported statements through speaking, writing and typed answers, with a budget stop of $0.50 a run. Leave the other boxes empty'
+        type: boolean
+        default: false
+      week5_runs:
+        description: 'Week 5 grammar: 1 run while working, 3 for the final commit'
+        type: choice
+        options: ['1', '3']
+        default: '1'
       writing_only:
         description: 'Task 44: run only the writing fixtures (W1–W3, stages, writing types) through the learner route code'
         type: boolean
@@ -93,7 +102,7 @@ jobs:
        github.event.pull_request.head.repo.full_name == github.repository) ||
       (github.event_name == 'issue_comment' && github.event.issue.pull_request &&
        github.event.comment.body == '/eval' && github.actor == github.repository_owner) ||
-      (github.event_name == 'workflow_dispatch' && !inputs.transcription_eval && !inputs.transcription_e2e && !inputs.transcription_webm && !inputs.fair_answers && !inputs.task50 && !inputs.words)
+      (github.event_name == 'workflow_dispatch' && !inputs.transcription_eval && !inputs.transcription_e2e && !inputs.transcription_webm && !inputs.fair_answers && !inputs.week5 && !inputs.task50 && !inputs.words)
     runs-on: ubuntu-latest
     timeout-minutes: 300
     steps:
@@ -297,6 +306,36 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: fair-answers-${{ github.run_id }}-${{ github.run_attempt }}
+          path: real-model-eval-results/
+          if-no-files-found: warn
+
+  # Week 5 grammar on invented sentences only. Started by the repository owner by
+  # hand; it uses the live app's Groq key, so it stops at any Groq limit.
+  week5-grammar:
+    if: >-
+      github.event_name == 'workflow_dispatch' && inputs.week5 && github.actor == github.repository_owner &&
+      !inputs.words && !inputs.task50 && !inputs.fair_answers && !inputs.transcription_eval && !inputs.transcription_e2e && !inputs.transcription_webm
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Check the invented Week 5 sentences
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          WEEK5_RUNS: ${{ inputs.week5_runs || '1' }}
+        run: node --conditions=react-server --experimental-strip-types --experimental-loader ./scripts/real-model-eval/loader.mjs scripts/real-model-eval/run-week5.mjs
+      - name: Upload the answers and the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: week5-${{ github.run_id }}-${{ github.run_attempt }}
           path: real-model-eval-results/
           if-no-files-found: warn
 

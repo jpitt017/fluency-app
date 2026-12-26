@@ -364,7 +364,7 @@ ${wrapLearnerSubmission(preCleaned)}`;
   // Ask about each selected underlying correction as well as each merged
   // group: one valid repair must not launder an unnecessary adjacent edit.
   const individual = validated.corrections.filter(item => groups.some(group => belongsTo(item, group)));
-  const verification = await verifySelectedEdits((params, requestOptions) => groq.chat.completions.create(params, requestOptions), effectiveTranscript, [...individual, ...groups], groups);
+  const verification = await verifySelectedEdits((params, requestOptions) => groq.chat.completions.create(params, requestOptions), effectiveTranscript, [...individual, ...groups], groups, undefined, { weekNumber });
   promptTokens += verification.promptTokens;
   completionTokens += verification.completionTokens;
   const allowed = new Set(verification.accepted);

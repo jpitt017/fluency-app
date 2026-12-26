@@ -34,7 +34,7 @@ import {
 import { normalizeAiReviewCard, toBritishEnglish } from './british-english.mjs';
 import { UNTRUSTED_DATA_SYSTEM_RULE } from './prompt-guard';
 import {
-  LEVEL_RULES_PROMPT_BLOCK,
+  levelRulesPromptBlock,
   MAX_B1B2_SENTENCE_WORDS,
   MAX_CORRECTIONS_PER_TEXT,
   countPlainWords,
@@ -238,6 +238,7 @@ const WEEK_PRIORITY_CATEGORIES: Record<number, ErrorCategory[]> = {
   2: ['tense', 'connector', 'modal_verb'],
   3: ['modal_verb', 'word_order', 'connector'],
   4: ['tense', 'article', 'word_choice', 'connector'],
+  5: ['modal_verb', 'word_choice', 'connector'],
 };
 
 export const WEEK_SPEAKING_TARGET_STRUCTURES: Record<number, string[]> = {
@@ -264,6 +265,12 @@ export const WEEK_SPEAKING_TARGET_STRUCTURES: Record<number, string[]> = {
     'relative clauses with which or where',
     'comparatives and superlatives (quieter than, one of the friendliest)',
     'linkers like to begin with and all in all',
+  ],
+  5: [
+    'must be when you are almost sure, with a reason',
+    "might, may or could be when something is possible, and can't be when you are almost sure that it is not true",
+    'modal + be + -ing for something happening now (she might be driving)',
+    'said (that) or told + person to report what somebody said',
   ],
 };
 
@@ -539,7 +546,7 @@ export function buildWritingSystemPrompt(
   const modelAnswerRule = includeModelAnswer
     ? `- Write "modelAnswer" as a comparison model using only the learner's facts and ideas. Reorganise and improve them with clear paragraphs, linking words and precise B1–B2 vocabulary, but invent no names, places, dates, numbers or details. Use British English and stay within 160 words. The server rejects any new content word and falls back to its checked B2 text.`
     : '- Set "modelAnswer" to null; the course provides its own authored weekly model.';
-  const writingLevelRules = LEVEL_RULES_PROMPT_BLOCK.replace(
+  const writingLevelRules = levelRulesPromptBlock(weekGoals?.weekNumber).replace(
     '- Return at most 3 corrections per text, putting mistakes with this week\'s grammar first.',
     '- Return every real error in "corrections", one small error per item. The server applies all verified fixes but teaches only the three highest-impact points.',
   );
@@ -692,7 +699,7 @@ ${options.optionsList?.length ? `- Discuss-and-decide options: ${options.options
 - Keep this kind and encouraging.`
     : '';
 
-  const speakingLevelRules = LEVEL_RULES_PROMPT_BLOCK.replace(
+  const speakingLevelRules = levelRulesPromptBlock(options.weekNumber).replace(
     '- Return at most 3 corrections per text, putting mistakes with this week\'s grammar first.',
     '- Return every real error in corrections, one small item per error. The server selects up to three teaching points separately.',
   );

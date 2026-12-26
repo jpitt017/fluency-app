@@ -25,6 +25,8 @@ import { C1_BLOCKED_WORDS, tokenizeWords } from '../lib/b1b2/level-guard.mjs';
 import { speakingRoutes } from '../lib/curriculum/content/speaking-routes.mjs';
 import { vocabularyExercises } from '../lib/curriculum/content/vocabulary-exercises.mjs';
 import { weekDetails } from '../lib/curriculum/content/week-details.mjs';
+import { STRUCTURE_PROFILES } from '../lib/curriculum/week-grammar-profiles.mjs';
+import { splitLabels } from '../lib/curriculum/week-grammar-structures.mjs';
 import { isLearnerVisibleWeek } from '../lib/curriculum/week-content-status.mjs';
 import { DISCOURSE_MARKERS, FUNCTION_WORDS, wordsOf } from '../lib/b1b2/plan-phrase-guard.mjs';
 
@@ -126,7 +128,8 @@ export function pronunciationFocus() {
 /** Grammar names only: the full outline has the themes and tasks of every week. */
 export function weekGrammarLabels() {
   return Object.fromEntries(read('two-stage-syllabus.json').weeks
-    .map((week) => [week.number, { mainGrammar: week.mainGrammar, secondaryGrammar: week.secondaryGrammar }]));
+    .map((week) => [week.number, { mainGrammar: week.mainGrammar, secondaryGrammar: week.secondaryGrammar,
+      ownProfile: [...splitLabels(week.mainGrammar), ...splitLabels(week.secondaryGrammar)].filter((label) => Object.hasOwn(STRUCTURE_PROFILES, label)) }]));
 }
 
 /** Each generated file, from the repository root, and what belongs in it. */

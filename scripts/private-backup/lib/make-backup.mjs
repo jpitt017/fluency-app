@@ -38,7 +38,7 @@ export async function makeBackup({ target, folder, password, storageKey, passphr
     const parts = {};
     const dump = async (name, args) => {
       const run = startDump(pgDump, target, password, snapshot, args);
-      const saved = await seal(run.child.stdout, `${name}.sql.gz.enc`, { before: [createGzip()], onBytes: (bytes) => progress.tick(`${name}: ${megabytes(bytes)}`) });
+      const saved = await seal(run.output, `${name}.sql.gz.enc`, { before: [createGzip()], onBytes: (bytes) => progress.tick(`${name}: ${megabytes(bytes)}`) });
       await run.done; // a dump that broke off is never accepted
       parts[name] = saved;
       progress.tick(`${name}: ${megabytes(saved.bytes)}`, { force: true });

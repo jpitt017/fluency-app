@@ -28,7 +28,7 @@ export function readOptions(argv, { flags = [], values = [] } = {}) {
   for (let i = 0; i < argv.length; i += 1) {
     const name = argv[i].replace(/^--/, '');
     if (argv[i].startsWith('--') && flags.includes(name)) options[name] = true;
-    else if (argv[i].startsWith('--') && values.includes(name) && argv[i + 1] && !argv[i + 1].startsWith('--')) options[name] = argv[i += 1];
+    else if (argv[i].startsWith('--') && values.includes(name) && argv[i + 1] && !argv[i + 1].startsWith('--')) options[name] = argv[i += 1].replace(/"$/, ''); // Windows: "C:\My Backups\" ends with a stray quote
     else {
       // Do not repeat what was typed: it could be a password.
       const live = argv[i].includes(LIVE_PROJECT_REF) ? ' It names the live project.' : '';
