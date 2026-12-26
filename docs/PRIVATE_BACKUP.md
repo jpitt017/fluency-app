@@ -18,7 +18,7 @@ attachments.
 4. Open **Command Prompt** (not PowerShell) and type:
 
    ```bat
-   cd %USERPROFILE%\fluency-app-main
+   cd "%USERPROFILE%\fluency-app-main"
    npm ci
    ```
 
@@ -43,7 +43,7 @@ This does not change the app's key. Each secret key is separate and has its own 
 Open **Command Prompt** and type:
 
 ```bat
-cd %USERPROFILE%\fluency-app-main
+cd "%USERPROFILE%\fluency-app-main"
 node scripts/private-backup/backup.mjs
 ```
 
@@ -116,8 +116,8 @@ computer **without encryption** until step 4, so do it only on your own computer
 1. Make an empty test setup, outside the repo:
 
    ```bat
-   mkdir %USERPROFILE%\backup-practice
-   cd %USERPROFILE%\backup-practice
+   mkdir "%USERPROFILE%\backup-practice"
+   cd "%USERPROFILE%\backup-practice"
    npx supabase init
    npx supabase start
    ```
@@ -125,7 +125,7 @@ computer **without encryption** until step 4, so do it only on your own computer
 2. Copy the **secret key** that it shows. Then type:
 
    ```bat
-   cd %USERPROFILE%\fluency-app-main
+   cd "%USERPROFILE%\fluency-app-main"
    node scripts/private-backup/restore-local.mjs
    ```
 
@@ -133,7 +133,7 @@ computer **without encryption** until step 4, so do it only on your own computer
 4. Clear the test setup:
 
    ```bat
-   cd %USERPROFILE%\backup-practice
+   cd "%USERPROFILE%\backup-practice"
    npx supabase stop --no-backup
    ```
 

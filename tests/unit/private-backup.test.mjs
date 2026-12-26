@@ -11,11 +11,12 @@ import { checkBackup, rowCounter } from '../../scripts/private-backup/lib/check-
 import { guardSecret, LIVE_PROJECT_REF, readOptions, refuseOnlineRunner, withoutSecrets } from '../../scripts/private-backup/lib/common.mjs';
 import { addToDeletedList, DELETED_LIST, deletedSince, readDeletedList } from '../../scripts/private-backup/lib/deleted-list.mjs';
 import { NOT_NEEDED } from '../../scripts/private-backup/lib/inspect.mjs';
-import { assertBackupKey, liveTarget, readStoredFile } from '../../scripts/private-backup/lib/live-read.mjs';
+import { assertBackupKey, liveTarget, practiceTarget, readStoredFile, startDump } from '../../scripts/private-backup/lib/live-read.mjs';
 import { assertPrivateFolder, finishBackupFolder, listBackups, startBackupFolder } from '../../scripts/private-backup/lib/places.mjs';
 import { programEnv } from '../../scripts/private-backup/lib/programs.mjs';
 import { adaptStructure, assertLocalKey, assertLocalTarget, LOCAL, restoreLocal } from '../../scripts/private-backup/lib/restore-local.mjs';
 import { deriveKey, newBackupSalt, openFromFile, sealToFile } from '../../scripts/private-backup/lib/seal.mjs';
+import { asPlainCommand, withoutAddedCr, withoutCtrlZ } from '../../scripts/private-backup/lib/windows-text.mjs';
 
 const TOOLS = fileURLToPath(new URL('../../scripts/private-backup/', import.meta.url));
 const REPO = path.resolve(TOOLS, '../..');
@@ -147,6 +148,81 @@ test('the check counts the rows that are really in the saved text', () => {
   const broken = rowCounter();
   broken.write(Buffer.from('COPY "public"."a" ("id") FROM stdin;\n1\n'));
   assert.throws(() => broken.counts(), /stop in the middle/);
+});
+
+// What pg_dump writes on Linux: a CRLF and a lone CR in a function body, an
+// escaped \\r in a row, Ctrl-Z, a row that is only an escaped "\\.", and an empty table.
+const DUMP = [
+  '--', '-- PostgreSQL database dump', '--', '',
+  'CREATE FUNCTION "public"."f"() RETURNS "text" LANGUAGE "sql" AS $$ select\r', " 'a\r\r b'::text $$;", '',
+  'COPY "public"."a" ("id", "t") FROM stdin;', '1\tInvented\\r\\nwords', '2\tctrl-z \x1a é', '3\t\\\\.', '\\.', '',
+  'COPY "public"."empty" ("id") FROM stdin;', '\\.', '', 'COPY "auth"."users" ("id") FROM stdin;', '1', '\\.', '',
+].join('\n');
+const onWindows = (text) => text.replaceAll('\n', '\r\n'); // the C runtime: one CR before each LF
+const chunks = (text, size) => { const all = Buffer.from(text); return Array.from({ length: Math.ceil(all.length / size) }, (_, i) => all.subarray(i * size, (i + 1) * size)); };
+const collect = async (stream) => { const parts = []; for await (const part of stream) parts.push(part); return Buffer.concat(parts).toString('utf8'); };
+const countRows = (text) => { const counter = rowCounter(); counter.write(Buffer.from(text)); return [...counter.counts()]; };
+const ROWS = [['"public"."a"', 3], ['"public"."empty"', 0], ['"auth"."users"', 1]];
+
+test('Windows: exactly one CR goes from each line, wherever the text is split', async () => {
+  assert.deepEqual(countRows(DUMP), ROWS);
+  assert.deepEqual(countRows(onWindows(DUMP)), [], 'the problem of the first real run: no table is found');
+  for (let size = 1; size <= 40; size += 1) {
+    assert.equal(await collect(Readable.from(chunks(onWindows(DUMP), size)).pipe(withoutAddedCr())), DUMP, `chunks of ${size}`);
+  }
+  const fix = (...parts) => collect(Readable.from(parts.map((part) => Buffer.from(part))).pipe(withoutAddedCr()));
+  assert.equal(await fix('--\r', '\na\r\r', '\nb\rc\r\n\r'), '--\na\r\nb\rc\n\r');
+  assert.equal(await fix(DUMP), DUMP, 'a pg_dump that adds no CR: the CRLF in the function stays');
+  await assert.rejects(fix('--\r\na\n'), /mixed line endings/);
+});
+
+test('Windows: the saved dump has the same bytes and SHA-256 as on Linux', { skip: process.platform === 'win32' }, async (t) => {
+  const dir = temporary(t);
+  const salt = newBackupSalt();
+  const key = await deriveKey(WORDS, salt);
+  const save = async (text, platform) => {
+    const program = path.join(dir, `pg_dump-${platform}`);
+    writeFileSync(program, `#!${process.execPath}\nprocess.stdout.write(Buffer.from('${Buffer.from(text).toString('base64')}', 'base64'));\n`, { mode: 0o755 });
+    const run = startDump(program, practiceTarget(), 'x', 'snapshot', [], platform);
+    const name = `rows-${platform}`;
+    const saved = await sealToFile(run.output, { file: path.join(dir, name), key, salt, name });
+    await run.done;
+    const counter = rowCounter();
+    await openFromFile({ file: path.join(dir, name), key, salt, name, sinks: [counter] });
+    assert.equal(readFileSync(path.join(dir, name)).includes('Invented'), false);
+    return { ...saved, rows: [...counter.counts()] };
+  };
+  const linux = await save(DUMP, 'linux');
+  assert.deepEqual(linux.rows, ROWS);
+  assert.deepEqual(await save(onWindows(DUMP), 'win32'), linux);
+  assert.match(readFileSync(path.join(TOOLS, 'lib/make-backup.mjs'), 'utf8'), /await seal\(run\.output, /);
+});
+
+test('Windows: a restore sends psql no raw CR and no Ctrl-Z, and loses nothing', async () => {
+  const rows = DUMP.slice(DUMP.indexOf('COPY'));
+  for (let size = 1; size <= 20; size += 1) {
+    const sent = await collect(Readable.from(chunks(rows, size)).pipe(withoutCtrlZ()));
+    assert.equal(sent, rows.replaceAll('\x1a', '\\x1A'));
+    assert.doesNotMatch(sent, /[\r\x1a]/);
+  }
+  const sql = `${DUMP.slice(0, DUMP.indexOf('COPY'))}-- \x1a é`;
+  const command = asPlainCommand(sql);
+  assert.match(command, /^[\x20-\x7e\n]+$/);
+  assert.equal(Buffer.from(/decode\('([^']+)'/.exec(command)[1], 'base64').toString('utf8'), sql);
+  const source = readFileSync(path.join(TOOLS, 'lib/restore-local.mjs'), 'utf8');
+  assert.match(source, /send\(asPlainCommand\(adaptStructure\(/);
+  assert.match(source, /open\('rows\.sql\.gz\.enc', \[withoutCtrlZ\(\), copy\(\)\]\)/);
+  assert.equal(adaptStructure('\\restrict aB3\nSELECT 1;\n\\unrestrict aB3\n'), '\nSELECT 1;\n\n');
+});
+
+test('Windows: a folder with a space, and a list that was changed in Notepad', async (t) => {
+  assert.deepEqual(readOptions(['--folder', 'C:\\Users\\First Last\\My Backups"'], { values: ['folder'] }), { folder: 'C:\\Users\\First Last\\My Backups' });
+  const dir = path.join(temporary(t), 'First Last');
+  assert.equal(assertPrivateFolder(dir, { env: {} }).endsWith('First Last'), true);
+  mkdirSync(dir);
+  writeFileSync(path.join(dir, DELETED_LIST), `\ufeff${ANNA},2027-01-31\r\n${BEN},2027-02-01`);
+  assert.equal(await addToDeletedList(dir, ANNA, '2027-02-02'), true);
+  assert.deepEqual((await readDeletedList(dir)).map((item) => item.date), ['2027-01-31', '2027-02-01', '2027-02-02']);
 });
 
 test('files are only ever fetched with GET, with the key in a header', async () => {
