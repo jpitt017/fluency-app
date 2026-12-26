@@ -1,9 +1,9 @@
 import type { CorrectionLike } from './speaking-corrections.mjs';
 export function cleanSpokenVersion(text: string): string;
 export function hasObviousLeftoverError(text: string): boolean;
-export function speakingCorrectionDropReason(item: CorrectionLike, transcript: string): string | null;
-export function minimalSpeakingCorrection(item: CorrectionLike, transcript: string): boolean;
-export function diagnoseSpeakingCorrections(transcript: string, candidates: CorrectionLike[]): { proposed: number; kept: number; dropped: number; droppedByReason: Record<string, number> };
+export function speakingCorrectionDropReason(item: CorrectionLike, transcript: string, weekNumber?: number | null): string | null;
+export function minimalSpeakingCorrection(item: CorrectionLike, transcript: string, weekNumber?: number | null): boolean;
+export function diagnoseSpeakingCorrections(transcript: string, candidates: CorrectionLike[], weekNumber?: number | null): { proposed: number; kept: number; dropped: number; droppedByReason: Record<string, number> };
 export function obviousSpeakingCorrections(transcript: string, options?: { weekNumber?: number | null; question?: string | null }): CorrectionLike[];
 export function checkedSpeakingCorrections<T extends CorrectionLike>(transcript: string, candidates: T[], options?: { weekNumber?: number | null; question?: string | null; misheardWords?: readonly string[] }): T[];
 export function speakingChecklist(transcript: string, forms?: string[]): Array<{ form: string; used: boolean; quote?: string }>;
