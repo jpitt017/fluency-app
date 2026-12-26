@@ -32,7 +32,9 @@ const missing = {
 };
 
 test('the eight authored Weeks 1–4 Use it targets are all covered exactly once', () => {
-  assert.deepEqual([...new Set(authored.map((item) => item.targetCheck))].sort(), [...GRAMMAR_USE_IT_TARGET_CHECKS].sort());
+  // The Week 5 checks wait for the Week 5 items (tests/unit/week5-support.test.mjs).
+  const waiting = ['deduction-with-reason', 'reported-statement'];
+  assert.deepEqual([...new Set(authored.map((item) => item.targetCheck)), ...waiting].sort(), [...GRAMMAR_USE_IT_TARGET_CHECKS].sort());
   assert.equal(authored.length, 8);
   for (const item of authored) {
     const result = checkGrammarUseItTarget({ targetCheck: item.targetCheck, answer: correct[item.targetCheck] });

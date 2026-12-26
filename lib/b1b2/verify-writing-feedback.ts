@@ -24,7 +24,7 @@ export async function verifiedWritingFeedback(groq: CorrectionClient, raw: unkno
   // A certain spelling fix or a capital letter needs no opinion.
   const certain = selected.filter((item) => item.trusted);
   const open = selected.filter((item) => !item.trusted);
-  const first = await verifySelectedEdits(create, text, open, selected);
+  const first = await verifySelectedEdits(create, text, open, selected, undefined, { weekNumber: options?.weekNumber });
   const accepted: PlacedEdit[] = [...first.accepted];
   // Task 49: "the words are wrong, but so is this fix" is a possible mistake;
   // "the words were right" is not. A later answer replaces the first one.
@@ -47,7 +47,7 @@ export async function verifiedWritingFeedback(groq: CorrectionClient, raw: unkno
     for (const round of [again.filter((item, index) => again.findIndex((other) => sentenceStart(other) === sentenceStart(item)) === index),
       again.filter((item, index) => again.findIndex((other) => sentenceStart(other) === sentenceStart(item)) !== index)]) {
       if (!round.length) continue;
-      const second = await verifySelectedEdits(create, text, round, [...verification.accepted, ...round]);
+      const second = await verifySelectedEdits(create, text, round, [...verification.accepted, ...round], undefined, { weekNumber: options?.weekNumber });
       verification.promptTokens += second.promptTokens;
       verification.completionTokens += second.completionTokens;
       // An unavailable verifier cannot overturn its own first answer.
