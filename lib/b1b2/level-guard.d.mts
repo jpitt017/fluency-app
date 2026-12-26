@@ -1,6 +1,9 @@
 export const MAX_B1B2_SENTENCE_WORDS: number;
 export const MAX_CORRECTIONS_PER_TEXT: number;
 export const LEVEL_RULES_PROMPT_BLOCK: string;
+export function levelRulesPromptBlock(weekNumber?: number | null): string;
+export function allowedGrammarFor(weekNumber?: number | null): string;
+export function week5TypedAnswerRules(weekNumber?: number | null): string;
 export const C1_BLOCKED_WORDS: Set<string>;
 
 export interface LevelGuardOptions {
