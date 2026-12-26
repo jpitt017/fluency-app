@@ -280,6 +280,10 @@ test('Writing with two drafts ends on step 6 of 6, with every step there to read
       await target.goto(url);
       await expect(stepHeading(there)).toHaveText('Step 6 of 6 · Finish');
       expect((await writingStepNames(there)).slice(0, 5)).toEqual(['1. Plan, done', '2. Draft 1, done', '3. Feedback, done', '4. Compare with the model, done', '5. Draft 2, done']);
+      // One message about My work, not two.
+      await expect(there.getByTestId('revision-complete')).toHaveText('Done ✓ Both drafts are saved — see them in My work');
+      await expect(there.getByTestId('writing-saved-coach')).toHaveCount(0);
+      await expect(there.getByRole('link', { name: 'My work' })).toHaveCount(1);
       await shot(target, '13-writing-two-drafts');
       await openStep(there, 'draft2');
       await expect(there.getByTestId('draft-2-saved')).toContainText('And one new idea.');

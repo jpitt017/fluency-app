@@ -1568,7 +1568,8 @@ function WritingLabContent({
           )}
         </p>
       )}
-      {savedCount > 0 && (
+      {/* One message about My work: the "both drafts" line above already says it. */}
+      {savedCount > 0 && !(stage === 'complete' && bothSaved) && (
         <p className="text-xs font-medium text-emerald-800" data-testid="writing-saved-coach">
           {savedCount === 1
             ? 'Your last piece for this task is saved on your account. Read it in My work.'
