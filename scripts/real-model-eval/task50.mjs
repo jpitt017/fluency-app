@@ -11,6 +11,7 @@ import { evaluateSpeakingTranscript } from '../../lib/b1b2/speaking-evaluation.t
 import { speakingCorrectionDropReason } from '../../lib/b1b2/speaking-quality.mjs';
 import { proposeWritingFeedback } from '../../lib/b1b2/writing-evaluation.ts';
 import { verifiedWritingFeedback } from '../../lib/b1b2/verify-writing-feedback.ts';
+import { talkPartLabel } from '../../lib/b1b2/talk-length.mjs';
 import { writingTargetLevelForWeek } from '../../lib/b1b2/feedback-schema.ts';
 import { findWeekGrammarCandidates } from '../../lib/b1b2/week-grammar-candidates.mjs';
 import { weekGrammarBrief } from '../../lib/curriculum/week-grammar.mjs';
@@ -158,7 +159,7 @@ export async function runTask50({ create, limitUsd = BUDGET_USD, pacing = {}, lo
 
 async function speaking(groq, text, week) {
   const answer = await evaluateSpeakingTranscript({ groq, supabase: null, transcript: text, prompt: PROMPT, targetPhrase: '', weekNumber: week,
-    weekGrammar: mainGrammar(week), partLabel: 'Part 2: Long turn (60–90 seconds)' });
+    weekGrammar: mainGrammar(week), partLabel: talkPartLabel(week) });
   const { validated, verification } = answer;
   const better = validated.wordsToBetter;
   return {
