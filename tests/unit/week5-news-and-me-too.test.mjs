@@ -5,6 +5,7 @@ import test from 'node:test';
 import { verifySelectedEdits } from '../../lib/b1b2/edit-verifier.mjs';
 import { sentenceFeedback } from '../../lib/b1b2/week-sentence-feedback.ts';
 import { prioritiseGrammarUseItFeedback } from '../../lib/curriculum/grammar-use-it-priority.mjs';
+import { speaking, writing } from '../../scripts/real-model-eval/task50.mjs';
 import { WEEK5_TEXTS } from '../../scripts/real-model-eval/week5.mjs';
 import { spoken, speakingEdits, writingEdits, written } from '../fixtures/checker-results.mjs';
 
@@ -27,6 +28,38 @@ test("It mustn't be true after news: the second check cannot stop the correction
       assert.equal(apply(text, 5), `${news} ${start}${start ? 'it' : 'It'} can't be true.`);
       assert.equal(await keptAfterNo(text, find(text)), 1, text);
     }
+  }
+});
+
+/** The text of the real-model test in which the second check still stopped it. */
+const REAL_TEST_TEXT = [
+  'It must to be a scam.', "He says that he is a prince. It mustn't be true.", 'Someone is at the door. It can be the postman.', 'She said me she was tired.',
+  'She told that it was fake.', 'Yesterday I must go to the doctor.', 'She said she is at the cinema last night.',
+];
+test("the exact text of the real-model test: It can't be true, also when the second check says no", async () => {
+  assert.ok(WEEK5_TEXTS.some((text) => JSON.stringify(text.map((item) => item.text)) === JSON.stringify(REAL_TEST_TEXT)), 'the same text as in the real-model test');
+  const saved = [console.info, console.warn]; console.info = console.warn = () => {};
+  const reply = (content) => ({ choices: [{ message: { content: JSON.stringify(content) }, finish_reason: 'stop' }], usage: { prompt_tokens: 1, completion_tokens: 1 } });
+  const suggestions = [[], [{ original: "It mustn't be true.", corrected_sentence: "It can't be true.", explanation: "Use can't be for a guess.", error_category: 'modal_verb', severity: 'moderate' }]];
+  try {
+    for (const corrections of suggestions) for (const answer of [NO, { ...NO, same_meaning: 'yes' }, { original_correct: 'no', corrected_correct: 'no', same_meaning: 'yes' }]) {
+      const client = { chat: { completions: { create: async ({ messages: [system, user] }) => (system.content.startsWith('You are an independent English correction verifier')
+        ? reply({ edits: JSON.parse(user.content.slice(user.content.indexOf('\n') + 1)).edits.map(({ id }) => ({ id, ...answer })) }) : reply({ corrections })) } } };
+      for (const [evaluate, gap] of [[speaking, ' '], [writing, '\n']]) {
+        const { final } = await evaluate(client, REAL_TEST_TEXT.join(gap), 5);
+        assert.match(final, /He says that he is a prince\. It can't be true\./);
+      }
+    }
+  } finally { [console.info, console.warn] = saved; }
+});
+
+test('before the news, must counts only in an instruction', async () => {
+  const news = "He says that he is a prince. It mustn't be true.";
+  for (const [first, kept] of [['It must be a trick.', 1], ['She must be tired.', 1], ['We must invent a person.', 0], ['I must say one thing.', 0], ['Choose a person.', 0], ['This is for the exam.', 0]]) {
+    for (const [, find] of WAYS) assert.equal(await keptAfterNo(`${first} ${news}`, find(`${first} ${news}`)), kept, first);
+  }
+  for (const first of ['You must write a story.', 'You must say one thing.', 'This is for homework.', 'This is a task.', 'These are the rules.', 'Read the instructions.']) {
+    for (const [apply] of WAYS) assert.equal(apply(`${first} ${news}`, 5), `${first} ${news}`);
   }
 });
 

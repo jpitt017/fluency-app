@@ -12,6 +12,7 @@ const compiled = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true },
 }).outputText;
 const levelGuard = await import('../../lib/b1b2/level-guard.mjs');
+const typedRules = await import('../../lib/b1b2/week5-typed-answer-rules.mjs');
 const correctEnglish = await import('../../lib/b1b2/correct-english-guard.mjs');
 const week5Rules = await import('../../lib/curriculum/week5-grammar-rules.mjs');
 const feedbackExports = {};
@@ -24,6 +25,7 @@ runInNewContext(compiled, {
       zod: { z },
       '@/lib/b1b2/groq-json': { createGroqJsonCompletion: async () => ({ parsed: {}, promptTokens: 0, completionTokens: 0 }) },
       '@/lib/b1b2/level-guard.mjs': { ...levelGuard, simplifyToB1B2: (text) => text },
+      '@/lib/b1b2/week5-typed-answer-rules.mjs': typedRules,
       '@/lib/b1b2/correct-english-guard.mjs': correctEnglish,
       '@/lib/curriculum/week5-grammar-rules.mjs': week5Rules,
       '@/lib/b1b2/prompt-guard': {
