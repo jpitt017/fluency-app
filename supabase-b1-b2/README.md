@@ -8,15 +8,11 @@ New Supabase project provisioned from `English fluency Course Architecture.pdf`.
 | **Project ref** | `ebzmkhrssgnzmixfsuso` |
 | **API URL** | `https://ebzmkhrssgnzmixfsuso.supabase.co` |
 | **Region** | `eu-west-1` (Ireland) |
-| **Plan** | free |
-| **Status** | `ACTIVE_HEALTHY` (db, auth, rest, storage) |
+| **Plan** | Check in the Supabase dashboard |
+| **Status** | Check in the Supabase dashboard |
 | **Created** | 2026-11-19 |
 
-> **Free-tier slot:** the organisation was already at its two-project limit, so the
-> near-empty project `jpitt017@gmail.com's Project` (`xuuokyvyokxigoiekxrr`, 2 tables,
-> 1 row) was **paused**, not deleted, to make room. Restore it from the dashboard
-> whenever you like — but a third active free project requires pausing or upgrading
-> another one first.
+> On the Supabase Free plan, the number of active projects is limited. Before you make a new project, check the limit in the dashboard.
 
 ---
 
@@ -46,7 +42,9 @@ Migration `0020_weeks_1_4_and_assessments.sql` adds `syllabus_week_details`
 writing, speaking, placement and checkpoint 1), `syllabus_vocab_items` (80
 items), `syllabus_grammar_items` (120 items), `syllabus_input_items` (80 listening
 and reading questions) and `syllabus_checkpoint_items` (20 scored + 4 reserves), all with the same public read policy. Regenerate it with `npm run build:details-seed` after
-editing `content/curriculum/weeks-01-04-details.json` or `assessments.json`.
+editing `content/curriculum/weeks-01-04-details.json` or `assessments.json`, but only
+for a new local database: `0020` is applied on the live project, so it is frozen. The app
+reads the JSON files, so a text change goes live with the next deployment.
 
 Migration `0021_lock_answer_tables.sql` locks answer-bearing tables
 (`syllabus_*` item/detail/assessment tables and `placement_questions`) behind a
@@ -56,14 +54,18 @@ removed. Placement scoring uses a service-role answer-key lookup; the browser
 only receives the safe view. `syllabus_vocab_items` stays public.
 
 Edit `content/curriculum/two-stage-syllabus.json`, then run
-`npm run validate:syllabus && npm run build:syllabus-seed` before applying the
-regenerated migration. See [`docs/CONTENT_PIPELINE.md`](../docs/CONTENT_PIPELINE.md).
+`npm run validate:syllabus`. A text change needs no migration on the live project.
+See [`docs/CONTENT_PIPELINE.md`](../docs/CONTENT_PIPELINE.md).
 
 ## What is in it
 
 The original architecture content below (eight modules, 64 lessons and
 practice items) is retained for learner-history compatibility; the curriculum
-UI now reads the two-stage syllabus tables described above.
+UI now reads the two-stage syllabus JSON files described above.
+
+> **Old: not used by the app.** This is true for the 64 lessons, their blocks, practice
+> items, inputs and tasks. Two parts are still in use: Review uses `vocab_decks`,
+> `vocab_items` and `vocab_cards`, and some learner tables below still hold learner data.
 
 A complete, queryable implementation of the course architecture: eight modules,
 64 lessons, a five-block daily flow, 640 practice items, 84 curated vocabulary
@@ -102,7 +104,8 @@ so `supabase-js` can reach every table without changing API settings. Curriculum
 tables are read-only for clients (`select` policies only); authored content is
 written by migrations, never by the app.
 
-**RLS is the security boundary.**
+**RLS is the security boundary.** These lines describe the first tables. Later
+migrations add their own rules, and `0021` locks the answer tables.
 - `anon` reads `courses`, `modules`, `badges` only — enough for a landing page.
 - `authenticated` reads the full curriculum (answers included, for instant feedback).
 - Every learner table is `user_id = auth.uid()` for select/insert/update/delete.
@@ -132,13 +135,18 @@ day ladder. `review_vocab_card(card_id, grade)` accepts `again | hard | good | e
 `good` climbs one rung, `easy` climbs two, `hard` asks again tomorrow, `again`
 resets to one day and lowers the ease factor.
 
-**Lesson practice items are protected.** Re-seeding rebuilds lessons, blocks and
+**Lesson practice items are protected (old: not used by the app).** Re-seeding rebuilds lessons, blocks and
 items, but a lesson that already has `practice_attempts` keeps its items, so
 re-running the seed never orphans learner history.
 
 ---
 
 ## Client usage
+
+> **Old: not used by the app.** This example uses the old lessons. The app does not call
+> `get_learner_dashboard`, `ensure_vocab_cards`, `review_vocab_card`, `record_activity`,
+> `build_weekly_report` or the `import_*` functions. It still calls `get_due_cards` and
+> `evaluate_badges`.
 
 ```ts
 import { createClient } from '@supabase/supabase-js'
@@ -206,7 +214,15 @@ additional Storage object.
 ## Working with the content
 
 Authored content lives in `content/curriculum/` as JSON — the single source of
-truth. The importers expand it into relational rows.
+truth. The app reads it through the loaders in `lib/curriculum/content/`.
+
+To change the live database, use only the **Apply reviewed migration** workflow. Never
+run a migration on the live project by hand. See
+[`docs/CONTENT_PIPELINE.md`](../docs/CONTENT_PIPELINE.md) §3.1.
+
+> **Old: not used by the app.** The list below is the first import. `course.json`, the
+> `modules-*.json` files, `0005_seed_curriculum.sql` and `build-seed-sql.mjs` are no longer
+> in this repo.
 
 ```
 content/curriculum/
@@ -223,21 +239,6 @@ migrations/
   0005_seed_curriculum.sql   GENERATED — full seed
 scripts/build-seed-sql.mjs   regenerates 0005 from the JSON
 ```
-
-Regenerate the seed after editing content:
-
-```bash
-node supabase-b1-b2/scripts/build-seed-sql.mjs
-```
-
-Apply to a project (CLI, linked to `ebzmkhrssgnzmixfsuso`):
-
-```bash
-supabase link --project-ref ebzmkhrssgnzmixfsuso
-supabase db push            # or: psql "$DATABASE_URL" -f migrations/0005_seed_curriculum.sql
-```
-
-Re-seeding is idempotent and does not delete learner data.
 
 Generate TypeScript types for the app:
 
@@ -257,7 +258,7 @@ Local values are in `supabase-b1-b2/.env.local` (git-ignored). Committed example
 | `SUPABASE_B1B2_URL` | Browser + server client |
 | `SUPABASE_B1B2_PUBLISHABLE_KEY` | Browser client |
 | `SUPABASE_B1B2_SERVICE_ROLE_KEY` | Server-only admin/seeding — a secret key from Settings → API Keys |
-| `SUPABASE_B1B2_DB_URL` | Direct Postgres connection for migration tooling (contains the DB password) |
+| `SUPABASE_B1B2_DB_URL` | Direct Postgres connection (contains the DB password). Never use it to run a migration on the live project |
 
 The DB password was generated at creation. If it is ever exposed, reset it in
 **Project Settings → Database** and update `SUPABASE_B1B2_DB_URL`.
@@ -266,7 +267,8 @@ The DB password was generated at creation. If it is ever exposed, reset it in
 
 ## Not done yet
 
-These are deliberate gaps, not oversights — say the word and I'll build them next:
+> **Old: not used by the app.** These notes are about the old lessons. The app now has
+> recorded audio for the weekly course and AI feedback for speaking and writing.
 
 1. **Audio assets.** Listening inputs ship with transcripts and questions, not
    produced audio. `content_inputs` has `duration_seconds` and an `accent` field
@@ -283,8 +285,12 @@ These are deliberate gaps, not oversights — say the word and I'll build them n
 
 ## App wiring (done)
 
-The Next.js app reads this project directly; there is no build step and no
-duplicated course data.
+The week and checkpoint texts come from the JSON files in this repo. The app uses this
+project for learner data, Review cards and the addresses of released audio.
+
+> **Old: not used by the app.** The table below describes the old lesson pages. Now
+> `/curriculum` is for teachers and admins only and reads the JSON files, and
+> `/curriculum/lessons/:n` does not exist.
 
 | App surface | Reads / writes |
 |---|---|
@@ -308,13 +314,11 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=sb_publishable_...
 SUPABASE_SERVICE_ROLE_KEY=sb_secret_...   # server only; never in a NEXT_PUBLIC_ setting
 ```
 
-Until the Vercel values change, deployments keep talking to the old project and
-`/curriculum` will show its "Curriculum unavailable" state — `get_lesson` and
-`get_curriculum_outline` do not exist there.
-
 ### Legacy URLs
 
-Old 32-session links are permanent redirects, never 404s:
+> **Old: not used by the app.** These redirects no longer exist.
+
+Old 32-session links were permanent redirects:
 
 - `/curriculum/modules/:m/lessons/:l` → `/curriculum/lessons/(m−1)·8 + (l−1)·2 + 1`
 - `/lessons/:sessionId` and `/sessions/:n` → `/curriculum/lessons/2n − 1`

@@ -10,9 +10,9 @@ An AI-powered British English learning platform focused on CEFR B1 speaking and 
 > listening/reading task required for progression, plus eight four-week
 > checkpoints. The authored document is
 > [`two-stage-syllabus.json`](supabase-b1-b2/content/curriculum/two-stage-syllabus.json);
-> the app reads week/checkpoint rows from the Supabase project
-> (`ebzmkhrssgnzmixfsuso`, eu-west-1) with a bundled fallback, and mirrors the
-> structure into `courses` / `modules` / `checkpoints`. See
+> the week and checkpoint texts in the app come from the JSON files in this repo. For
+> these texts, the Supabase project (`ebzmkhrssgnzmixfsuso`, eu-west-1) adds only the
+> addresses of the released talk and pronunciation clips. See
 > [`docs/CONTENT_PIPELINE.md`](docs/CONTENT_PIPELINE.md) and
 > [`supabase-b1-b2/README.md`](supabase-b1-b2/README.md).
 >
@@ -25,10 +25,12 @@ An AI-powered British English learning platform focused on CEFR B1 speaking and 
 
 ## Core Features
 
-- **Speaking Lab (`/labs`):** Real-time audio recording transcribed via Groq Whisper and evaluated against B1 British English fluency, pronunciation, and vocabulary benchmarks.
-- **Writing Lab (`/labs`):** Interactive writing practice with structured AI grammar corrections, natural British phrasing suggestions, and target keyword tracking.
-- **Structured Curriculum (`/curriculum`):** the full 32-week, two-stage syllabus with a filterable week explorer, per-week grammar/skill targets, a nine-task weekly rhythm, six skill ladders, eight checkpoints, EF SET tests and placement onboarding (`/onboarding/placement`). Individual weeks live at `/curriculum/weeks/[week]` (Weeks 1–4 include the full 120-item grammar bank, speaking cue cards and conversation plans, listening scripts, reading texts and full writing tasks with model answers, plus 80 comprehension questions and vocabulary); `/syllabus` redirects to the overview.
-- **Assessment Specs (`/assessments`):** writing band descriptors, the 24-question placement blueprint and decision rules, and the full Checkpoint 1 question bank with reserves.
+- **Practice (`/labs`):** five tools: Writing, Speaking, Pronunciation, Verb forms, and Discuss and decide. Recordings are turned into text, and the AI gives feedback on the writing or the transcript. There is no pronunciation score.
+- **Weekly Speaking:** six steps: Plan, Record try 1, Feedback, Part 3, Compare with the model, Finish. The Part 1 warm-up and Record try 2 are optional and have no number. Steps that are not open yet say "Opens later".
+- **Weekly Writing:** six steps in Weeks 1–16: Plan, Draft 1, Feedback, Compare with the model, Draft 2, Finish. Weeks 17–32 have no Plan step, so they have five. The self-check is optional. A skipped Draft 2 says "Skipped".
+- **Part 3 feedback:** the first screen shows one main piece of advice, "One thing to try next time". The rest is under "More feedback".
+- **Structured Curriculum (`/curriculum`):** the full 32-week, two-stage syllabus with a filterable week explorer, per-week grammar/skill targets, a nine-task weekly rhythm, six skill ladders, eight checkpoints, EF SET tests and the Level test (`/onboarding/placement`; the code and database still say "placement"). Individual weeks live at `/curriculum/weeks/[week]` (Weeks 1–4 include the full 120-item grammar bank, speaking cue cards and conversation plans, listening scripts, reading texts and full writing tasks with model answers, plus 80 comprehension questions and vocabulary); `/syllabus` redirects to the overview. `/curriculum`, its week pages and `/syllabus` are for teachers and admins only.
+- **Assessment Specs (`/assessments`):** writing band descriptors, the 24-question Level test blueprint and decision rules, and the full Checkpoint 1 question bank with reserves. For teachers and admins only.
 - **Authentication & Persistence:** Server-side session management and user progress storage powered by Supabase SSR.
 - **Subscription Billing:** End-to-end Stripe Checkout integration with idempotent webhook handlers (`/api/stripe/webhook`) and sliding-window API rate limits.
 
@@ -283,9 +285,12 @@ Pricing links are hidden by default. Set `NEXT_PUBLIC_PILOT_PRICING_ENABLED=true
 
 ### Weeks 1–4 listening audio
 
-The four Week 1–4 listening tracks will be computer-generated stand-ins until the
-voice-actor recordings exist. **None is live yet:** `/week/1`–`/week/4` show
-"Audio coming soon." Tracks are generated with **ElevenLabs** custom British and
+The four Week 1–4 listening tracks are computer-generated stand-ins until the
+voice-actor recordings exist. The repo treats all four tracks as public. The
+release switch is in the live database, so check there for the current state.
+Week 4 (York) uses the copy with the background sound cleaned
+(`lib/curriculum/cleaned-audio.json`). `mode: background-check` measures the
+background sound of the public recordings; it reads and reports only. Tracks are generated with **ElevenLabs** custom British and
 Irish voices and land **unreleased** in the private `course-audio-review` bucket
 (`source: "ai-trial"`, no live `audioUrl`); approving one copies it to the public
 `course-audio` bucket and sets `audio_url` on its `listening_audio_trials` row.
@@ -299,8 +304,8 @@ be checked before a whole track is recorded. `mode: generate` then attaches each
 week's MP3 and captions as the `review` artifact; nothing is released until a
 week is released on purpose. `mode: voice-sample` re-auditions one week on each
 speaker's three longest lines, attached as the `week-sample` artifact, so a
-change of voice settings can be heard before a whole track is re-recorded. A week only shows the player, labelled **AI voice – trial
-recording**, once its row is released; see
+change of voice settings can be heard before a whole track is re-recorded. A week only shows the player, labelled **AI voice
+(British)**, once its row is released; see
 [`docs/CONTENT_PIPELINE.md`](docs/CONTENT_PIPELINE.md) section 6.
 
 ### Issue reporting
@@ -309,9 +314,13 @@ Reports require authentication, the Supabase service role key and migration 0032
 
 Every type of report sends the owner an email through Resend: the report form, a reported Review card and "This feedback looks wrong". Reports of one type about one page share an email for ten minutes. Configure `RESEND_API_KEY`, `ISSUE_EMAIL_FROM` (a verified Resend sender), `ISSUE_ADMIN_EMAIL`, and `ISSUE_APP_URL` in the deployment environment. Never put their values in Git. Unsent alerts remain pending and the existing daily retention cron retries them: "Something is broken" until it goes out, the other types for three days. Resend receives only the type, the page and the link, not the report content or who sent it. The cron requires `CRON_SECRET`.
 
-To run a single production issue-alert smoke test, manually dispatch the CI workflow with `production_issue_test` enabled. It creates a confirmed `@example.test` user, sends one broken report, checks the saved email status and removes the user and test data. A sent status means Resend accepted the message, not that inbox delivery was verified.
+No workflow runs the production test scripts. Only the owner starts them by hand.
 
-To verify production AI feedback, manually dispatch CI with `production_ai_test` enabled. The test creates a confirmed `@example.test` user through the admin API, signs in via the real login page, submits writing and recorded speech in Labs using real AI services, checks feedback, and deletes the test user and data. It requires the production Supabase URL and service-role key as GitHub Actions secrets and incurs normal AI usage; it does not run on ordinary CI pushes or pull requests.
+`scripts/test-production-issue.mjs` is a single production issue-alert smoke test. It creates a confirmed `@example.test` user, sends one broken report, checks the saved email status and removes the user and test data. A sent status means Resend accepted the message, not that inbox delivery was verified.
+
+`tests/production/ai-feedback.mjs` checks production AI feedback. The test creates a confirmed `@example.test` user through the admin API, signs in via the real login page, submits writing and recorded speech in Practice using real AI services, checks feedback, and deletes the test user and data. It requires the production Supabase URL and a secret key (or the old service-role key) in the environment and incurs normal AI usage.
+
+`tests/production/placement.mjs` checks the Level test on the live site.
 
 ### When the AI provider fails
 
@@ -319,20 +328,29 @@ Learners never see a provider's own error. A raw Groq error names the model, an
 organisation id, a token-quota breakdown or "Invalid API Key" — none of which a B1
 learner can act on. Every AI route funnels its failure through
 `providerFailureResponse` (`lib/b1b2/provider-failure-response.ts`), which logs the
-detail and returns one of four sentences:
+detail and returns one of these sentences. The writing page shows the second one
+itself when the draft is already saved:
 
 | Situation | Learner sees |
 |---|---|
 | Any failure, work already stored | "Feedback isn't working right now. Your work is saved. Please try again later." |
+| Any failure, the text is already in the saved draft | "Feedback isn't working right now. Your text is saved. Please try again later." |
 | Any failure, work not stored | "Feedback isn't working right now. Please copy your text before you try again." |
 | Same, but the work is a recording | "Feedback isn't working right now. Your recording isn't saved. Please try again later." |
 | Daily token quota used up (429 TPD) | "Feedback has stopped for today. Please try again tomorrow." |
 
-"The work is saved" is only said where it is true. Writing drafts, speaking
-recordings, chat replies and rewrite checks exist only inside the failing request,
-so they get the "copy your text" wording. Mediation is the exception: it inserts
-the attempt even when the assessor fails, so it says the work is saved — and sets
-confidence to 0, which routes the attempt to a teacher as `low_ai_confidence`.
+"The work is saved" is only said where it is true. Practice recordings, chat replies
+and rewrite checks exist only inside the failing request, so they get a "not saved"
+or "copy your text" sentence. A weekly talk is stored before its check, so it says
+the work is saved. So does a Part 3 turn, once the app has started to store it.
+Mediation inserts the attempt even when the assessor fails, so it says the work is
+saved — and sets confidence to 0, which routes the attempt to a teacher as
+`low_ai_confidence`.
+
+**A failed check does not use a weekly speaking check.** A learner has five checks a
+week for the weekly talk. When the AI fails, the check comes back every time. It also
+comes back when the recording is too short or nobody could hear it. The daily AI
+allowance is still charged (`lib/b1b2/week-speaking-checks.mjs`).
 
 Alerts are emailed for the failures a learner cannot retry their way out of:
 auth (401/403), rate limit (429) and the daily quota. A timeout or a one-off 500 is
@@ -346,5 +364,31 @@ the fault is always in the server log; a broken key must never fail silently.
 fake 401, a fake 429, a daily-quota 429 and a timeout;
 `provider-failure-response.test.mjs` checks the response status and body;
 `provider-alert.test.mjs` checks the grouping and that nothing throws.
+
+### AI models and time limits
+
+Every Groq call in the app goes through `lib/b1b2/groq-client.ts`. One text question or
+one recording has 20 seconds, with at most one retry inside that time. One learner
+request has 50 seconds in total, or 30 seconds when it asks only one short question.
+
+| Job | Model | Backup |
+|---|---|---|
+| Writing feedback, speaking feedback, AI partner | `openai/gpt-oss-120b` | `openai/gpt-oss-20b` |
+| Second check of each correction | `openai/gpt-oss-120b` | none |
+| Saved-word meanings | `openai/gpt-oss-120b` | `openai/gpt-oss-20b` |
+| Short checks: Rewrite, sentences, "Use it", mediation | `openai/gpt-oss-20b` | `llama-3.3-70b-versatile` |
+| Speech to text | `whisper-large-v3-turbo` | see [`docs/SPEAKING_TRANSCRIPTION.md`](docs/SPEAKING_TRANSCRIPTION.md) for the Gemini setting |
+
+### How long recordings are kept
+
+Recordings from Practice and Part 3 are deleted after 12 months. Recordings from the
+weekly lessons stay until the learner deletes their learning data. Transcripts and
+feedback stay in both cases.
+
+The owner's setting `RECORDING_RETENTION_MODE` can change this for the weekly lessons:
+`off`, `count` (the default: it counts old recordings and deletes nothing) or `delete`
+(it deletes them after 12 months). The privacy page must change before the setting does.
+
+### Daily AI limits
 
 AI practice limits reset at midnight Europe/Madrid. Free learners receive 30 units per day, pilot learners 120, Pro subscribers 180, and teachers/admins 1,000. Staff can turn pilot access on or off for learners in the Teacher Console. Active Pro subscriptions take priority over pilot access; staff limits take priority over both. Short per-minute limits still apply. Usage events remain logged, including for staff, and a manual daily reset does not delete usage history.

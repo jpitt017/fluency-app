@@ -163,10 +163,29 @@ branches or Review. For a typed item, the first wrong Check returns only the
 retry instruction and hint; the second Check reveals the answer and teaching.
 A typed item is final when it is correct or has had that second Check.
 
+**Some typed answers use no try.** An answer is not a mistake when it is correct
+English in another form or in other words than the question asks for, or when
+nobody could check it. It gets no cross and uses no try. See
+`lib/curriculum/open-answer.mjs` and `lib/curriculum/open-answer-check.ts`.
+
 Keep the client, marking routes, saved-answer gates and finish/progress logic on
 the same rule, and test both paths: a wrong choice is final immediately, while
 a wrong typed first try is not. Do not reintroduce a generic two-try rule for
 all questions.
+
+## Open weeks, AI calls and content files
+
+- **Open weeks:** every API route that takes a week or returns a week's content
+  calls `checkWeekOpen()` (`lib/curriculum/week-access.ts`) before any content
+  lookup, AI check or save. Pages use `canViewWeek()`. A route without the check
+  needs a written reason in `tests/unit/week-access-routes.test.mjs`.
+- **One Groq client:** app code calls Groq only through `createGroqClient()`
+  (`lib/b1b2/groq-client.ts`), which keeps the time limits. Make a new client for
+  each request. `tests/unit/groq-client.test.mjs` checks this.
+- **Content loaders:** app code reads course files through
+  `lib/curriculum/content/`, never by file name. Browser code must not import the
+  loaders: they hold answers and draft weeks. See
+  [`docs/CONTENT_PIPELINE.md`](docs/CONTENT_PIPELINE.md) §4.1a.
 
 ## This repo's other standing rules
 

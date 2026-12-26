@@ -1,6 +1,6 @@
 # Task 51: delete speaking recordings after 12 months
 
-**Status:** plan approved on 23 December 2026. Not started.
+**Status:** plan approved on 23 December 2026. Built in #219 and #220; the setting's default is `count`.
 **When:** after Task 49 session C, in its own PR. Session C changes the same
 pages, and no recording will be 12 months old until late 2027 (owner's date).
 **Rule:** delete audio files only. Transcripts, feedback, scores, progress and
