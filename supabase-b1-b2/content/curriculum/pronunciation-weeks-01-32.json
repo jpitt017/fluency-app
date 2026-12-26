@@ -120,24 +120,31 @@
       "focus": "The v sound",
       "focusKey": "v-sound",
       "tip": "Spanish b and v sound the same. In English, /v/ touches your teeth to your lip: very, visit, love.",
-      "model": "This app must be useful, but it can't be perfect for everyone.",
-      "linking": "for_everyone",
-      "modelStress": "this APP must be USEful, but it CAN'T be PERfect for EVeryone.",
+      "model": "I've saved every video on my new device.",
+      "linking": "saved_every",
+      "modelStress": "I've SAVED EVery VIDeo on my NEW deVICE.",
       "modelAudioUrl": null,
       "keyPhrases": [
         {
-          "phrase": "must be",
-          "ipa": "/ˈmʌst ˌbiː/",
-          "stress": "MUST be",
-          "weakForms": "Keep “be” light after the loud word: /biː/.",
-          "tip": "Keep the final /st/ in must before be."
+          "phrase": "I've saved",
+          "ipa": "/aɪv ˈseɪvd/",
+          "stress": "I've SAVED",
+          "weakForms": "“I've” is light: /aɪv/.",
+          "tip": "Two v sounds. “Saved” is one syllable: /vd/, not “save-ed”."
         },
         {
-          "phrase": "can't be",
-          "ipa": "/ˈkɑːnt ˌbiː/",
-          "stress": "CAN'T be",
-          "weakForms": "Keep “be” short after the loud word: /biː/.",
-          "tip": "The vowel in “can't” is long and open: /ɑː/."
+          "phrase": "every video",
+          "ipa": "/ˈevri ˈvɪdiəʊ/",
+          "stress": "EVery VIDeo",
+          "weakForms": "The end of “every” is light: /ri/.",
+          "tip": "“Every” has two syllables. Put your teeth on your lip for both v sounds."
+        },
+        {
+          "phrase": "new device",
+          "ipa": "/ˈnjuː dɪˈvaɪs/",
+          "stress": "NEW deVICE",
+          "weakForms": "The start of “device” is short: /dɪ/.",
+          "tip": "The stress is on the second part: deVICE. Finish with /s/."
         }
       ]
     },
