@@ -34,7 +34,10 @@ export async function addToDeletedList(folder, userId, date) {
   const known = await readDeletedList(folder);
   if (known.some((item) => item.userId === entry.userId && item.date === entry.date)) return false;
   await mkdir(folder, { recursive: true });
-  await appendFile(path.join(folder, DELETED_LIST), `${entry.userId},${entry.date}\n`, { mode: 0o600 });
+  const file = path.join(folder, DELETED_LIST);
+  // After an edit in Notepad, the last line may have no line ending.
+  const joins = existsSync(file) && /[^\n]$/.test(await readFile(file, 'utf8'));
+  await appendFile(file, `${joins ? '\n' : ''}${entry.userId},${entry.date}\n`, { mode: 0o600 });
   return true;
 }
 
