@@ -10,12 +10,12 @@ const MIN_WRITING_WORDS = 120;
 
 /** The lowest number of words the weekly writing task asks for. */
 export function weeklyWritingMinimum(weekNumber: number): number {
-  return Number(details.weeks.find((entry) => entry.number === weekNumber)?.writing.words?.[0]) || MIN_WRITING_WORDS;
+  return Number(details.weeks.find((entry) => entry.number === weekNumber)?.writing?.words?.[0]) || MIN_WRITING_WORDS;
 }
 
 export function modelFor(weekNumber: number, skill: Skill): string | null {
   const week = details.weeks.find((entry) => entry.number === weekNumber);
-  return (skill === 'speaking' ? week?.speaking.model : week?.writing.modelAnswer) || null;
+  return (skill === 'speaking' ? week?.speaking?.model : week?.writing?.modelAnswer) || null;
 }
 
 /**
