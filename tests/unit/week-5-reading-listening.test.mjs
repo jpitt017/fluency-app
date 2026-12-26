@@ -1,5 +1,6 @@
 // The Week 5 reading and listening: complete, still a draft, and never in the
-// browser. The grammar, words, speaking and writing of Week 5 are not written yet.
+// browser. The words, speaking and writing of Week 5 are not written yet. The
+// grammar has its own test, week-5-grammar.test.mjs.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -125,7 +126,8 @@ test('no web address, and Weeks 1–4 come from their own files, unchanged', () 
   assert.doesNotMatch(JSON.stringify(second), /https?:|www\.|\.(?:com|co|org|net|uk|es|info)\b/i);
   const early = (list) => list.filter((entry) => (entry.week ?? entry.number) <= 4);
   const details = json(`${FOLDER}/weeks-01-04-details.json`);
-  assert.deepEqual(weekDetails.weeks, details.weeks, 'Week 5 has no grammar, words, speaking or writing yet');
+  assert.deepEqual(early(weekDetails.weeks), details.weeks);
+  assert.deepEqual(Object.keys(weekDetails.weeks.find((week) => week.number === 5)), ['number', 'grammar'], 'Week 5 has no words, speaking or writing yet');
   for (const skill of ['reading', 'listening']) assert.deepEqual(early(weekDetails[skill].weeks), details[skill].weeks);
   assert.deepEqual(early(readingSupport.weeks), json(`${FOLDER}/reading-support-weeks-01-04.json`).weeks);
   assert.deepEqual(early(listeningSupport.weeks), json(`${FOLDER}/listening-support-weeks-01-04.json`).weeks);

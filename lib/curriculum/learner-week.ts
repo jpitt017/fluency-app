@@ -135,7 +135,8 @@ export async function loadLearnerWeek(number: number): Promise<LearnerWeek | nul
   const week = details.weeks.find((entry) => entry.number === number);
   const reading = details.reading.weeks.find((entry) => entry.week === number);
   const listening = details.listening.weeks.find((entry) => entry.week === number);
-  if (!week || !reading || !listening) return null;
+  // A week in preparation can have its grammar before its speaking and writing.
+  if (!week?.speaking || !week.writing || !reading || !listening) return null;
   const audio = await loadWeekAudio(number);
   const questionsFor = (fallback: typeof reading.questions): LearnerQuestion[] => {
     // Week 1–4 comprehension items are bundled with the server marking keys.

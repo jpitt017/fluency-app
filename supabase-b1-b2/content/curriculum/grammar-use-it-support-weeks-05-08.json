@@ -1,0 +1,46 @@
+{
+  "version": "grammar-use-it-support-v1",
+  "status": "draft for teacher review",
+  "weeks": [
+    {
+      "week": 5,
+      "model": "My neighbour's dog is barking a lot. He must be hungry because it's dinner time. My neighbour told me that he loved chicken.",
+      "items": [
+        {
+          "id": "W5-U1",
+          "pattern": "Make a guess, then give your reason: Someone must be ... because ... .",
+          "starters": [
+            "Someone must be ______ because ______ .",
+            "They might be ______ .",
+            "It can't be ______ because ______ ."
+          ],
+          "examples": [
+            "Someone must be moving house because there are boxes on the stairs. They might be new neighbours."
+          ],
+          "targetCheck": "deduction-with-reason",
+          "sentenceCount": {
+            "min": 2,
+            "max": 2
+          }
+        },
+        {
+          "id": "W5-U2",
+          "pattern": "Say who told you, then give the information: ... told me that ... .",
+          "starters": [
+            "My friend told me that ______ .",
+            "My sister said that ______ .",
+            "She also said that ______ ."
+          ],
+          "examples": [
+            "My friend told me that she wanted a dog. She said that her flat was too small."
+          ],
+          "targetCheck": "reported-statement",
+          "sentenceCount": {
+            "min": 2,
+            "max": 2
+          }
+        }
+      ]
+    }
+  ]
+}
