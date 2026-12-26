@@ -9,7 +9,7 @@ transcribed from the November 2026 course syllabus PDF.
 
 The document holds:
 
-- `course` and `placement` — audience, pace, 24-question placement test and outcomes
+- `course` and `placement` — audience, pace, 24-question Level test (`placement` in the code) and outcomes
 - `stages` — two 16-week / 52-hour stages with their phase descriptions
 - `weeks` — all 32 themes, main grammar, light/recycled grammar and skills focus
 - `weeklyTasks` — the nine-row weekly task template with requirement levels
@@ -290,14 +290,18 @@ validator to clear a readiness failure.
 Learner-facing dashboard/week/Review/Labs routes serve `pilot` and `ready`
 weeks. Draft
 URLs return not-found for learners and guests; teacher- and admin-role
-accounts may inspect draft weeks. The route guard is driven by the bundled status manifest, not live SQL,
+accounts may inspect draft weeks. Pages use `canViewWeek()`. API routes use
+`checkWeekOpen()` (`lib/curriculum/week-access.ts`): the learner must have reached the
+week too, and a closed week answers 403, "This week is not open yet." Teachers and
+admins must also have reached the week, but it may be a draft. Where a tool is open for
+every published week, such as Practice, the week only has to be published. The route guard is driven by the bundled status manifest, not live SQL,
 so this feature needs no migration. The status manifest never releases audio;
 production audio remains controlled by the separate approval process in §6.
 
 ## 5. Render in the app
 
 `lib/curriculum/syllabus.ts` imports the same JSON. `loadSyllabusContent()`
-returns that document; it does not read Supabase. Routes:
+returns that document; it does not read Supabase. Routes, for teachers and admins only:
 
 - `/curriculum` — stage overview, week explorer, weekly rhythm, ladders, checkpoints and policies
 - `/curriculum/weeks/[week]` — one week's grammar bank, speaking, listening script, reading text, full writing task, targets and checkpoint
@@ -313,11 +317,10 @@ The four listening scripts in `weeks-01-04-details.json` need recordings. Real
 voice actors are the plan; until those exist, a synthetic **AI trial recording**
 can stand in, clearly labelled and easy to take back down.
 
-> **Current status (22 November 2026):** the first trial used OpenAI's voices
-> and sounded American rather than British, so it will not be used. All four
-> weeks are unreleased, the generated MP3/WebVTT files have been deleted from the
-> public `course-audio` bucket, and `/week/[n]` shows "Audio coming soon." The
-> pipeline now uses ElevenLabs custom British and Irish voices; every unapproved
+> **Current status:** The repo treats all four tracks as public. The release switch is
+> in the live database, so check there for the current state. The first trial used
+> OpenAI's voices and sounded American rather than British, so it is not used. The
+> pipeline uses ElevenLabs custom British and Irish voices; every unapproved
 > file lives in the private `course-audio-review` bucket (migration 0039) and is
 > only copied to the public bucket on approval.
 
@@ -503,8 +506,8 @@ otherwise, because learners rely on the voices to tell speakers apart.
    `audio_url` + `released = true`. That is the only code path that makes a track
    playable. The page then shows the player labelled **AI voice
    (British)**, with the speakers' accents. If the studio
-   voices are recorded, they replace it. The track plays twice (first listen for the gist task, second for
-   detail) with the transcript hidden.
+   voices are recorded, they replace it. The page suggests two listens (first for the gist task, second for
+   detail) with the transcript hidden. This is advice: there is no limit.
 4. `mode: revoke` un-approves a track: the public URLs are cleared, the public
    copy is removed from `course-audio`, and learners go back to "Audio coming
    soon." The private review copy is kept, so `mode: release` can put it back
@@ -704,6 +707,6 @@ instead.
 
 ### Marking
 
-Listening answers are saved but **not marked** yet: `WeekInputTask` records
-completion so a week can open, and the answer key stays in the locked
-`syllabus_input_items` table. Marking arrives with reading.
+Reading and listening answers are marked on the server
+(`src/app/api/week/input/mark/route.ts`). The answer key comes from the course files and
+never goes to the browser before the answer is final.

@@ -306,21 +306,21 @@ This is different from the Week 5 topic already in the Labs (*choosing a phone f
 
 ## 8. Technical work before Week 5 can open
 
-**A list only. Nothing here has been started.** Based on
+**Finished: PR 1 and PR 2 (#249) and PR 6 (#250).** The rest is still open. Based on
 [`BEFORE_WEEKS_5_PLUS.md`](../BEFORE_WEEKS_5_PLUS.md) and a read-only look at the code. The live database was not opened.
 
 **How we work (decided):** do this once for Weeks 5–32, in small separate PRs, with **one migration PR at a time**. Close the open-week
 gap first. Then open Week 5 alone as a pilot.
 
-> **Don't do this work twice.** The weekly exercises chat will fix `/api/writing/correct` and `/api/week/sentence/example`.
-> Leave both files out of the PRs below. Before PR 1, check what that chat has merged, and test that both routes are covered.
+> **Don't do this work twice.** `/api/writing/correct` and `/api/week/sentence/example` are done too: #246 closed them for weeks
+> that are not open, and #249 moved them to the shared check.
 
 **A. Close the gap: before any Week 5 content is merged**
 
-1. **PR 1: only open weeks answer.** Pages use `canViewWeek()`, but the weekly API routes don't. Several check only the learner's
+1. **PR 1: only open weeks answer.** Done in #249: the routes call `checkWeekOpen()`. The problem was: pages use `canViewWeek()`, but the weekly API routes didn't. Several checked only the learner's
    stored week. That number can already be 5 after Week 4, so an API could answer for Week 5 while its page is hidden. Add the same visibility
    check to the other weekly and speaking routes, with tests.
-2. **PR 2: nothing leaks.** Test that no text or answer from a `draft` week is in the browser files.
+2. **PR 2: nothing leaks.** Done in #249. Test that no text or answer from a `draft` week is in the browser files.
 
    After you change a week's status, run `node scripts/build-browser-content.mjs`. The browser gets the speaking routes of published
    weeks only, so a Week 5 route can be added while Week 5 is `draft`.
@@ -341,11 +341,11 @@ again before choosing a number.
 
 **C. App code**
 
-6. **PR 6: one content loader.** Done: `lib/curriculum/content/` has one loader for each kind of content. A new `weeks-05-08-*` file is
+6. **PR 6: one content loader.** Done in #250: `lib/curriculum/content/` has one loader for each kind of content. A new `weeks-05-08-*` file is
    added there (`docs/CONTENT_PIPELINE.md` §4.1a). The audio scripts still read the file names (PR 13).
 7. **PR 7: remove the Week 4 limits.** `participle/mark`, `week-sentence-practice.ts`, `week-speaking-recordings.mjs`, `listening-audio.ts`,
-   `learner-grammar.ts`, `curriculum/weeks/[week]/page.tsx` and `part3-conversation.ts` (this last one is not in the "before" list). It goes
-   live only after PR 3 is applied. `week/sentence/example` belongs to the other chat.
+   `learner-grammar.ts`, `curriculum/weeks/[week]/page.tsx` and `part3-conversation.ts`. It goes
+   live only after PR 3 is applied. `week/sentence/example` is already done (#246, #249).
 8. **PR 8: Week 5 grammar in the checker.**
    - The app reads "Modals of deduction" as Week 3 modals (*must, have to, should*). It needs its own rules.
    - The checker's own list of mistakes has *She said that she is tired* (`week-grammar-profiles.mjs`, "Reported statements"). This breaks the

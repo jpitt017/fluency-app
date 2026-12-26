@@ -102,6 +102,8 @@ weeks 5+ will quietly behave like an unscheduled week:
   week 5+ recordings.
 - `lib/curriculum/listening-audio.ts` — play counting and track paths require
   `1 <= week <= 4`.
+- `lib/curriculum/part3-conversation.ts` — `week <= 4` decides which weeks load their
+  Part 3 discussion.
 - `lib/curriculum/learner-grammar.ts` — `weekNumber <= 4` decides whether "Use
   it" needs AI support; review it for 5+ rather than widening blindly.
 - `src/app/curriculum/weeks/[week]/page.tsx` — `weekNumber <= 4` gates the
@@ -129,6 +131,8 @@ run as proof about those, not about the app.
   after section 1–3 are done and the week's content exists: AGENTS.md requires
   `node scripts/check-week-content.mjs` to pass before a week is marked
   `ready`. Teachers and admins can already preview a draft week.
+- Done: API routes refuse a closed week with `checkWeekOpen()`
+  (`lib/curriculum/week-access.ts`). A new route that takes a week must call it.
 - Done: the content loaders are in `lib/curriculum/content/`, and a new week
   group is added there (`docs/CONTENT_PIPELINE.md` §4.1a). Weeks 5+ still need
   authored, teacher-reviewed content and a syllabus row before the page stops

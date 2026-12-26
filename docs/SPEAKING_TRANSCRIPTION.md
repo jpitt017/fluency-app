@@ -53,6 +53,12 @@ ignores format differences instead: `speakingCorrectionDropReason` drops an
 edit that only changes how a time, number or US/British spelling is written
 (`format_only`, `lib/b1b2/format-only-change.mjs`).
 
+### Time limits
+
+Whisper has 20 seconds for one recording, with at most one retry inside that time
+(`lib/b1b2/groq-client.ts`). Gemini never gets more than 20 seconds; its usual limits are
+in the fallback table below.
+
 ### Confidence mapping
 
 `mapWordConfidences(geminiText, whisperWords)` aligns the two transcripts

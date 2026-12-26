@@ -125,7 +125,7 @@ Every job that installs npm dependencies keeps both the npm download cache
 (`actions/setup-node` with `cache: npm`) and an exact `node_modules` cache keyed
 by the lockfile and `package.json`. An exact hit skips `npm ci`; any manifest or
 lockfile change misses and reinstalls. The E2E job also caches
-`~/.cache/ms-playwright` and only downloads Chromium on a miss.
+`~/.cache/ms-playwright` and only downloads Chromium and WebKit on a miss.
 
 Stale-fixture cleanup is obsolete on a fresh stack: every run starts with an
 empty database, so a cancelled run leaves nothing behind for the next one to
@@ -162,22 +162,23 @@ the shared CI password secret, both fail-closed.
 `playwright-e2e` checks that the freshly replayed stack answers (Auth and
 PostgREST) right after the replay, and the deletion CORS preflight right after
 that. If either fails the job stops with a clear error and does not seed, run
-Playwright, or clean up. The job itself is capped at 75 minutes (stack start
+Playwright, or clean up. The job itself is capped at 95 minutes (stack start
 and image pulls, replay, seed, build, Playwright, post-suite verifications);
 the Playwright step at 32 minutes and cleanup at 5, so a hang fails fast. The
 sum is pinned by `tests/unit/e2e-project-health.test.mjs`.
 
-`production-*` jobs only run on manual dispatch with their input ticked, and
-`live-prompt-evals` only runs on manual dispatch with its input ticked. They are
-not merge gates.
+`live-prompt-evals` only runs on manual dispatch with its input ticked. It is not a
+merge gate. No workflow runs the production test scripts; only the owner starts them
+by hand.
 
 ## Why `live-prompt-evals` is not required
 
 It is the only job that spends real Groq tokens, and **it shares one
 `GROQ_API_KEY` with the product**: the writing-feedback route calls
-`openai/gpt-oss-20b` on the same key. A full pass costs roughly 220k tokens
-against a 200k token-per-day organisation cap, so one run consumes the whole
-day's budget and learners get 429s until it resets.
+`openai/gpt-oss-120b` on the same key, with `openai/gpt-oss-20b` as backup. A full
+pass costs roughly 220k tokens. While the key is on the free plan, with its cap of 200k
+tokens a day, one run consumes the whole day's budget and learners get 429s until it
+resets.
 
 Because of that:
 
