@@ -6,6 +6,7 @@ import {
   buildLabTopics,
   labBankTopicsForWeek,
 } from '../../lib/curriculum/lab-topics.mjs';
+import { talkLength } from '../../lib/b1b2/talk-length.mjs';
 import {
   LAB_TOPIC_RECENT_KEY,
   nextItemId,
@@ -100,7 +101,7 @@ test('Week 18 nature topic names a concrete subject and keeps its plan, phrases 
     'what it is and where to find it',
     'what is unusual about it',
     'why you find it interesting',
-    '60–90 seconds',
+    '2 minutes',
   ]);
 });
 
@@ -151,4 +152,27 @@ test('the current-week topic uses its authored Part 2 route, phrase bank and wee
     assert.equal(current.pronunciationTip, pronunciation.weeks.find((row) => row.week === week).focus);
     assert.equal(current.checklist.join('|'), route.checklist.join('|'));
   }
+});
+
+const LENGTH = /^\d.*(?:seconds?|minutes?)$/;
+
+test('every topic in the bank gives the talk length of its own week', () => {
+  let found = 0;
+  for (const { week, topics } of topicBank.weeks) for (const { checklist } of topics) {
+    for (const item of checklist.filter((line) => LENGTH.test(line))) {
+      assert.equal(item, talkLength(week).text, `week ${week}`);
+      found += 1;
+    }
+  }
+  assert.equal(found, 94);
+});
+
+test('Practice: a learner in Weeks 1–4 sees only 60–90 seconds, whatever weeks are open', () => {
+  const unlockedWeeks = Array.from({ length: 32 }, (_, index) => index + 1);
+  for (const currentWeek of [1, 2, 3, 4]) for (const topic of buildLabTopics({ unlockedWeeks, currentWeek }).pool) {
+    assert.equal(talkLength(topic.talkWeek).text, '60–90 seconds', topic.id);
+    for (const item of topic.checklist.filter((line) => LENGTH.test(line))) assert.equal(item, '60–90 seconds', topic.id);
+  }
+  const later = buildLabTopics({ unlockedWeeks, currentWeek: 8 }).pool;
+  assert.deepEqual([5, 6, 7, 9].map((week) => later.find((topic) => topic.week === week).talkWeek), [5, 6, 7, 8]);
 });

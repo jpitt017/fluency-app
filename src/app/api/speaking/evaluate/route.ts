@@ -18,6 +18,7 @@ import { checkWeekOpen } from '@/lib/curriculum/week-access';
 import { speakingSupportConfig } from '@/lib/curriculum/week-speaking-support';
 import { recordWeekSubmission } from '@/lib/curriculum/week-models';
 import { sanitizeLearnerText } from '@/lib/b1b2/prompt-guard';
+import { talkPartLabel } from '@/lib/b1b2/talk-length.mjs';
 import { parsePart3TurnPath, part3ContentTypeFromPath } from '@/lib/b1b2/speaking-part3.mjs';
 import { isUnusableTranscript, stripLeadingCountdown } from '@/lib/b1b2/verbatim-transcription.mjs';
 import { transcribeLearnerAudio } from '@/lib/b1b2/learner-transcription.mjs';
@@ -49,9 +50,8 @@ function normalizePartType(raw: unknown): SpeakingPartType {
   return '';
 }
 
-const PART_LABELS: Record<Exclude<SpeakingPartType, ''>, string> = {
+const PART_LABELS: Record<Exclude<SpeakingPartType, '' | 'long_turn'>, string> = {
   questions_about_you: 'Part 1: Questions about you (~1 min)',
-  long_turn: 'Part 2: Long turn (60–90 seconds)',
   discuss_and_decide: 'Part 3: Discuss and decide (~3 min)',
   follow_up: 'Part 4: Follow-up questions (~2 min)',
 };
@@ -286,7 +286,7 @@ export async function POST(req: NextRequest) {
       weekGrammar: getWeek(effectiveWeek ?? 0)?.mainGrammar ?? null,
       cueLabels,
       includeInteractive,
-      partLabel: partType ? PART_LABELS[partType] : undefined,
+      partLabel: partType === 'long_turn' ? talkPartLabel(effectiveWeek) : partType ? PART_LABELS[partType] : undefined,
       optionsList: optionsList.length > 0 ? optionsList : undefined,
       decisionTask: decisionTask || undefined,
       conversation: includeInteractive && conversation.length ? conversation : null,

@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { countWords } from '../../lib/b1b2/text-utils.mjs';
+import { rangesInText, syllabusWritingRange } from '../../lib/curriculum/content-rules.mjs';
+import { writingLabTasksForWeek, writingLabWordRange } from '../../lib/curriculum/writing-lab-tasks.mjs';
 
 const bank = JSON.parse(readFileSync(new URL('../../supabase-b1-b2/content/curriculum/writing-lab-bank-draft.json', import.meta.url), 'utf8'));
 const types = ['informal email', 'formal email', 'review', 'article', 'essay'];
@@ -14,6 +16,9 @@ test('each completed block has at least two distinct tasks of each type', () => 
   }
 });
 
+// Weeks 1–4 and 5–8 follow the syllabus. Weeks 9–32 wait for the owner's decision.
+const expectedRanges = [[120, 150], [150, 180], ...Array(6).fill([140, 190])];
+
 test('draft writing examples have complete plans and models within their word range', () => {
   const ids = new Set();
   const prompts = new Set();
@@ -25,7 +30,7 @@ test('draft writing examples have complete plans and models within their word ra
     assert.ok(Number.isInteger(task.block) && task.block >= 1 && task.block <= 8, task.id);
     assert.ok(types.includes(task.type), task.id);
     assert.ok(task.reader && task.purpose && task.prompt, task.id);
-    const expectedRange = task.block === 1 ? [120, 150] : [140, 190];
+    const expectedRange = expectedRanges[task.block - 1];
     assert.deepEqual(task.wordRange, expectedRange, task.id);
     assert.ok(task.prompt.includes(`${expectedRange[0]}–${expectedRange[1]} words`), task.id);
     assert.ok(task.plan.length >= 3 && task.plan.length <= 4, task.id);
@@ -93,6 +98,20 @@ test('every plan step offers 1–2 sentence starters with a Use example (H3)', (
           `${task.id}: example "${starter.example}" does not demonstrate ${starter.phrase}`,
         );
       }
+    }
+  }
+});
+
+test('Weeks 1–8: the counter, the task text and the feedback use the syllabus word range', () => {
+  for (let week = 1; week <= 8; week++) {
+    const range = syllabusWritingRange(week);
+    assert.deepEqual(range, week <= 4 ? [120, 150] : [150, 180], `week ${week}`);
+    const tasks = writingLabTasksForWeek(week);
+    assert.equal(tasks.length, 10, `week ${week}`);
+    for (const task of tasks) {
+      assert.deepEqual(task.wordRange, range, `${task.id}: the counter`);
+      assert.deepEqual(rangesInText(task.prompt), [range], `${task.id}: the task text`);
+      assert.deepEqual(writingLabWordRange(task.id), range, `${task.id}: the feedback`);
     }
   }
 });

@@ -7,7 +7,7 @@ import type { LabSpeakingTopic } from '@/lib/curriculum/lab-topics.mjs';
 import type { SpeakingRoute } from '@/lib/curriculum/speaking-route.mjs';
 import SpeakingFeedbackDetails from '@/components/b1b2/SpeakingFeedbackDetails';
 import SpeakingPlanCard from '@/components/b1b2/SpeakingPlanCard';
-import { PLAN_GOALS } from '@/lib/b1b2/speaking-plan.mjs';
+import { part2PlanGoal } from '@/lib/b1b2/speaking-plan.mjs';
 import { speakingRouteForWeek } from '@/lib/curriculum/speaking-route.mjs';
 import { SECONDARY_ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
 import type { ShortSpeakingFeedback } from '@/lib/b1b2/speaking-feedback.mjs';
@@ -89,6 +89,7 @@ export default function SpeakingLab({
   const animationRef = useRef<number | null>(null);
   const languages = labTopic?.phrases ?? lessonContext?.targetVocabulary ?? keyLanguage;
   const evaluationWeek = labTopic?.week ?? grammarWeek;
+  const talkWeek = labTopic?.talkWeek ?? lessonContext?.weekNumber ?? grammarWeek;
   const labRoute: SpeakingRoute | null = labTopic ? {
     week: labTopic.week,
     prompt: labTopic.prompt,
@@ -307,7 +308,7 @@ export default function SpeakingLab({
           )}
           <SpeakingPlanCard
             part="part2"
-            goal={PLAN_GOALS.part2}
+            goal={part2PlanGoal(talkWeek)}
             phrases={languages}
             route={labRoute ?? speakingRouteForWeek(lessonContext?.weekNumber ?? grammarWeek)}
           >
@@ -408,8 +409,8 @@ export default function SpeakingLab({
               Recording live…
             </span>
           )}
-          {/* Part 1 and Part 4 answers are not the 60–90 second talk. */}
-          {isRecording && showPlanCard && <TalkTimer />}
+          {/* Part 1 and Part 4 answers are not the talk. */}
+          {isRecording && showPlanCard && <TalkTimer week={talkWeek} />}
         </div>
       )}
 
