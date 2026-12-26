@@ -30,6 +30,9 @@ export const WEEK5_CERTAIN = [
   ['There is a strange noise in the kitchen. It can be my cat.', 'There is a strange noise in the kitchen. It might be my cat.'],
   ['Someone is calling me. It can be the bank.', 'Someone is calling me. It might be the bank.'],
   ["I don't believe it. It mustn't be true.", "I don't believe it. It can't be true."],
+  ["He says that he is a prince. It mustn't be true.", "He says that he is a prince. It can't be true."],
+  ["She told me that she met the king. It mustn't be true.", "She told me that she met the king. It can't be true."],
+  ["My brother said the shop was closed. But it mustn't be true.", "My brother said the shop was closed. But it can't be true."],
   ["I don't believe it. It mustn't be real.", "I don't believe it. It can't be real."],
 ];
 /** The same, in writing and typed answers only. */
@@ -42,7 +45,6 @@ export const WEEK5_CERTAIN_WRITING = [
 /** Likely, but not certain: the second check decides. [text, corrected] */
 export const WEEK5_SECOND_CHECK = [
   ["It mustn't be true.", "It can't be true."],
-  ["He says that he is a prince. It mustn't be true.", "He says that he is a prince. It can't be true."],
   ["My phone won't turn on. It can be a virus.", "My phone won't turn on. It might be a virus."],
   ['Someone is at the door. It can be a friend.', 'Someone is at the door. It might be a friend.'],
   ["My phone won't turn on. It can be the battery or the charger.", null],

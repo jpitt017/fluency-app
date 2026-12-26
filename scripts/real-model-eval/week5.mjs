@@ -28,9 +28,10 @@ const spread = (items, count) => Array.from({ length: count }, (_, at) => items.
 export const WEEK5_TEXTS = [
   ...spread(WEEK5_CORRECT.map(same), 5),
   ...spread([...WEEK5_MISTAKES, ...PAST_RULES, ['She said she is at the cinema last night.', 'She said she was at the cinema last night.']].map(fix), 2),
-  // Apart: after another sentence, a missing It can be a note.
-  WEEK5_MISSING_IT.slice(0, 2).map(fix),
-  WEEK5_MISSING_IT.slice(2).map(fix),
+  // The two "Must be a scam." are in different texts, because a repeated phrase
+  // is skipped. "Might be" comes first: after another sentence it can be a note.
+  [WEEK5_MISSING_IT[0]].map(fix),
+  [WEEK5_MISSING_IT[2], WEEK5_MISSING_IT[1]].map(fix),
   ...spread(WEEK5_LEAVE_ALONE.filter((text) => !WEEK5_CORRECT.includes(text)).map(same), 2),
 ];
 const GUESS = { prompt: 'Look at the situation. Make a guess and give a reason.', target: "must, might or can't for a guess" };
