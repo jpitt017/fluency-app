@@ -376,7 +376,7 @@ request has 50 seconds in total, or 30 seconds when it asks only one short quest
 | Writing feedback, speaking feedback, AI partner | `openai/gpt-oss-120b` | `openai/gpt-oss-20b` |
 | Second check of each correction | `openai/gpt-oss-120b` | none |
 | Saved-word meanings | `openai/gpt-oss-120b` | `openai/gpt-oss-20b` |
-| Short checks: Rewrite, sentences, "Use it", mediation | `openai/gpt-oss-20b` | `llama-3.3-70b-versatile` |
+| Short checks: Rewrite, sentences, "Use it", mediation | `openai/gpt-oss-20b` | `openai/gpt-oss-120b` |
 | Speech to text | `whisper-large-v3-turbo` | see [`docs/SPEAKING_TRANSCRIPTION.md`](docs/SPEAKING_TRANSCRIPTION.md) for the Gemini setting |
 
 ### How long recordings are kept
