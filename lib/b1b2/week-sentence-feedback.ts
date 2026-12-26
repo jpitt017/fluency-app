@@ -1,7 +1,8 @@
 import { AI_TIME_LIMITS, createGroqClient } from './groq-client';
 import { z } from 'zod';
 import { createGroqJsonCompletion } from '@/lib/b1b2/groq-json';
-import { MAX_B1B2_SENTENCE_WORDS, simplifyToB1B2 } from '@/lib/b1b2/level-guard.mjs';
+import { allowedGrammarFor, MAX_B1B2_SENTENCE_WORDS, simplifyToB1B2, week5TypedAnswerRules } from '@/lib/b1b2/level-guard.mjs';
+import { withTenseAfterSaidKept } from '@/lib/b1b2/correct-english-guard.mjs';
 import { sanitizeLearnerText, UNTRUSTED_DATA_SYSTEM_RULE, wrapLearnerSubmission } from '@/lib/b1b2/prompt-guard';
 import { normaliseFeedback } from '@/lib/curriculum/free-text-marking.mjs';
 import { sentenceCountLabel } from '@/lib/curriculum/week-sentence-copy.mjs';
@@ -27,6 +28,8 @@ export type SentenceContext = {
   sentenceCount?: { min: number; max: number };
   /** Stable authored key for an optional deterministic Use it form check. */
   targetCheck?: string;
+  /** The week of the task: grammar from Week 5 on has its own rules. */
+  weekNumber?: number;
 };
 
 export type SentenceFeedback = {
@@ -47,7 +50,7 @@ const FeedbackSchema = z.object({
 });
 
 /** The instruction that makes the three parts come back in B1 English. */
-export function buildSentenceSystemPrompt(): string {
+export function buildSentenceSystemPrompt(weekNumber: number | null = null): string {
   return `You are a friendly CEFR B1 English teacher marking a learner's response to one writing task.
 
 ${UNTRUSTED_DATA_SYSTEM_RULE}
@@ -58,10 +61,10 @@ For a grammar repair, the required form and the key are given. A sentence that u
 
 In your JSON, include "onTarget": true only when the sentence is correct and fulfils the task. Otherwise use false.
 Never fail an answer because of capital letters, a missing final full stop, or other surface punctuation: those are handled separately. Never mention capitals or full stops in "good" or "tip".
-
+${week5TypedAnswerRules(weekNumber)}
 Answer in three parts, in your JSON:
   "good": one short sentence saying what works. Address the learner as "you".
-  "corrected": the learner's response with any mistakes fixed (at most 20 words per sentence, B1–B2 words only, using only grammar from Weeks 1–4 or the current week — no inversion, cleft sentences, or advanced passives). The corrected response must keep the learner's ideas. Don't add new information or phrases. Keep clear, correct sentences as they are: if there are no mistakes, repeat their response exactly.
+  "corrected": the learner's response with any mistakes fixed (at most 20 words per sentence, B1–B2 words only, using ${allowedGrammarFor(weekNumber)} — no inversion, cleft sentences, or advanced passives). The corrected response must keep the learner's ideas. Don't add new information or phrases. Keep clear, correct sentences as they are: if there are no mistakes, repeat their response exactly.
   "tip": one short sentence naming a specific rule in B1 words about the actual word or form that needs to change (e.g. "After 'enjoy', use -ing: I enjoy swimming"). Where a mistake comes from Spanish, name the Spanish word. Never write generic advice such as "Keep it short" or "Read it again".
 
 Rules for the wording:
@@ -114,7 +117,7 @@ export async function sentenceFeedback(
   const completion = await createGroqJsonCompletion(groq, {
     model: SENTENCE_MODEL_ID,
     messages: [
-      { role: 'system', content: buildSentenceSystemPrompt() },
+      { role: 'system', content: buildSentenceSystemPrompt(context.weekNumber) },
       { role: 'user', content: buildSentenceUserPrompt(context, answer) },
     ],
     temperature: 0,
@@ -122,6 +125,15 @@ export async function sentenceFeedback(
   });
   const parsed = FeedbackSchema.safeParse(completion.parsed);
   if (!parsed.success) return null;
+  // Both tenses are correct after said or told, so that change alone is no mistake.
+  const kept = withTenseAfterSaidKept(answer, parsed.data.corrected);
+  if (kept !== parsed.data.corrected) {
+    parsed.data.corrected = kept;
+    if (context.kind !== 'grammar-rewrite' && kept.trim() === answer.trim()) {
+      parsed.data.onTarget = true;
+      parsed.data.tip = 'You can use the present or the past after said.';
+    }
+  }
   const normalised = normaliseFeedback(parsed.data, {
     good: 'You had a go at the sentence.',
     corrected: answer,

@@ -441,8 +441,8 @@ async function checkPersonalSentence({
 
       try {
         result = item.context.kind === 'grammar-use-it'
-          ? await grammarUseItFeedback(item.context, answer, claim.previous?.answer)
-          : await sentenceFeedback(item.context, answer);
+          ? await grammarUseItFeedback({ ...item.context, weekNumber: week }, answer, claim.previous?.answer)
+          : await sentenceFeedback({ ...item.context, weekNumber: week }, answer);
         usedAi = true;
       } catch (err) {
         const failure = await providerFailureResponse({
@@ -469,7 +469,7 @@ async function checkPersonalSentence({
       });
     } else if (item.context.kind === 'grammar-use-it') {
       const grammar = result.feedback as GrammarUseItFeedback;
-      const ordered = prioritiseGrammarUseItFeedback({ target: item.context.target, prompt: item.context.prompt, answer, feedback: grammar });
+      const ordered = prioritiseGrammarUseItFeedback({ target: item.context.target, prompt: item.context.prompt, answer, feedback: grammar, weekNumber: week });
       // Case and final punctuation never decide a verdict. A genuine meaning or
       // target error cannot become a green tick just because the model says so.
       const surfaceOnly = onlySurfaceDifference(answer, grammar.corrected);
@@ -477,7 +477,9 @@ async function checkPersonalSentence({
       // high-confidence observed error may overturn a positive model verdict.
       const authoredTargetMet = grammarTarget?.checked !== true || grammarTarget.met;
       const onTarget = authoredTargetMet && !ordered.targetError && !ordered.knownError
-        && (result.onTarget || (surfaceOnly && !ordered.hasChanges));
+        && (result.onTarget || (surfaceOnly && !ordered.hasChanges)
+          // The model changed only correct English ("She said she is tired").
+          || Boolean(ordered.onlyCorrectEnglish));
       const targetFeedback = !authoredTargetMet && !ordered.targetError && !ordered.meaningError
         ? (grammarTarget?.message ?? ordered.feedback.target)
         : ordered.feedback.target;
