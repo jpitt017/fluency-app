@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { weekDetails } from '../../lib/curriculum/content/week-details.mjs';
 import { markInputAnswer, projectInputQuestions } from '../../lib/curriculum/input-marking.mjs';
 
 const details = JSON.parse(readFileSync(new URL('../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json', import.meta.url)));
@@ -61,7 +62,8 @@ test('all eight gist items use the rewritten main-idea choices and a detailed co
 test('every input item has an adequate draft reason and an exact source line', () => {
   const bank = JSON.parse(readFileSync(new URL('../../lib/curriculum/input-reasons.json', import.meta.url)));
   assert.equal(bank.reasonStatus, 'draft, pending teacher review');
-  assert.equal(bank.items.length, 80);
+  // Weeks 1–4 here; week-5-reading-listening.test.mjs checks Week 5.
+  assert.equal(bank.items.filter((item) => item.week <= 4).length, 80);
   const ids = new Set();
   for (const skill of ['reading', 'listening']) for (const week of details[skill].weeks) for (const question of week.questions) {
     const rows = bank.items.filter(item => item.id === question.id && item.week === week.week && item.skill === skill);
@@ -100,13 +102,16 @@ test('every input item has an adequate draft reason and an exact source line', (
 });
 
 test('teacher review table includes all question IDs and is labelled draft', () => {
-  const table = readFileSync(new URL('../../docs/teacher-review/reading-listening-reasons-weeks-01-04.md', import.meta.url), 'utf8');
-  assert.match(table, /draft, pending teacher review/);
+  const read = (weeks) => readFileSync(new URL(`../../docs/teacher-review/reading-listening-reasons-weeks-${weeks}.md`, import.meta.url), 'utf8');
+  const first = read('01-04');
+  assert.match(first, /draft, pending teacher review/);
+  const second = read('05-08');
+  assert.match(second, /second-teacher review pending/);
   const bank = JSON.parse(readFileSync(new URL('../../lib/curriculum/input-reasons.json', import.meta.url)));
   const escape = value => String(value).replace(/\|/g, '\\|').replace(/\n/g, ' ');
   for (const item of bank.items) {
     const cells = [item.week, item.id, item.question, item.key, item.reason, (item.sourceLines ?? [item.sourceLine]).join(' / ')];
-    assert.ok(table.includes(`| ${cells.map(escape).join(' | ')} |`), item.id);
+    assert.ok((item.week <= 4 ? first : second).includes(`| ${cells.map(escape).join(' | ')} |`), item.id);
   }
 });
 
@@ -132,7 +137,7 @@ test('every reading and listening item can explain its answer', () => {
 
 test('input-reasons.json never drifts from the item it explains', () => {
   for (const entry of reasons.items) {
-    const item = details[entry.skill]?.weeks.find((week) => week.week === entry.week)
+    const item = weekDetails[entry.skill]?.weeks.find((week) => week.week === entry.week)
       ?.questions.find((question) => question.id === entry.id);
     assert.ok(item, `${entry.id} is in input-reasons.json but not in the item bank`);
     assert.equal(item.question, entry.question, `${entry.id} question text changed`);
