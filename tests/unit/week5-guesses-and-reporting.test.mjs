@@ -130,10 +130,9 @@ test('the second AI check can stop a guess that may be correct, not a clear mist
       }
     };
     const correct = { original_correct: 'yes', corrected_correct: 'yes', same_meaning: 'yes' };
-    await kept("My phone won't turn on. It can be the battery.", { ...correct, expected: 0 });
+    await kept("My phone won't turn on. It can be a virus.", { ...correct, expected: 0 });
     await kept('She said me that she was tired.', { ...correct, expected: 1 });
     await kept('She told that it was fake.', { ...correct, expected: 1 });
-    await kept("It mustn't be true.", { original_correct: 'no', corrected_correct: 'yes', same_meaning: 'no', expected: 1 });
-    await kept("My phone won't turn on. It can be the battery.", { original_correct: 'no', corrected_correct: 'yes', same_meaning: 'no', expected: 1 });
+    // tests/unit/week5-limits.test.mjs has the certain and the likely guesses.
   } finally { console.info = log; }
 });

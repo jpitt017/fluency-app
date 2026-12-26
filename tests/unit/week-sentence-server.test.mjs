@@ -645,6 +645,7 @@ test('the real model-response schema requires a boolean verdict', async () => {
     '@/lib/curriculum/free-text-marking.mjs': sentenceMarking,
     '@/lib/b1b2/level-guard.mjs': levelGuard,
     '@/lib/b1b2/correct-english-guard.mjs': await import('../../lib/b1b2/correct-english-guard.mjs'),
+    '@/lib/curriculum/week5-grammar-rules.mjs': await import('../../lib/curriculum/week5-grammar-rules.mjs'),
     '@/lib/curriculum/week-sentence-copy.mjs': copyChecks,
   });
   const context = { prompt: 'Write a sentence.', target: 'used to', kind: 'grammar-use-it' };

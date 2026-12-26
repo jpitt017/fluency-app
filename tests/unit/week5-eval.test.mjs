@@ -51,8 +51,26 @@ test('Week 5 test: it stops at the budget, at the request limit and at a Groq li
   assert.match(busy.report, /The live app shares this limit/);
 });
 
+test("Week 5 test: the report saves the second check's reason", async () => {
+  const no = async (params) => (/independent English correction verifier/.test(params.messages[0].content)
+    ? reply({ edits: JSON.parse(params.messages[1].content.split('\n').slice(1).join('\n')).edits.map(({ id }) => ({ id, original_correct: 'yes', corrected_correct: 'yes', same_meaning: 'no' })) }) : goodGroq(params));
+  const result = await runWeek5({ pacing, create: no });
+  const row = result.rows.find((item) => item.skill === 'writing' && item.text === "It mustn't be true.");
+  assert.equal(row.outcome, 'mistake not corrected');
+  assert.equal(row.secondCheck[0].originalCorrect, 'yes');
+  assert.match(result.report, /It mustn't be true\. \|[^\n]*learner's words correct: yes, correction correct: yes, same meaning: no/);
+});
+
+test('Week 5 test: She said "me too" is accepted, She told me too is not', async () => {
+  for (const [after, outcome] of [['She said "me too".', 'right'], ['She said, “Me too.”', 'right']]) {
+    const result = await runWeek5({ pacing, create: async (params) => (/independent English/.test(params.messages[0].content) || !params.messages[1].content.includes('She said me too.') ? goodGroq(params)
+      : reply({ corrections: [{ original: 'She said me too.', corrected_sentence: after, explanation: 'Use quotation marks for the words that she said.', category: 'punctuation' }] })) });
+    for (const row of result.rows.filter((item) => item.text === 'She said me too.')) assert.equal(row.outcome, outcome, row.after);
+  }
+});
+
 test('Week 5 test: invented sentences only, both ways of checking', () => {
-  assert.equal(WEEK5_TEXTS.length, 8);
+  assert.equal(WEEK5_TEXTS.length, 10);
   assert.equal(WEEK5_TYPED.length, 12);
   assert.equal(WEEK5_SENTENCE_ANSWERS.length, 6);
 });

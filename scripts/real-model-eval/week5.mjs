@@ -10,13 +10,14 @@ import { sentenceFeedback } from '../../lib/b1b2/week-sentence-feedback.ts';
 import { prioritiseGrammarUseItFeedback } from '../../lib/curriculum/grammar-use-it-priority.mjs';
 import { onlySurfaceDifference } from '../../lib/curriculum/answer-feedback.mjs';
 import { PAST_RULES, WEEK5_CORRECT, WEEK5_MISSING_IT, WEEK5_MISTAKES } from '../../tests/fixtures/week5-grammar.mjs';
+import { WEEK5_LEAVE_ALONE } from '../../tests/fixtures/week5-limits.mjs';
 import { createBudget, PRICES, safeError, STOP_MESSAGES } from './budget.mjs';
 import { pacedCompletion } from './rate-limit.mjs';
 import { speaking, writing } from './task50.mjs';
 import { changedSentences } from './task50-report.mjs';
 
 export const BUDGET_USD_PER_RUN = 0.5;
-export const MAX_REQUESTS_PER_RUN = 80;
+export const MAX_REQUESTS_PER_RUN = 100;
 const WEEK = 5;
 const same = (text) => ({ text, wanted: text });
 const fix = ([text, wanted]) => ({ text, wanted });
@@ -28,6 +29,7 @@ export const WEEK5_TEXTS = [
   ...spread(WEEK5_CORRECT.map(same), 5),
   ...spread([...WEEK5_MISTAKES, ...PAST_RULES, ['She said she is at the cinema last night.', 'She said she was at the cinema last night.']].map(fix), 2),
   WEEK5_MISSING_IT.map(fix),
+  ...spread(WEEK5_LEAVE_ALONE.filter((text) => !WEEK5_CORRECT.includes(text)).map(same), 2),
 ];
 const GUESS = { prompt: 'Look at the situation. Make a guess and give a reason.', target: "must, might or can't for a guess" };
 const REPORT = { prompt: 'Your friend told you some news. Say what your friend said.', target: 'said (that) or told + person' };
@@ -44,16 +46,42 @@ export const WEEK5_TYPED = [
 /** Vocabulary sentences and rewrites use another prompt. */
 export const WEEK5_SENTENCE_ANSWERS = WEEK5_TYPED.filter(({ text }) => /^(?:It must be|It will|She said she is|He told|It must to|She said me)/.test(text));
 
+/** "She said "me too"." is the same correct sentence with quotation marks. */
+const ME_TOO = /\bsaid,? ["'“‘]?me (?:too|neither)\b/i;
+const letters = (text) => String(text).toLowerCase().replace(/[^\p{L}\p{N} ]/gu, '').replace(/\s+/g, ' ').trim();
+const matches = (after, wanted) => after === wanted || (ME_TOO.test(wanted) && letters(after) === letters(wanted));
+
+/** What the second check said about each edit: read from its request and answer. */
+export function secondCheckAnswers(params, result) {
+  if (!params.messages[0].content.startsWith('You are an independent English correction verifier')) return [];
+  try {
+    const user = params.messages[1].content;
+    const asked = JSON.parse(user.slice(user.indexOf('\n') + 1)).edits;
+    const answers = JSON.parse(result.choices[0].message.content).edits;
+    return asked.map(({ id, sentence, original, corrected }) => {
+      const answer = answers.find((entry) => entry.id === id) ?? {};
+      return { sentence, original, corrected, originalCorrect: answer.original_correct ?? null, correctedCorrect: answer.corrected_correct ?? null, sameMeaning: answer.same_meaning ?? null };
+    });
+  } catch { return [{ unreadable: true }]; }
+}
+const inWords = (answer) => (answer.unreadable ? 'the answer was not readable'
+  : `“${answer.original}” → “${answer.corrected}”: learner's words correct: ${answer.originalCorrect}, correction correct: ${answer.correctedCorrect}, same meaning: ${answer.sameMeaning}`);
+
 export async function runWeek5({ create, runs = 1, pacing = {}, log = () => {}, save = () => {} }) {
   const budget = createBudget(BUDGET_USD_PER_RUN * runs);
   const paced = pacedCompletion(budget.guard(create), { intervalMs: 2500, ...pacing });
   const rows = [];
   let backupRefused = 0;
+  let secondChecks = [];
   const client = { chat: { completions: { create: async (params) => {
     // Only the usual models are measured. A backup with no price is refused.
     if (!PRICES[params.model]) { backupRefused += 1; throw new Error('The backup model is not part of this test.'); }
     if (budget.state.requests >= MAX_REQUESTS_PER_RUN * runs) throw budget.stop('requests');
-    try { return await paced.call(params); } catch (error) {
+    try {
+      const result = await paced.call(params);
+      secondChecks.push(...secondCheckAnswers(params, result));
+      return result;
+    } catch (error) {
       if (safeError(error).status === 429) throw budget.stop('rate_limit');
       throw error;
     }
@@ -63,13 +91,17 @@ export async function runWeek5({ create, runs = 1, pacing = {}, log = () => {}, 
   /** One check. What fails is reported as not checked, never as a result. */
   async function check(run, skill, items, ask) {
     if (budget.state.stopped) return;
+    secondChecks = [];
     try {
       const results = await ask();
       items.forEach((item, index) => {
         const { after, incomplete, onTarget } = results[index];
         const correct = item.wanted === item.text;
-        const ok = after === item.wanted && (onTarget === undefined || onTarget === correct);
-        add({ run, skill, text: item.text, wanted: item.wanted, after, onTarget, outcome: incomplete && !ok ? 'not checked' : ok ? 'right' : correct ? 'correct English changed' : 'mistake not corrected' });
+        const ok = matches(after, item.wanted) && (onTarget === undefined || onTarget === correct);
+        add({ run, skill, text: item.text, wanted: item.wanted, after, onTarget,
+          // Everything the second check read in this sentence; none = it was not asked.
+          secondCheck: secondChecks.filter((answer) => answer.unreadable || item.text.includes(answer.sentence) || answer.sentence.includes(item.text)),
+          outcome: incomplete && !ok ? 'not checked' : ok ? 'right' : correct ? 'correct English changed' : 'mistake not corrected' });
       });
     } catch (error) {
       for (const item of items) add({ run, skill, text: item.text, wanted: item.wanted, outcome: 'not checked', error: budget.state.stopped ? 'test stopped' : safeError(error).message });
@@ -116,7 +148,7 @@ export function week5Report(rows, budget, { runs, expected }) {
   const section = (outcome) => {
     const list = rows.filter((row) => row.outcome === outcome);
     return [`## ${outcome[0].toUpperCase()}${outcome.slice(1)}: ${list.length}`, '', ...(list.length
-      ? ['| Run | Where | Sentence | Should be | Result |', '| --- | --- | --- | --- | --- |', ...list.map((row) => `| ${[row.run, row.skill, row.text, row.wanted, row.error ?? row.after].map(cell).join(' | ')} |`)]
+      ? ['| Run | Where | Sentence | Should be | Result | Marked right | Second check |', '| --- | --- | --- | --- | --- | --- | --- |', ...list.map((row) => `| ${[row.run, row.skill, row.text, row.wanted, row.error ?? row.after, row.onTarget ?? '', /typed/.test(row.skill) ? '' : row.secondCheck?.map(inWords).join('; ') || 'not asked'].map(cell).join(' | ')} |`)]
       : ['None.']), ''];
   };
   return [

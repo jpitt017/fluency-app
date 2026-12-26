@@ -102,18 +102,20 @@ test('Use it checks: a reported statement', () => {
 const check = (answer, corrected, point, weekNumber = 5) => prioritiseGrammarUseItFeedback({ target: "must, might or can't for a guess", answer, weekNumber, feedback: { target: point, otherPoints: [], corrected } });
 
 test('typed answers: Must be a scam becomes It must be a scam', () => {
-  for (const suggestion of ['Must be a scam.', 'It must be a scam.']) {
+  // Alone, it can be a note, so the AI must agree.
+  assert.equal(check('Must be a scam.', 'Must be a scam.', '').feedback.corrected, 'Must be a scam.');
+  for (const suggestion of ['It must be a scam.', 'It must be a scam!']) {
     const result = check('Must be a scam.', suggestion, 'Add it.');
     assert.equal(result.feedback.corrected, 'It must be a scam.');
     assert.equal(result.knownError, true);
     assert.match(result.feedback.target, /start with a subject/);
   }
-  assert.equal(check('I got a message. Must be a scam.', 'I got a message. Must be a scam.', '').feedback.corrected, 'I got a message. It must be a scam.');
+  assert.equal(check('I got a strange message. Must be a scam.', 'I got a strange message. Must be a scam.', '').feedback.corrected, 'I got a strange message. It must be a scam.');
 });
 
 test('typed answers: the other clear mistakes, even when the model missed them', () => {
   for (const [answer, result] of [
-    ['It must to be a scam.', 'It must be a scam.'], ["It mustn't be true.", "It can't be true."],
+    ['It must to be a scam.', 'It must be a scam.'], ["I don't believe it. It mustn't be true.", "I don't believe it. It can't be true."],
     ['She said me that she was tired.', 'She told me that she was tired.'], ['She told that it was fake.', 'She said that it was fake.'],
   ]) {
     assert.equal(check(answer, answer, '').feedback.corrected, result);
