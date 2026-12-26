@@ -514,6 +514,7 @@ test('delete on device A → device B reload → week page shows server state an
     '@/lib/curriculum/learner-week': {}, '@/lib/curriculum/syllabus': { getWeek: () => null },
     '@/lib/curriculum/week-speaking-support': {}, '@/lib/curriculum/week-models': {},
     '@/lib/b1b2/prompt-guard': { sanitizeLearnerText: () => ({ text: '' }) },
+    '@/lib/b1b2/talk-length.mjs': { talkPartLabel: () => '' },
     '@/lib/b1b2/speaking-part3.mjs': speakingPart3, '@/lib/b1b2/part3-feedback.mjs': { buildPart3Feedback: () => ({}) },
     '@/lib/b1b2/verbatim-transcription.mjs': verbatimTranscription, '@/lib/b1b2/learner-transcription.mjs': learnerTranscription,
     '@/lib/b1b2/pronunciation-flags.mjs': pronunciationFlags, '@/lib/curriculum/pronunciation-support.mjs': pronunciationSupport,

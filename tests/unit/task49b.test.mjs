@@ -43,7 +43,7 @@ test('7.17: the practice checklist gives the real speaking time in every week', 
   const topics = read('supabase-b1-b2/content/curriculum/lab-topics.json') + read('supabase-b1-b2/content/curriculum/speaking-routes-weeks-01-04.json');
   assert.doesNotMatch(topics, /about a minute/);
   assert.match(topics, /60–90 seconds/);
-  assert.match(read('src/app/labs/[tool]/page.tsx'), /Speak for 60–90 seconds\./);
+  assert.match(read('src/app/labs/[tool]/page.tsx'), /`Speak for \$\{talkLength\(weekNumber\)\.text\}\. The app/);
 });
 
 test('7.18: 0.8× and 1×, and a linking example from the week’s own sentence', () => {

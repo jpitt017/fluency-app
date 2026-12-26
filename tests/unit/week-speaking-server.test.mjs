@@ -20,6 +20,7 @@ import * as savedRecording from '../../lib/b1b2/saved-recording.mjs';
 import { legacyRecordingKeyFixture } from '../helpers/legacy-recording-key-fixture.mjs';
 import * as verbatimTranscription from '../../lib/b1b2/verbatim-transcription.mjs';
 import * as learnerTranscription from '../../lib/b1b2/learner-transcription.mjs';
+import * as talkLength from '../../lib/b1b2/talk-length.mjs';
 import * as speakingCorrections from '../../lib/b1b2/speaking-corrections.mjs';
 import * as pronunciationFlags from '../../lib/b1b2/pronunciation-flags.mjs';
 import * as pronunciationSupport from '../../lib/curriculum/pronunciation-support.mjs';
@@ -216,6 +217,7 @@ function fixture(options = {}) {
     '@/lib/curriculum/learner-week': { loadLearnerWeek: async () => ({ speakingPrompt: 'Tell me about a change.' }) },
     '@/lib/b1b2/verbatim-transcription.mjs': verbatimTranscription,
     '@/lib/b1b2/learner-transcription.mjs': learnerTranscription,
+    '@/lib/b1b2/talk-length.mjs': talkLength,
     '@/lib/b1b2/speaking-corrections.mjs': speakingCorrections,
     '@/lib/b1b2/pronunciation-flags.mjs': pronunciationFlags,
     '@/lib/curriculum/pronunciation-support.mjs': pronunciationSupport,

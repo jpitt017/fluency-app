@@ -16,8 +16,8 @@ were changed. Week 5 stays `draft`, so learners can't see it.
 250–350 words (200–250 before), listening is 2–3 minutes (1.5 before) and writing is 150–180 words (120–150 before).
 The content check needs the 150–180 range.
 
-**Talk length (decided):** 60–90 seconds in Week 5, 90 seconds in Week 6, 2 minutes from Week 7. The syllabus still says
-2 minutes for Weeks 5–8. It has not been changed yet.
+**Talk length (decided):** 60–90 seconds in Week 5, 90 seconds in Week 6, 2 minutes from Week 7. The app and
+the syllabus rows for Weeks 5–8 say this now (#255). The syllabus rows for Weeks 9–32 are a decision for later.
 
 ## 1. Learning goals
 
@@ -247,7 +247,7 @@ This is different from the Week 5 topic already in the Labs (*choosing a phone f
 - **Words:** *device, virus, convince, very, video, save, have, receive*.
 - **Pairs:** *very / berry, vest / best, vote / boat*.
 
-**New sentence (agreed, not in the app yet):**
+**New sentence (in the app, #255):**
 
 | | |
 | --- | --- |
@@ -256,7 +256,7 @@ This is different from the Week 5 topic already in the Labs (*choosing a phone f
 | Linking | *saved_every*: the /d/ joins the next word, like "save-devery" |
 | Said | /aɪv ˈseɪvd ˈevri ˈvɪdiəʊ ɒn maɪ ˈnjuː dɪˈvaɪs/ |
 
-**New key phrases (planned):**
+**New key phrases (in the app, #255):**
 
 | Phrase | British IPA | Stress | Weak or light part | Tip |
 | --- | --- | --- | --- | --- |
@@ -306,7 +306,7 @@ This is different from the Week 5 topic already in the Labs (*choosing a phone f
 
 ## 8. Technical work before Week 5 can open
 
-**Finished: PR 1 and PR 2 (#249) and PR 6 (#250).** The rest is still open. Based on
+**Finished: PR 1 and PR 2 (#249), PR 6 (#250), PR 10 and PR 12 (#255).** The rest is still open. Based on
 [`BEFORE_WEEKS_5_PLUS.md`](../BEFORE_WEEKS_5_PLUS.md) and a read-only look at the code. The live database was not opened.
 
 **How we work (decided):** do this once for Weeks 5–32, in small separate PRs, with **one migration PR at a time**. Close the open-week
@@ -353,12 +353,12 @@ again before choosing a number.
      "reported speech" rules too.
    - Update the writing targets, the "Use it" checks and the level guard, which still says "Weeks 1–4".
 9. **PR 9: Review and Labs.** `week-vocab-review.ts` must also look in the new deck. Show the Week 5 help level ("Need help?").
-10. **PR 10: talk length.** Change the syllabus and the talk timer to 60–90 seconds, 90 seconds, then 2 minutes. Wait for the owner's go-ahead.
+10. **PR 10: talk length.** Done in #255: the syllabus (Weeks 5–8) and the app say 60–90 seconds, 90 seconds, then 2 minutes. It is a target: a shorter talk does not lower the feedback.
 
 **D. Content**
 
 11. **PR 11: Week 5 content**, with answers, reasons, wrong-answer notes and Spanish notes. Keep the week `draft`. Mix the answer order and review every detail question.
-12. **PR 12: small fixes.** The new v-sound sentence and key phrases. Ten Writing Lab tasks for Weeks 5–8 say 140–190 words; the syllabus says 150–180.
+12. **PR 12: small fixes.** Done in #255: the new v-sound sentence and key phrases, and 150–180 words in the ten Writing Lab tasks for Weeks 5–8. A teacher still checks the IPA and stress.
 13. The teacher's review, then a second teacher's review.
 
 **E. Audio**
@@ -384,13 +384,13 @@ again before choosing a number.
 
 | | Topic | Decision |
 | --- | --- | --- |
-| 1 | Talk length | 60–90 seconds in Week 5, 90 seconds in Week 6, 2 minutes from Week 7. The syllabus file is not changed yet. |
+| 1 | Talk length | 60–90 seconds in Week 5, 90 seconds in Week 6, 2 minutes from Week 7. The syllabus file is changed for Weeks 5–8 (#255). |
 | 2 | Deduction about the past (*must have gone*) | Recognise it only this week. Practise it in Week 17. |
 | 3 | Level of the grammar | Keep it at B1: present forms and simple reported statements only. |
 | 4 | Tenses in reported statements | Teach the change. If it isn't clear whether something is still true, accept present and past. Never mark *She said she is tired* wrong only because of the tense. |
 | 5 | Word levels | Checked in the English Vocabulary Profile (British English) on 25 December 2026. Seven B2 words were replaced with B1 words. Final list: 12 B1 words, 2 B2 words (*log in, turn out*) and *scam*, which is not listed and counts as B2. |
 | 6 | Scams as a topic | Yes. The listening is light, and learners can invent their story. |
-| 7 | The v sound | Use *I've saved every video on my new device*, with new key phrases, stress and linking (section 5). The app is not changed yet. |
+| 7 | The v sound | Use *I've saved every video on my new device*, with new key phrases, stress and linking (section 5). The app is changed (#255). |
 | 8 | Writing task | Forum post. |
 | 9 | Catalan notes | Spanish on every card. Catalan only where the mistake is different. |
 | 10 | Opening | Technical work once for Weeks 5–32, in small PRs, one migration PR at a time. Close the open-week gap first. Then open Week 5 alone as a pilot. |

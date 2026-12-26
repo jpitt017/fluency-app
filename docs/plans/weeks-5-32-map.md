@@ -12,7 +12,7 @@ database changes. Weeks 5–32 stay hidden from learners.
   from the word bank already in the repo (`*` is copied from it). The 12 bank words are all used in Weeks 9–16.
 - R = reading, L = listening, W3 = Week 3. All texts will be original.
 - **Talk length (decided by the teacher):** 60–90 seconds in Week 5, 90 seconds in Week 6, 2 minutes from Week 7. The syllabus file
-  still says 2 minutes for Weeks 5–8 and has not been changed yet. Other lengths follow the syllabus.
+  has been changed for Weeks 5–8. Other lengths follow the syllabus.
 
 | Week | Theme | Grammar (syllabus) | Main vocabulary | Reading and listening | Speaking | Writing | Reviews |
 | --- | --- | --- | --- | --- | --- | --- | --- |

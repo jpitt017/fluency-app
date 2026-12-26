@@ -832,10 +832,10 @@
       "type": "informal email",
       "reader": "a friend",
       "purpose": "explain a new way to travel and invite a friend to try it",
-      "prompt": "Email a friend about changing how you travel to work or college. Say why you made the change, what has been difficult and invite them to try it with you. Write 140–190 words.",
+      "prompt": "Email a friend about changing how you travel to work or college. Say why you made the change, what has been difficult and invite them to try it with you. Write 150–180 words.",
       "wordRange": [
-        140,
-        190
+        150,
+        180
       ],
       "plan": [
         {
@@ -915,10 +915,10 @@
       "type": "informal email",
       "reader": "a friend",
       "purpose": "describe an online course and give practical advice",
-      "prompt": "Email a friend who wants to take an online course. Describe one you have tried, explain its benefits and difficulties, and offer advice. Write 140–190 words.",
+      "prompt": "Email a friend who wants to take an online course. Describe one you have tried, explain its benefits and difficulties, and offer advice. Write 150–180 words.",
       "wordRange": [
-        140,
-        190
+        150,
+        180
       ],
       "plan": [
         {
@@ -998,10 +998,10 @@
       "type": "formal email",
       "reader": "a library manager",
       "purpose": "suggest digital support for local residents",
-      "prompt": "Email your library manager suggesting a free session on using digital services. Explain who would benefit, suggest what it should cover and offer to help. Write 140–190 words.",
+      "prompt": "Email your library manager suggesting a free session on using digital services. Explain who would benefit, suggest what it should cover and offer to help. Write 150–180 words.",
       "wordRange": [
-        140,
-        190
+        150,
+        180
       ],
       "plan": [
         {
@@ -1080,10 +1080,10 @@
       "type": "formal email",
       "reader": "an event organiser",
       "purpose": "request a change to reduce waste at an event",
-      "prompt": "Email the organiser of a local outdoor event. Explain a waste problem you noticed, suggest two improvements and ask how visitors can help. Write 140–190 words.",
+      "prompt": "Email the organiser of a local outdoor event. Explain a waste problem you noticed, suggest two improvements and ask how visitors can help. Write 150–180 words.",
       "wordRange": [
-        140,
-        190
+        150,
+        180
       ],
       "plan": [
         {
@@ -1162,10 +1162,10 @@
       "type": "review",
       "reader": "readers of a student website",
       "purpose": "evaluate a study app and recommend it to suitable learners",
-      "prompt": "Write a review of an app that helps people study. Describe how you used it, discuss its strengths and weaknesses, and say who would benefit. Write 140–190 words.",
+      "prompt": "Write a review of an app that helps people study. Describe how you used it, discuss its strengths and weaknesses, and say who would benefit. Write 150–180 words.",
       "wordRange": [
-        140,
-        190
+        150,
+        180
       ],
       "plan": [
         {
@@ -1245,10 +1245,10 @@
       "type": "review",
       "reader": "readers of a town website",
       "purpose": "review a repair event and recommend improvements",
-      "prompt": "Write a review of a community repair event. Describe what happened, assess the help offered and say whether you would recommend it. Write 140–190 words.",
+      "prompt": "Write a review of a community repair event. Describe what happened, assess the help offered and say whether you would recommend it. Write 150–180 words.",
       "wordRange": [
-        140,
-        190
+        150,
+        180
       ],
       "plan": [
         {
@@ -1328,10 +1328,10 @@
       "type": "article",
       "reader": "readers of a student magazine",
       "purpose": "explain how to check online information",
-      "prompt": "Write an article for a student magazine about checking information online. Explain why it matters and give readers practical advice. Write 140–190 words.",
+      "prompt": "Write an article for a student magazine about checking information online. Explain why it matters and give readers practical advice. Write 150–180 words.",
       "wordRange": [
-        140,
-        190
+        150,
+        180
       ],
       "plan": [
         {
@@ -1410,10 +1410,10 @@
       "type": "article",
       "reader": "readers of a local magazine",
       "purpose": "encourage people to try a greener habit",
-      "prompt": "Write an article for a local magazine about one change that could reduce waste at home. Describe the change and explain how readers could start. Write 140–190 words.",
+      "prompt": "Write an article for a local magazine about one change that could reduce waste at home. Describe the change and explain how readers could start. Write 150–180 words.",
       "wordRange": [
-        140,
-        190
+        150,
+        180
       ],
       "plan": [
         {
@@ -1492,10 +1492,10 @@
       "type": "essay",
       "reader": "your English teacher",
       "purpose": "discuss the benefits and limits of online learning",
-      "prompt": "Your English teacher has asked you to write an essay. Can online learning replace classroom lessons? Discuss both ways of learning and give your opinion. Write 140–190 words.",
+      "prompt": "Your English teacher has asked you to write an essay. Can online learning replace classroom lessons? Discuss both ways of learning and give your opinion. Write 150–180 words.",
       "wordRange": [
-        140,
-        190
+        150,
+        180
       ],
       "plan": [
         {
@@ -1574,10 +1574,10 @@
       "type": "essay",
       "reader": "your English teacher",
       "purpose": "consider responsibility for reducing waste",
-      "prompt": "Your English teacher has asked you to write an essay. Should individuals or businesses do more to reduce waste? Discuss both responsibilities and give your opinion. Write 140–190 words.",
+      "prompt": "Your English teacher has asked you to write an essay. Should individuals or businesses do more to reduce waste? Discuss both responsibilities and give your opinion. Write 150–180 words.",
       "wordRange": [
-        140,
-        190
+        150,
+        180
       ],
       "plan": [
         {

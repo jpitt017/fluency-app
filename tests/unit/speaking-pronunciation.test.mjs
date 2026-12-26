@@ -152,3 +152,21 @@ test('confirmed teaches /d/ after the final voiced consonant, not after the vowe
   assert.match(confirmed.tip, /after the voiced \/m\//);
   assert.match(confirmed.tip, /adds no syllable/);
 });
+
+test('Week 5 practises the v sound with its own sentence and three key phrases', () => {
+  const week = pronunciationWeek(5);
+  assert.equal(week.focusKey, 'v-sound');
+  assert.equal(week.model, "I've saved every video on my new device.");
+  assert.equal(week.modelStress.toLowerCase(), week.model.toLowerCase());
+  assert.equal(week.linking, 'saved_every');
+  assert.deepEqual(week.keyPhrases.map(({ phrase, ipa }) => [phrase, ipa]), [
+    ["I've saved", '/aɪv ˈseɪvd/'],
+    ['every video', '/ˈevri ˈvɪdiəʊ/'],
+    ['new device', '/ˈnjuː dɪˈvaɪs/'],
+  ]);
+  for (const { phrase, stress } of week.keyPhrases) {
+    assert.ok(week.model.includes(phrase), phrase);
+    assert.match(phrase, /v/, `${phrase} has a v sound`);
+    assert.equal(stress.toLowerCase(), phrase.toLowerCase());
+  }
+});
