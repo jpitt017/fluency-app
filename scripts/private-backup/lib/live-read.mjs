@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import pg from 'pg';
 import { BackupProblem, LIVE_PROJECT_NAME, LIVE_PROJECT_REF } from './common.mjs';
 import { programEnv, startProgram, SUPABASE_CA } from './programs.mjs';
+import { withoutAddedCr } from './windows-text.mjs';
 
 /**
  * Everything the backup tool can do to a project. There is no write function:
@@ -60,11 +61,11 @@ export async function openReadOnly(target, password) {
   };
 }
 
-/** pg_dump of the same moment as `openReadOnly`. Its output goes only to us. */
-export function startDump(program, target, password, snapshot, args) {
+/** pg_dump of the same moment as `openReadOnly`. `output` goes only to us, in memory. */
+export function startDump(program, target, password, snapshot, args, platform = process.platform) {
   const run = startProgram(program, ['--no-password', '--encoding=UTF8', '--quote-all-identifiers', `--snapshot=${snapshot}`, ...args], programEnv(target.db, password));
   run.child.stdin.end();
-  return run;
+  return { ...run, output: platform === 'win32' ? [run.child.stdout, withoutAddedCr()] : [run.child.stdout] };
 }
 
 /** The only way to the file store: GET one file, or GET the list of buckets. */

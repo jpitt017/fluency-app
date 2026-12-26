@@ -99,10 +99,10 @@ export function meter(onBytes = () => {}) {
   return stream;
 }
 
-/** Encrypt a stream straight into a new file. Plain data never touches the disk. */
+/** Encrypt a stream (or a chain of them) straight into a new file. Plain data never touches the disk. */
 export async function sealToFile(source, { file, key, salt, name, before = [], onBytes }) {
   const counted = meter(onBytes);
-  await pipeline(source, counted, ...before, sealer(key, salt, name), createWriteStream(file, { flags: 'wx', flush: true, mode: 0o600 }));
+  await pipeline(...[source].flat(), counted, ...before, sealer(key, salt, name), createWriteStream(file, { flags: 'wx', flush: true, mode: 0o600 }));
   return counted.result();
 }
 
