@@ -1,3 +1,4 @@
+import { weekAccessFor } from '../helpers/week-access.mjs';
 import assert from 'node:assert/strict';
 import { groqClientModules } from '../helpers/groq-client-modules.mjs';
 import { readFileSync } from 'node:fs';
@@ -110,6 +111,7 @@ async function postMediation(answer) {
     'next/server': { NextResponse: { json: (body, init = {}) => ({ body, status: init.status ?? 200 }) } }, ...groqClientModules(),
     '@/lib/curriculum/learner-messages.mjs': { LEARNER_MESSAGES: {} },
     '@/utils/supabase/server': { createServerSupabase: async () => ({ auth: { getUser: async () => ({ data: { user: { id: 'learner-1' } } }) }, from: () => table }) },
+    '@/lib/curriculum/week-access': weekAccessFor(4),
     '@/lib/b1b2/ai-guard': { enforceAiUsage: async () => ({ allowed: true, userId: 'learner-1', headers: {} }) },
     '@/lib/b1b2/groq-json': { createGroqJsonCompletion: async () => ({ parsed: answer() }) },
     '@/lib/b1b2/feedback-schema': { CorrectionItemSchema: { safeParse: () => ({ success: false }) }, persistLearnerErrors: async () => {} },

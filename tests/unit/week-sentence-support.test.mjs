@@ -1,3 +1,4 @@
+import { weekAccess } from '../helpers/week-access.mjs';
 import * as learnerMessages from '../../lib/curriculum/learner-messages.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -255,10 +256,10 @@ function exampleRoute(currentWeek) {
       if (name === '@/utils/supabase/server') return { createServerSupabase: async () => ({
         auth: { getUser: async () => ({ data: { user: currentWeek === undefined ? null : { id: 'learner' } } }) },
       }) };
-      if (name === '@/lib/curriculum/stored-current-week') return { readStoredCurrentWeek: async (_client, id) => {
+      if (name === '@/lib/curriculum/week-access') return weekAccess((_client, id) => {
         assert.equal(id, 'learner');
-        return currentWeek;
-      } };
+        return currentWeek === null ? null : { currentWeek, role: 'learner' };
+      });
       if (name === '@/lib/curriculum/week-sentence-support') return { sentenceSupport: (week, id) => {
         if (id.startsWith(`W${week}-`)) return grammar.weeks.find((entry) => entry.week === week)?.items.find((entry) => entry.id === id) ?? null;
         if (id.startsWith(`V${week}-`)) return vocabulary.items.find((entry) => entry.id === id) ?? null;

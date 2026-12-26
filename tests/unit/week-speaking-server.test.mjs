@@ -1,3 +1,4 @@
+import { weekAccessFor } from '../helpers/week-access.mjs';
 import * as recordingRetention from '../../lib/b1b2/recording-retention.mjs';
 import { groqClientModules } from '../helpers/groq-client-modules.mjs';
 import * as learnerMessages from '../../lib/curriculum/learner-messages.mjs';
@@ -173,6 +174,7 @@ function fixture(options = {}) {
     '@/lib/b1b2/model-marks.mjs': modelMarks,
     '@/lib/b1b2/week-speaking-checks.mjs': weekSpeakingChecks,
     '@/lib/b1b2/week-speaking-recordings.mjs': { parseWeekSpeakingTakePath },
+    '@/lib/curriculum/week-access': weekAccessFor(options.currentWeek ?? 1),
     '@/lib/b1b2/ai-guard': { enforceAiUsage: async (_client, endpoint, units) => {
       events.push(['guard', endpoint, units]);
       return options.denyQuota ? { allowed: false, response: { status: 429, body: { error: 'Daily limit' } } } : { allowed: true, userId: USER, headers: { 'X-AI-Units-Charged': String(units) } };

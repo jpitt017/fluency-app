@@ -208,8 +208,9 @@ test('the skip reason is saved through the real route and shows on My work, coun
   const user = await acquireTestUser(admin, 'writing-revision-skip');
 
   try {
+    // Week 1 is open to this new learner; a later week is refused until they reach it.
     const first = await admin.from('writing_submissions').insert({
-      user_id: user.id, week_number: 4, source: 'week', body: DRAFT_1,
+      user_id: user.id, week_number: 1, source: 'week', body: DRAFT_1,
       word_count: 26, status: 'evaluated',
       feedback: { summary: 'A clear account.', corrected: DRAFT_1_CORRECTED, areas: areas(2) },
     }).select('id').single();

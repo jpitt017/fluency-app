@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createServerSupabase } from '@/utils/supabase/server';
 import { createAdminSupabase } from '@/utils/supabase/admin';
+import { checkWeekOpen } from '@/lib/curriculum/week-access';
 import { skipReasonError, SKIP_COUNTED_AS, SKIP_REASON_MAX } from '@/lib/b1b2/writing-revision.mjs';
 
 const NO_STORE = { 'cache-control': 'private, no-store' };
@@ -37,12 +38,20 @@ export async function POST(request: Request) {
 
   const { data: row, error: readError } = await supabase
     .from('writing_submissions')
-    .select('id, feedback')
+    .select('id, feedback, week_number')
     .eq('id', submissionId)
     .eq('user_id', user.id)
     .maybeSingle();
   if (readError || !row) {
     return NextResponse.json({ ok: false, reason: 'not-found' }, { status: 404, headers: NO_STORE });
+  }
+  // Skipping completes the week's task, so the week has to be open. Free writing
+  // has no week. Draft 1 itself is not changed by a refusal.
+  if (typeof row.week_number === 'number') {
+    const access = await checkWeekOpen({ client: supabase, userId: user.id, week: row.week_number });
+    if (!access.ok) {
+      return NextResponse.json({ ok: false, reason: 'week-closed', message: access.error }, { status: access.status, headers: NO_STORE });
+    }
   }
 
   const admin = createAdminSupabase();

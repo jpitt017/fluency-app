@@ -4,7 +4,7 @@ import details from '@/supabase-b1-b2/content/curriculum/weeks-01-04-details.jso
 import content from '@/supabase-b1-b2/content/curriculum/reading-support-weeks-01-04.json';
 import { markReadingGloss } from '@/lib/curriculum/reading-support.mjs';
 import { createServerSupabase } from '@/utils/supabase/server';
-import { readStoredCurrentWeek } from '@/lib/curriculum/stored-current-week';
+import { checkWeekOpen } from '@/lib/curriculum/week-access';
 import { createAdminSupabase } from '@/utils/supabase/admin';
 import { currentInputRows, isFinalInputAttempt } from '@/lib/curriculum/input-attempts.mjs';
 
@@ -21,9 +21,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Please check your answer.' }, { status: 400 });
   }
   const week = body.week as number;
-  const currentWeek = await readStoredCurrentWeek(client, user.id);
-  if (currentWeek === null) return NextResponse.json({ error: 'Could not check your progress.' }, { status: 503 });
-  if (week > currentWeek) return NextResponse.json({ error: 'This week is not open yet.' }, { status: 403 });
+  const access = await checkWeekOpen({ client, userId: user.id, week: week });
+  if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
 
   // The page shows and marks the bundled questions (learner-week.ts), so the
   // gate uses the same list. The seeded syllabus_input_items rows keep the

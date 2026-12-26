@@ -64,9 +64,9 @@ test('the route requires an authenticated learner before invoking either checker
 });
 
 test('the route refuses a week that is not open yet', () => {
-  assert.match(route, /readStoredCurrentWeek/);
+  // What the shared check answers is tested in week-access-routes.test.mjs.
+  assert.match(route, /await checkWeekOpen\(/);
   assert.doesNotMatch(route, /refresh_current_week/);
-  assert.match(route, /This week is not open yet\./);
 });
 
 test('all three boxes and both personal versions are covered by Delete my data', () => {

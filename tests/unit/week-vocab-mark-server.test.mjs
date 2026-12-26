@@ -1,3 +1,4 @@
+import { weekAccessFor } from '../helpers/week-access.mjs';
 import * as learnerMessages from '../../lib/curriculum/learner-messages.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -87,7 +88,7 @@ function setup({ signedIn = true, progressError = false, currentWeek = 1, adminA
     } },
     '@/utils/supabase/server': { createServerSupabase: async () => client },
     '@/utils/supabase/admin': { createAdminSupabase: () => adminAvailable ? admin : null },
-    '@/lib/curriculum/stored-current-week': { readStoredCurrentWeek: async () => progressError ? null : currentWeek },
+    '@/lib/curriculum/week-access': weekAccessFor(progressError ? null : currentWeek),
   };
   const compiled = ts.transpileModule(source, {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true },

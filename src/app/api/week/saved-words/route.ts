@@ -10,7 +10,7 @@ import { logAiRequest } from '@/lib/b1b2/observability';
 import { reportProviderFailure } from '@/lib/b1b2/provider-failure-response';
 import { readWordMeaning, WORD_MEANING_MODEL, WORD_MEANING_SETTINGS, wordMeaningMessages } from '@/lib/b1b2/word-meaning-prompt.mjs';
 import { LEARNER_MESSAGES } from '@/lib/curriculum/learner-messages.mjs';
-import { readStoredCurrentWeek } from '@/lib/curriculum/stored-current-week';
+import { checkWeekOpen } from '@/lib/curriculum/week-access';
 import { loadLearnerWeek } from '@/lib/curriculum/learner-week';
 import { courseText } from '@/lib/curriculum/course-text';
 import { countSavedThisWeek, meaningForSavedWord, readSavedWord, removeSavedWord, savedWordView, saveWord } from '@/lib/curriculum/saved-words.mjs';
@@ -112,9 +112,8 @@ export async function POST(request: Request) {
 
   if (body.action === 'save') {
     const { week, skill, position } = body;
-    const current = await readStoredCurrentWeek(client, user.id);
-    if (current === null) return saveFailed();
-    if (week > current) return reply({ error: 'This week is not open yet.' }, 403);
+    const access = await checkWeekOpen({ client, userId: user.id, week });
+    if (!access.ok) return access.status === 403 ? reply({ error: access.error }, 403) : saveFailed();
     const finished = await textFinished(week, skill);
     const source = courseText(week, skill);
     if (finished === null || !source) return saveFailed(404);
@@ -134,6 +133,12 @@ export async function POST(request: Request) {
   if (!supported) return reply({ supported: false });
   if (!ok) return saveFailed();
   if (!row || row.source !== 'personal' || (row.status !== 'active' && row.status !== 'waiting')) return saveFailed(404);
+  if (body.action === 'meaning') {
+    // Reading the learner's own word again needs no open week; a new meaning
+    // comes from the course or the AI, so it does.
+    const access = await checkWeekOpen({ client, userId: user.id, week: row.week_number });
+    if (!access.ok) return access.status === 403 ? reply({ error: access.error }, 403) : saveFailed();
+  }
   const finished = await textFinished(row.week_number, row.skill);
   if (row.meaning || !finished || body.action === 'look') return reply({ supported: true, word: savedWordView(row), locked: !finished });
   const source = courseText(row.week_number, row.skill);

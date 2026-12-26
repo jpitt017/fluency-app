@@ -4,7 +4,7 @@ import details from '@/supabase-b1-b2/content/curriculum/weeks-01-04-details.jso
 import reasons from '@/lib/curriculum/input-reasons.json';
 import { markInputAnswer } from '@/lib/curriculum/input-marking.mjs';
 import { createServerSupabase } from '@/utils/supabase/server';
-import { readStoredCurrentWeek } from '@/lib/curriculum/stored-current-week';
+import { checkWeekOpen } from '@/lib/curriculum/week-access';
 import { createAdminSupabase } from '@/utils/supabase/admin';
 import { inputReviewCard } from '@/lib/curriculum/week-practice-review.mjs';
 import { currentInputRows, inputAnswerKey, isFinalInputAttempt } from '@/lib/curriculum/input-attempts.mjs';
@@ -103,14 +103,12 @@ export async function POST(request: Request) {
 
   const skill = body.skill as Skill;
   const weekNumber = body.week as number;
+  // A question only opens with its week.
+  const access = await checkWeekOpen({ client, userId: user.id, week: weekNumber });
+  if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
   const weekQuestions = details[skill].weeks.find((week) => week.week === weekNumber)?.questions as Item[] | undefined;
   const item = weekQuestions?.find((entry) => entry.id === body.id);
   if (!weekQuestions || !item) return NextResponse.json({ error: 'This question is not available.' }, { status: 404 });
-
-  // A question only opens with its week.
-  const currentWeek = await readStoredCurrentWeek(client, user.id);
-  if (currentWeek === null) return NextResponse.json({ error: 'Could not check your progress.' }, { status: 503 });
-  if (weekNumber > currentWeek) return NextResponse.json({ error: 'This week is not open yet.' }, { status: 403 });
 
   const admin = createAdminSupabase();
   if (!admin) {

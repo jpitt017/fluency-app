@@ -1,3 +1,4 @@
+import { weekAccessFor } from '../helpers/week-access.mjs';
 import { AI_RIGHT, fakeOpenAnswerCheck } from '../helpers/fake-rewrite-check.mjs';
 import { loadAppModule } from '../helpers/load-app-module.mjs';
 import { test } from 'node:test';
@@ -550,6 +551,7 @@ async function participleRoute({ signedIn = true, ...ai } = {}) {
     '@/utils/supabase/admin': { createAdminSupabase: () => db },
     '@/lib/curriculum/participle-review-card.mjs': { ensureParticipleReviewCard: async () => { inserted.push(['card']); return { created: true, existing: false }; } },
     './open-answer-check': check.module,
+    '@/lib/curriculum/week-access': weekAccessFor(1),
   });
   const post = async (answer, extra = {}) => (await POST({ json: async () => ({ base: 'cut', type: 'fix', week: 1, answer, ...extra }) }));
   return { post, inserted, ai: check.calls };

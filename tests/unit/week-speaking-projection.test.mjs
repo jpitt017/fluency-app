@@ -41,6 +41,7 @@ function load(rows, { cap = Infinity, flowError = false, publishedAudioUrl = nul
     '../../supabase-b1-b2/content/curriculum/speaking-support-weeks-01-04.json': support,
     '@/utils/supabase/server': { createServerSupabase: async () => client },
     './speaking-support.mjs': { publicSpeakingSupport },
+    './pronunciation-support.mjs': {},
     // The published week row is where the recorded model URL lives; the bundled
     // curriculum JSON has no audio URLs at all.
     './syllabus-cache': {

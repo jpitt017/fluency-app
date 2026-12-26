@@ -322,6 +322,9 @@ gap first. Then open Week 5 alone as a pilot.
    check to the other weekly and speaking routes, with tests.
 2. **PR 2: nothing leaks.** Test that no text or answer from a `draft` week is in the browser files.
 
+   After you change a week's status, run `node scripts/build-browser-content.mjs`. Speaking routes go to the browser too
+   (`speaking-routes-weeks-01-04.json`), so a Week 5 route added there while Week 5 is `draft` fails this test.
+
 **B. Migrations: one PR at a time**
 
 For each one: the old app must work with the new database, and the new app with the old database. Add compatibility tests, the entry in

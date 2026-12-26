@@ -33,6 +33,7 @@ import { providerFailureResponse } from '@/lib/b1b2/provider-failure-response';
 import { logAiRequest, logTranscriptionBackup } from '@/lib/b1b2/observability';
 import { loadLearnerWeek } from '@/lib/curriculum/learner-week';
 import { speakingSupportConfig } from '@/lib/curriculum/week-speaking-support';
+import { checkWeekOpen } from '@/lib/curriculum/week-access';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ENDPOINT = '/api/speaking/evaluate';
@@ -88,6 +89,14 @@ export async function POST(req: NextRequest) {
       );
     }
     const owned = await admin.from('week_speaking_takes').select('week_number').eq('id', takeId).eq('user_id', user.id).maybeSingle();
+    if (owned.data) {
+      // Before a check is reserved. The saved recording stays as it is.
+      const access = await checkWeekOpen({ client: supabase, userId: user.id, week: Number(owned.data.week_number) });
+      if (!access.ok) {
+        statusCode = access.status;
+        return NextResponse.json({ error: access.error }, { status: statusCode, headers: NO_STORE });
+      }
+    }
     if (owned.data) await giveBackLostChecks(admin, { userId: user.id, weekNumber: owned.data.week_number });
     checkId = crypto.randomUUID();
     const reserved = await admin.rpc('reserve_week_speaking_check', {

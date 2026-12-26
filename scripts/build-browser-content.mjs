@@ -8,6 +8,10 @@
  *   lib/b1b2/plan-phrase-guard.mjs protects.
  * - lib/curriculum/pronunciation-focus.json: each week's pronunciation focus
  *   and key phrases.
+ * - lib/curriculum/week-grammar-labels.json: the names of each week's grammar.
+ *
+ * Words and key phrases come from published weeks only. After you change a
+ * week's status, run this again.
  *
  * Reading the course files in the browser put answer keys and model answers into
  * a script anyone can open. These lists give nothing away. Run this again after
@@ -17,6 +21,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { C1_BLOCKED_WORDS, tokenizeWords } from '../lib/b1b2/level-guard.mjs';
+import { isLearnerVisibleWeek } from '../lib/curriculum/week-content-status.mjs';
 import { DISCOURSE_MARKERS, FUNCTION_WORDS, wordsOf } from '../lib/b1b2/plan-phrase-guard.mjs';
 
 const read = (file) => JSON.parse(readFileSync(new URL(`../supabase-b1-b2/content/curriculum/${file}`, import.meta.url), 'utf8'));
@@ -35,7 +40,7 @@ function collectWords(value, into) {
 
 export function weekVocabularyWords() {
   const exercises = read('vocabulary-exercises-weeks-01-04-v2.json').weeks;
-  return Object.fromEntries(read('weeks-01-04-details.json').weeks.map((week) => {
+  return Object.fromEntries(read('weeks-01-04-details.json').weeks.filter((week) => isLearnerVisibleWeek(week.number)).map((week) => {
     const words = new Set();
     collectWords([week.vocabulary, week.linkers, week.speaking?.usefulPhrases, week.writing?.usefulLanguage], words);
     collectWords(exercises.find((entry) => entry.week === week.number), words);
@@ -108,7 +113,14 @@ export function planPhrases() {
 
 export function pronunciationFocus() {
   return Object.fromEntries(read('pronunciation-weeks-01-32.json').weeks
+    .filter((week) => isLearnerVisibleWeek(week.week))
     .map((week) => [week.week, { focus: week.focus, keyPhrases: (week.keyPhrases ?? []).map((item) => item.phrase).filter(Boolean) }]));
+}
+
+/** Grammar names only: the full outline has the themes and tasks of every week. */
+export function weekGrammarLabels() {
+  return Object.fromEntries(read('two-stage-syllabus.json').weeks
+    .map((week) => [week.number, { mainGrammar: week.mainGrammar, secondaryGrammar: week.secondaryGrammar }]));
 }
 
 /** Each generated file, from the repository root, and what belongs in it. */
@@ -116,6 +128,7 @@ export const BROWSER_CONTENT = {
   'lib/b1b2/week-vocabulary-words.json': weekVocabularyWords,
   'lib/b1b2/plan-phrases.json': planPhrases,
   'lib/curriculum/pronunciation-focus.json': pronunciationFocus,
+  'lib/curriculum/week-grammar-labels.json': weekGrammarLabels,
 };
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

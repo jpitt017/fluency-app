@@ -101,6 +101,7 @@ export default function LabPart3DiscussionSelector({
     <ConversationalSpeakingLab
       // A new key per switch, so even a topic seen earlier opens empty.
       key={`${activeDiscussion.id}:${switched ? 'new' : 'opening'}`}
+      source="labs"
       weekNumber={activeDiscussion.week}
       discussAndDecide={activeDiscussion}
       keyLanguage={keyLanguageByWeek[activeDiscussion.week] ?? []}

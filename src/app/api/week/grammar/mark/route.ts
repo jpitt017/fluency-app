@@ -16,7 +16,7 @@ import { canBeWithoutMark, needsOpenCheck, savedOpenAnswerNotice } from '@/lib/c
 import { decideOpenAnswer, readOpenAnswers } from '@/lib/curriculum/open-answer-check';
 import { effectiveGrammarMark } from '@/lib/curriculum/week-grammar-saved-mark';
 import { createServerSupabase } from '@/utils/supabase/server';
-import { readStoredCurrentWeek } from '@/lib/curriculum/stored-current-week';
+import { checkWeekOpen } from '@/lib/curriculum/week-access';
 import { createAdminSupabase } from '@/utils/supabase/admin';
 
 function answerText(answer: unknown): string {
@@ -97,14 +97,13 @@ export async function POST(request: Request) {
   if (!body || !Number.isInteger(body.week) || typeof body.id !== 'string' || !validAnswer) {
     return NextResponse.json({ error: 'Please check your answer.' }, { status: 400 });
   }
+  const access = await checkWeekOpen({ client, userId: user.id, week: body.week as number });
+  if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
   const week = details.weeks.find((entry) => entry.number === body.week);
   const item = week?.grammar.practice.items.find((entry) => entry.id === body.id);
   if (!week || !item || item.step === 'Use it') {
     return NextResponse.json({ error: 'This question is not available.' }, { status: 404 });
   }
-  const currentWeek = await readStoredCurrentWeek(client, user.id);
-  if (currentWeek === null) return NextResponse.json({ error: 'Could not check your progress.' }, { status: 503 });
-  if (week.number > currentWeek) return NextResponse.json({ error: 'This week is not open yet.' }, { status: 403 });
 
   const admin = createAdminSupabase();
   if (!admin) return NextResponse.json({ error: LEARNER_MESSAGES.saveFailed }, { status: 503 });

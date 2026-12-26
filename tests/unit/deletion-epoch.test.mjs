@@ -1,3 +1,4 @@
+import { weekAccessFor } from '../helpers/week-access.mjs';
 import assert from 'node:assert/strict';
 import { groqClientModules } from '../helpers/groq-client-modules.mjs';
 import test from 'node:test';
@@ -174,6 +175,7 @@ test('transient speaking endpoints reject old tabs before reading audio or charg
     '@/lib/b1b2/deletion-generation.mjs': { requireUploadEpochForFencedRequest },
     '@/lib/b1b2/data-deleted-elsewhere.mjs': deletedElsewhere,
     '@/lib/b1b2/transcription': { transcribeAudio: async () => { throw new Error('provider must not be called'); } },
+    '@/lib/curriculum/week-access': weekAccessFor(1),
     '@/lib/b1b2/ai-guard': { enforceAiUsage: async () => { quota += 1; return { allowed: true, userId: USER, headers: {} }; } },
     '@/lib/b1b2/feedback-schema': {},
     '@/lib/b1b2/speaking-evaluation': {}, '@/lib/b1b2/model-marks.mjs': {},
@@ -291,6 +293,7 @@ test('live bug: a server-side epoch failure is 503 with a logged reason, never "
     '@/lib/b1b2/deletion-generation.mjs': { requireUploadEpochForFencedRequest },
     '@/lib/b1b2/data-deleted-elsewhere.mjs': deletedElsewhere,
     '@/lib/b1b2/transcription': { transcribeAudio: async () => { throw new Error('provider must not be called'); } },
+    '@/lib/curriculum/week-access': weekAccessFor(1),
     '@/lib/b1b2/ai-guard': { enforceAiUsage: async () => { throw new Error('quota must not be charged'); } },
     '@/lib/b1b2/feedback-schema': {},
     '@/lib/b1b2/speaking-evaluation': {}, '@/lib/b1b2/model-marks.mjs': {},

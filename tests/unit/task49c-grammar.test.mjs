@@ -57,7 +57,7 @@ test('7.45: two quick checks a week; the browser never gets the answer, and a he
     for (const sent of learnerSayItChecks(noClips, week.number)) assert.ok(!checks.find((check) => check.id === sent.id).audioText);
   }
   const route = read('src/app/api/week/grammar/say-it-check/route.ts');
-  assert.match(route, /week\.number > currentWeek/);
+  assert.match(route, /checkWeekOpen\(/);
   assert.doesNotMatch(route, /\.insert\(|\.upsert\(|createAdminSupabase/);
 });
 

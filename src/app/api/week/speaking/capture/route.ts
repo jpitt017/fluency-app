@@ -10,6 +10,7 @@ import { speakingSupportConfig } from '@/lib/curriculum/week-speaking-support';
 import { parseWeekSpeakingTakePath } from '@/lib/b1b2/week-speaking-recordings.mjs';
 import { giveBackLostChecks } from '@/lib/b1b2/week-speaking-checks.mjs';
 import { findSavedRecording, recordingSaveKey, SAVE_KEY_METADATA } from '@/lib/b1b2/saved-recording.mjs';
+import { checkWeekOpen } from '@/lib/curriculum/week-access';
 
 const MAX_AUDIO_BYTES = 10 * 1024 * 1024;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -48,6 +49,11 @@ export async function POST(req: NextRequest) {
     const week = Number(form.get('weekNumber'));
     const kind = String(form.get('kind') || '');
     const sourceTakeId = String(form.get('sourceTakeId') || '');
+    if (Number.isInteger(week)) {
+      // Before anything is reserved or saved; the page keeps the recording.
+      const access = await checkWeekOpen({ client: supabase, userId: user.id, week });
+      if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status, headers: NO_STORE });
+    }
     const config = Number.isInteger(week) ? speakingSupportConfig(week) : null;
     if (!config || !['first', 'retry', 'structure'].includes(kind) || (kind === 'structure' && !UUID.test(sourceTakeId))) {
       return NextResponse.json({ error: 'This recording is not available.' }, { status: 400, headers: NO_STORE });

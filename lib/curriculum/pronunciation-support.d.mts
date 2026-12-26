@@ -26,6 +26,7 @@ export type KeyPhraseNote = {
 };
 export declare const PRONUNCIATION_FOCUS_KEYS: ReadonlyArray<string>;
 export declare function pronunciationWeek(weekNumber: number): PronunciationWeekContent | null;
+export declare function pronunciationFocusForWeek(weekNumber: number): { focus: string; keyPhrases: string[] } | null;
 export declare function ipaForWord(word: string, text?: string): string | null;
 export declare function keyPhrasesForWeek(weekNumber: number): string[];
 export declare function resolveKeyPhraseNotes(
