@@ -121,10 +121,10 @@ test('CI refuses the switch while any clip is not online, and asks for nothing w
     return url.endsWith(missing) ? new Response('', { status: 400 }) : new Response('', { headers: { 'content-type': 'audio/mpeg' } });
   };
   const never = async () => { throw new Error('no request expected'); };
-  assert.deepEqual(await missingWordClips({ config: { released: false }, talk: { released: false }, fetchImpl: never, wait }), []);
-  assert.deepEqual(await missingWordClips({ config: { released: true }, talk: { released: true }, fetchImpl: online('nothing'), wait }), []);
-  assert.deepEqual(await missingWordClips({ config: { released: true }, talk: { released: false }, fetchImpl: online('vocab-w2-goal.mp3'), wait }), ['vocab-w2-goal: HTTP 400']);
-  assert.deepEqual(await missingWordClips({ config: { released: false }, talk: { released: true }, fetchImpl: online('speaking-week-4-model-2.mp3'), wait }), ['the Week 4 talk: HTTP 400']);
+  assert.deepEqual(await missingWordClips({ config: { released: false }, talk: { released: false }, cleaned: {}, fetchImpl: never, wait }), []);
+  assert.deepEqual(await missingWordClips({ config: { released: true }, talk: { released: true }, cleaned: {}, fetchImpl: online('nothing'), wait }), []);
+  assert.deepEqual(await missingWordClips({ config: { released: true }, talk: { released: false }, cleaned: {}, fetchImpl: online('vocab-w2-goal.mp3'), wait }), ['vocab-w2-goal: HTTP 400']);
+  assert.deepEqual(await missingWordClips({ config: { released: false }, talk: { released: true }, cleaned: {}, fetchImpl: online('speaking-week-4-model-2.mp3'), wait }), ['the Week 4 talk: HTTP 400']);
   assert.match(readFileSync(new URL('.github/workflows/ci.yml', root), 'utf8'), /run: node scripts\/check-word-clips\.mjs\n/);
 });
 

@@ -1,5 +1,6 @@
 import 'server-only';
 import { createServerSupabase } from '@/utils/supabase/server';
+import { playedAudioUrl } from './cleaned-audio.mjs';
 import { resolveTrialAudio, type PlayableTrial, type TrialRow } from './listening-audio';
 
 /**
@@ -25,5 +26,7 @@ export async function loadTrialAudioRows(): Promise<TrialRow[]> {
 }
 
 export async function loadPlayableTrialAudio(week: number): Promise<PlayableTrial | null> {
-  return resolveTrialAudio(week, await loadTrialAudioRows());
+  const trial = resolveTrialAudio(week, await loadTrialAudioRows());
+  // A cleaned copy has the same length, so the captions and the saved length still fit.
+  return trial && { ...trial, audioUrl: playedAudioUrl(trial.audioUrl) };
 }
