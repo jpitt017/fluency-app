@@ -91,7 +91,11 @@ test('each text has its before and after tasks, explained words and four word ch
     for (const entry of support.cardWords) assert.ok(lower.includes((entry.text ?? entry).toLowerCase()), `"${entry.text ?? entry}" is in the text`);
     assert.ok(support.before && support.after);
   }
-  assert.match(byWeek(readingSupport.weeks).glosses.find(({ tap }) => tap === 'embarrassed').es, /embarazada/);
+  // The false friend is in the key word's note and the word check, not in the translation.
+  const { glosses, keyWords, glossCheck } = byWeek(readingSupport.weeks);
+  assert.equal(glosses.find(({ tap }) => tap === 'embarrassed').es, 'avergonzado/a');
+  assert.match(keyWords.find(({ word }) => word === 'embarrassed').note, /embarazada/);
+  assert.match(glossCheck.find(({ target }) => target === 'embarrassed').feedback, /embarazada/);
 });
 
 test('right answers are marked right, and every other option wrong', () => {
