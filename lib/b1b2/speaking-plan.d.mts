@@ -38,5 +38,8 @@ export function part3InteractionNote(kind: 'followUp' | 'disagreement', present:
 export function part3PartnerLines(feedback: {
   phraseLine?: string; keyPhrases?: Array<{ phrase: string; count: number }>; discourseTip?: string;
   questionsAsked?: number; mentionedOptions?: string[]; decisionChecked?: boolean;
-} | null | undefined): { used: string; tryNextTime: string; facts: string; tip: string };
+} | null | undefined): { used: string; facts: string };
+type Part3SavedAdvice = { phraseLine?: string; nextStep?: string; discourseTip?: string; decisionChecked?: boolean };
+export function part3MoreIdeas(feedback: Part3SavedAdvice | null | undefined, main?: string): string[];
+export function part3AdviceShown(text: string, feedback: Part3SavedAdvice | null | undefined, main?: string): boolean;
 export function part3TurnFacts(feedback: { questionsAsked?: number; mentionedOptions?: string[]; decisionChecked?: boolean }): string;
