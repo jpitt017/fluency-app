@@ -70,7 +70,7 @@ test('Week 5 test: She said "me too" is accepted, She told me too is not', async
 });
 
 test('Week 5 test: invented sentences only, both ways of checking', () => {
-  assert.equal(WEEK5_TEXTS.length, 10);
+  assert.equal(WEEK5_TEXTS.length, 11);
   assert.equal(WEEK5_TYPED.length, 12);
   assert.equal(WEEK5_SENTENCE_ANSWERS.length, 6);
 });

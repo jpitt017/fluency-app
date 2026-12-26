@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { createGroqJsonCompletion } from '@/lib/b1b2/groq-json';
 import { allowedGrammarFor, MAX_B1B2_SENTENCE_WORDS, simplifyToB1B2, week5TypedAnswerRules } from '@/lib/b1b2/level-guard.mjs';
 import { withTenseAfterSaidKept } from '@/lib/b1b2/correct-english-guard.mjs';
-import { withWillBeKept } from '@/lib/curriculum/week5-grammar-rules.mjs';
+import { withNotesKept, withWillBeKept } from '@/lib/curriculum/week5-grammar-rules.mjs';
 import { sanitizeLearnerText, UNTRUSTED_DATA_SYSTEM_RULE, wrapLearnerSubmission } from '@/lib/b1b2/prompt-guard';
 import { normaliseFeedback } from '@/lib/curriculum/free-text-marking.mjs';
 import { sentenceCountLabel } from '@/lib/curriculum/week-sentence-copy.mjs';
@@ -132,12 +132,12 @@ export async function sentenceFeedback(
   // Both tenses are correct after said or told, so that change alone is no mistake.
   // From Week 5, "It will be the postman" is a correct guess too.
   const ownTense = withTenseAfterSaidKept(answer, parsed.data.corrected);
-  const kept = withWillBeKept(answer, ownTense, context.weekNumber);
+  const kept = withNotesKept(answer, withWillBeKept(answer, ownTense, context.weekNumber), context.weekNumber);
   if (kept !== parsed.data.corrected) {
     parsed.data.corrected = kept;
     if (context.kind !== 'grammar-rewrite' && kept.trim() === answer.trim()) {
       parsed.data.onTarget = true;
-      parsed.data.tip = kept === ownTense ? 'You can use the present or the past after said.' : 'You can use will be for something you expect.';
+      parsed.data.tip = kept === ownTense ? 'You can use the present or the past after said.' : /\bwill|['’]ll\b/i.test(answer) ? 'You can use will be for something you expect.' : 'In a short note, you can leave out it.';
     } else if (kept !== ownTense && /\b(?:might|must|may|could)\b/i.test(parsed.data.tip)) {
       parsed.data.tip = 'Compare your sentence with the corrected one.';
     }

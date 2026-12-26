@@ -58,11 +58,11 @@ test('a missing It is corrected in writing with the right capital, and stays in 
     assert.equal(written(text, 5, [text, result]), result);
     assert.equal(spoken(text, 5, [text, result]), text);
   }
-  for (const [from, to] of [['Must be', 'It must be'], ['Must', 'It must'], ['Must be broken.', 'It must be broken.']]) {
-    assert.equal(written('Must be broken.', 5, [from, to]), 'It must be broken.');
-    assert.equal(spoken('Must be broken.', 5, [from, to]), 'Must be broken.');
+  for (const [from, to] of [['Must be', 'It must be'], ['Must', 'It must'], ['Must be fake.', 'It must be fake.']]) {
+    assert.equal(written('Must be fake.', 5, [from, to]), 'It must be fake.');
+    assert.equal(spoken('Must be fake.', 5, [from, to]), 'Must be fake.');
   }
-  const two = ['It makes a strange noise. Must be broken.', 'It makes a strange noise. It must be broken.'];
+  const two = ['The email looks strange. Must be fake.', 'The email looks strange. It must be fake.'];
   assert.equal(written(two[0], 5, two), two[1]);
 });
 
