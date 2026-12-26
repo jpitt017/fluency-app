@@ -44,7 +44,7 @@ export function startProgram(file, args, env) {
     child.on('error', () => reject(new BackupProblem(`${path.basename(file)} could not start.`)));
     child.on('close', (code) => (code === 0 ? resolve()
       // Only the headline: the detail lines can quote a learner's row.
-      : reject(new BackupProblem(`${path.basename(file)} stopped with a problem: ${withoutSecrets(problems.split('\n').find((line) => /error|fatal/i.test(line)) ?? `code ${code}`)}`))));
+      : reject(new BackupProblem(`${path.basename(file)} stopped with a problem: ${withoutSecrets(problems.split(/\r?\n/).find((line) => /error|fatal/i.test(line)) ?? `code ${code}`)}`))));
   });
   done.catch(() => {});
   return { child, done };
