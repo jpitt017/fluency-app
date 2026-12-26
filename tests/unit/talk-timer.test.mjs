@@ -55,3 +55,10 @@ test('the AI label: Weeks 1–5 keep it, and later weeks say that a shorter talk
   assert.match(readFileSync('src/app/api/week/speaking/check/route.ts', 'utf8'), /partLabel: talkPartLabel\(info\.week\)/);
   assert.match(readFileSync('src/app/api/speaking/evaluate/route.ts', 'utf8'), /partType === 'long_turn' \? talkPartLabel\(effectiveWeek\)/);
 });
+
+test('the syllabus gives the same talk lengths for Weeks 1–8', () => {
+  const { skillLadders } = JSON.parse(readFileSync('supabase-b1-b2/content/curriculum/two-stage-syllabus.json', 'utf8'));
+  const levels = Object.fromEntries(skillLadders.find(({ key }) => key === 'speakingTask').levels.map(({ weeks, value }) => [weeks, value]));
+  assert.equal(levels['1-4'], '60-90 s');
+  assert.equal(levels['5-8'], '60-90 s (Week 5), 90 s (Week 6), 2 min (Weeks 7-8)');
+});
