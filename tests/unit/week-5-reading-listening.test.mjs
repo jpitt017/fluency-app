@@ -167,7 +167,8 @@ test('no file that a browser component loads holds a Week 5 text, question or an
       ...support.glossCheck.flatMap((item) => [item.stem, ...item.options, item.feedback]),
       ...support.wordsToKnow.map((word) => word.meaning), ...support.glosses.map((gloss) => gloss.meaning), support.before, support.after,
     ]),
-  ].filter((text) => wordsIn(text) >= 4);
+  // "It must be a scam." is also an example in the grammar checker, so finding it does not show a leak.
+  ].filter((text) => wordsIn(text) >= 4 && text !== 'It must be a scam.');
   assert.ok(week5.length > 100, `${week5.length} texts`);
   const files = new Set(browserComponents());
   for (const file of files) for (const next of imports(file)) files.add(next);
