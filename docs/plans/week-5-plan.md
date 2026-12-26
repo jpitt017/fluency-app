@@ -1,7 +1,7 @@
 # Week 5 plan: Technology and digital life
 
-Status: **plan agreed by the teacher** (decisions in section 9). The word levels were checked in the English Vocabulary Profile (British English) on 25 December 2026. This is a plan, not the exercises. No code, tests, migrations or audio
-were changed. Week 5 stays `draft`, so learners can't see it.
+Status: **plan agreed by the teacher** (decisions in section 9). The word levels were checked in the English Vocabulary Profile (British English) on 25 December 2026. This is a plan, not the exercises. Writing the plan
+changed no code, tests, migrations or audio. The work is now being done, step by step: section 8 shows what is finished. Week 5 stays `draft`, so learners can't see it.
 
 | | |
 | --- | --- |
@@ -306,7 +306,7 @@ This is different from the Week 5 topic already in the Labs (*choosing a phone f
 
 ## 8. Technical work before Week 5 can open
 
-**Finished: PR 1 and PR 2 (#249), PR 6 (#250), PR 10 and PR 12 (#255).** The rest is still open. Based on
+**Finished: PR 1 and PR 2 (#249), PR 6 (#250), PR 8 (#254), PR 10 and PR 12 (#255).** The rest is still open. Based on
 [`BEFORE_WEEKS_5_PLUS.md`](../BEFORE_WEEKS_5_PLUS.md) and a read-only look at the code. The live database was not opened.
 
 **How we work (decided):** do this once for Weeks 5–32, in small separate PRs, with **one migration PR at a time**. Close the open-week
@@ -346,7 +346,7 @@ again before choosing a number.
 7. **PR 7: remove the Week 4 limits.** `participle/mark`, `week-sentence-practice.ts`, `week-speaking-recordings.mjs`, `listening-audio.ts`,
    `learner-grammar.ts`, `curriculum/weeks/[week]/page.tsx` and `part3-conversation.ts`. It goes
    live only after PR 3 is applied. `week/sentence/example` is already done (#246, #249).
-8. **PR 8: Week 5 grammar in the checker.**
+8. **PR 8: Week 5 grammar in the checker.** Done in #254.
    - The app reads "Modals of deduction" as Week 3 modals (*must, have to, should*). It needs its own rules.
    - The checker's own list of mistakes has *She said that she is tired* (`week-grammar-profiles.mjs`, "Reported statements"). This breaks the
      decision on tenses. Replace it with a real mistake such as *She said me…*, and test that both tenses pass. Check the later
@@ -359,7 +359,7 @@ again before choosing a number.
 
 11. **PR 11: Week 5 content**, with answers, reasons, wrong-answer notes and Spanish notes. Keep the week `draft`. Mix the answer order and review every detail question.
     The reading and listening are written (#257), and so is the grammar. The vocabulary, speaking and writing are still open.
-12. **PR 12: small fixes.** Done in #255: the new v-sound sentence and key phrases, and 150–180 words in the ten Writing Lab tasks for Weeks 5–8. A teacher still checks the IPA and stress.
+12. **PR 12: small fixes.** Done in #255: the new v-sound sentence and key phrases, and 150–180 words in the ten Writing Lab tasks for Weeks 5–8. The owner checked the IPA and stress of the v-sound sentence on 26 December 2026.
 13. The teacher's review, then a second teacher's review.
 
 **E. Audio**

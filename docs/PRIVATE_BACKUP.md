@@ -29,6 +29,7 @@ Save these in your password manager:
   database update will fail.
 - your **session pooler host**. In Supabase, click **Connect** and find **Session
   pooler**. Copy only the host. It looks like `aws-0-eu-west-1.pooler.supabase.com`.
+  It can begin with `aws-0` or `aws-1`, so copy your own host exactly.
 
 ## 1. Make a temporary key
 
