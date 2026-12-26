@@ -36,6 +36,10 @@ CI whenever curriculum content is edited.
 npm run build:syllabus-seed
 ```
 
+**`0019` is applied on the live project, so it is frozen**, like `0020` (§4.0). Run this
+only for a new local database, and do not commit the changed file. A text change reaches
+learners through the JSON, with the next deployment.
+
 This rewrites `supabase-b1-b2/migrations/0019_two_stage_syllabus.sql`. The
 migration is idempotent: it stores the full document in `syllabus_course`,
 expands it into `syllabus_stages`, `syllabus_weeks`, `syllabus_checkpoints`,

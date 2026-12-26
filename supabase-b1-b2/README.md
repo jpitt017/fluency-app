@@ -8,15 +8,11 @@ New Supabase project provisioned from `English fluency Course Architecture.pdf`.
 | **Project ref** | `ebzmkhrssgnzmixfsuso` |
 | **API URL** | `https://ebzmkhrssgnzmixfsuso.supabase.co` |
 | **Region** | `eu-west-1` (Ireland) |
-| **Plan** | free |
-| **Status** | `ACTIVE_HEALTHY` (db, auth, rest, storage) |
+| **Plan** | Check in the Supabase dashboard |
+| **Status** | Check in the Supabase dashboard |
 | **Created** | 2026-11-19 |
 
-> **Free-tier slot:** the organisation was already at its two-project limit, so the
-> near-empty project `jpitt017@gmail.com's Project` (`xuuokyvyokxigoiekxrr`, 2 tables,
-> 1 row) was **paused**, not deleted, to make room. Restore it from the dashboard
-> whenever you like — but a third active free project requires pausing or upgrading
-> another one first.
+> On the Supabase Free plan, the number of active projects is limited. Before you make a new project, check the limit in the dashboard.
 
 ---
 
