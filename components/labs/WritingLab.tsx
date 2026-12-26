@@ -31,6 +31,7 @@ import {
   bandChangeGroups,
   draftTabs,
   isRevisedText,
+  revisionSkipReason,
   revisionStage,
   SKIP_REASON_MAX,
   skipReasonError,
@@ -386,7 +387,10 @@ function WritingLabContent({
   const [skipOpen, setSkipOpen] = useState(false);
   const [skipReason, setSkipReason] = useState('');
   const [skipMessage, setSkipMessage] = useState<string | null>(null);
-  const [skipped, setSkipped] = useState<{ reason: string } | null>(null);
+  const [skipped, setSkipped] = useState<{ reason: string } | null>(() => {
+    const reason = revisionSkipReason(savedDrafts[0]);
+    return reason ? { reason } : null;
+  });
   const [noticing, setNoticing] = useState<string[]>([]);
   const [selfChecked, setSelfChecked] = useState<string[]>([]);
   const result = drafts[activeDraft]?.result ?? null;
@@ -475,7 +479,10 @@ function WritingLabContent({
   // Free Practice has no authored weekly model. Its checked B2/corrected version
   // is still a useful comparison text, so the noticing step is available in
   // Labs as well as every weekly task.
-  const modelText = unlockedModelText || (stage === 'revise' ? result?.b2Text || result?.corrected : null);
+  // A finished week task keeps the text it was compared with, for reading.
+  const comparedResult = stage === 'revise' ? result
+    : weekTask && (stage === 'complete' || stage === 'skipped') ? countedDrafts[0]?.result : null;
+  const modelText = unlockedModelText || comparedResult?.b2Text || comparedResult?.corrected || null;
   const modelUsesLearnerIdeas = Boolean(modelText && !unlockedModelText);
   const noticingComplete = noticing.length === 2;
   const modelHighlights = useMemo(
@@ -631,6 +638,8 @@ function WritingLabContent({
         // Draft 2 (or a retry of it), kept next to the counted Draft 1.
         setDrafts([countedDrafts[0], checked]);
         setActiveDraft(1);
+        // Draft 2 stays in the week's list, so open its feedback.
+        if (weekTask) setRequestedStep({ key: 'feedback' });
       }
       if (draftCounts(data)) setImproving(false);
       // The submitted version is now a saved row on the account; the working
@@ -662,6 +671,9 @@ function WritingLabContent({
   // saved or counted: a step is finished from the drafts already on the
   // account.
   const canUseFrame = !loading && (countedDrafts.length === 0 || (stage === 'revise' && improving));
+  // In the week task, a finished step stays in the list for reading only: once
+  // Draft 1 counts, the plan notes and Draft 1 cannot be changed or sent again.
+  const draftOneFinished = Boolean(weekTask) && countedDrafts.length > 0;
   const planBlock = (
     <>
       {paragraphPrompts.length > 0 && (
@@ -679,7 +691,9 @@ function WritingLabContent({
                   <strong>{item.label}</strong>
                 </p>
                 {item.description && <p className="text-sm text-stone-700">{item.description}</p>}
-                <input
+                {draftOneFinished ? planNotes[idx]?.trim() && (
+                  <p className="text-sm text-stone-800"><span className="font-semibold">Your notes:</span> {planNotes[idx]}</p>
+                ) : <input
                   type="text"
                   value={planNotes[idx] ?? ''}
                   disabled={loading}
@@ -691,7 +705,7 @@ function WritingLabContent({
                   placeholder="A few words…"
                   aria-label={`${item.label} notes`}
                   className="min-h-10 w-full rounded-lg border border-stone-300 bg-white px-3 text-base sm:text-sm"
-                />
+                />}
                 {item.entries.length > 0 && (
                   <StartersDisclosure behindHelp={level === 'help'}>
                   <div
@@ -717,7 +731,7 @@ function WritingLabContent({
                             >
                               {entry.phrase}
                             </button>
-                            {starterInsertText(entry.phrase) && <button
+                            {starterInsertText(entry.phrase) && (canUseFrame || !draftOneFinished) && <button
                               type="button"
                               onClick={() => insertStarter(entry.phrase, item.paragraph > 1)}
                               disabled={!canUseFrame}
@@ -736,7 +750,7 @@ function WritingLabContent({
                             {entry.example}
                           </p>
                         </div>
-                      ) : !starterInsertText(entry.phrase) ? <p key={entry.phrase}>{entry.phrase}</p> : (
+                      ) : !starterInsertText(entry.phrase) || (draftOneFinished && !canUseFrame) ? <p key={entry.phrase}>{entry.phrase}</p> : (
                         // Legacy string form: keep the original one-tap starter.
                         <button
                           key={entry.phrase}
@@ -858,6 +872,28 @@ function WritingLabContent({
       className="whitespace-pre-line rounded-xl border border-stone-200 bg-white p-3.5 text-sm leading-7 text-stone-800"
     >
       {countedDrafts[0]?.text ?? drafts[0]?.text ?? text}
+    </p>
+  );
+
+  // Words typed for a second draft that was then skipped are never lost.
+  const unsentText = stage === 'skipped' && text.trim() && isRevisedText(countedDrafts[0]?.text ?? '', text) ? text : null;
+  const draftOneReadingBlock = (
+    <>
+      {draftOneSavedBlock}
+      {unsentText && (
+        <section aria-label="Text you did not send" className="space-y-2">
+          <h3 className="text-sm font-semibold text-stone-900">Text you did not send</h3>
+          <p className="whitespace-pre-line rounded-xl border border-stone-200 bg-white p-3.5 text-sm leading-7 text-stone-800">{unsentText}</p>
+        </section>
+      )}
+    </>
+  );
+  const draftTwoSavedBlock = (
+    <p
+      data-testid="draft-2-saved"
+      className="whitespace-pre-line rounded-xl border border-stone-200 bg-white p-3.5 text-sm leading-7 text-stone-800"
+    >
+      {countedDrafts[1]?.text}
     </p>
   );
 
@@ -1322,8 +1358,15 @@ function WritingLabContent({
     </>
   );
 
+  // The week task lists its final steps from the start, so "Step 1 of 6" stays
+  // "of 6": a step that is not open yet is `later`, a finished one stays for
+  // reading, and a skipped Draft 2 is `skipped`. The free Lab has no list, so it
+  // shows only the blocks that apply now.
   const writingSteps: FlowStep[] = [];
-  if (editable && paragraphPrompts.length > 0) {
+  const later = (key: 'feedback' | 'compare' | 'draft2' | 'finish'): FlowStep => (
+    { key, label: WRITING_STEP_LABELS[key], later: true, done: false, content: null }
+  );
+  if ((editable || weekTask) && paragraphPrompts.length > 0) {
     writingSteps.push({
       key: 'plan',
       label: WRITING_STEP_LABELS.plan,
@@ -1336,13 +1379,13 @@ function WritingLabContent({
       content: planBlock,
     });
   }
-  if (editable) {
+  if (editable || weekTask) {
     writingSteps.push({
       key: 'draft1',
       label: WRITING_STEP_LABELS.draft1,
       done: countedDrafts.length > 0,
       opensNext: true,
-      content: improving ? draftOneSavedBlock : draftOneBlock,
+      content: draftOneFinished ? draftOneReadingBlock : improving ? draftOneSavedBlock : draftOneBlock,
     });
   }
   if (result) {
@@ -1351,22 +1394,27 @@ function WritingLabContent({
       label: WRITING_STEP_LABELS.feedback,
       // Reading feedback saves nothing, so it is finished when the learner
       // moves past it (this browser) rather than by a database row.
-      done: false,
+      // A finished task has no more to do here, on any device.
+      done: !editable,
       nextPrimary: stage !== 'revise' || Boolean(modelText),
       content: feedbackBlock,
     });
+  } else if (weekTask) {
+    writingSteps.push(later('feedback'));
   }
-  if (modelText) {
+  if (modelText || (weekTask && !editable)) {
     writingSteps.push({
       key: 'compare',
       label: WRITING_STEP_LABELS.compare,
       // Selecting the two noticing points does not finish this step: the
       // learner still needs to choose Improve it. Mark it done only when that
       // action opens the self-check and Draft 2 steps.
-      done: improving,
+      done: improving || stage === 'complete',
       nextPrimary: stage !== 'revise',
-      content: modelBlock,
+      content: modelText ? modelBlock : <p className="text-sm text-stone-700">The model answer is not available right now.</p>,
     });
+  } else if (weekTask) {
+    writingSteps.push(later('compare'));
   }
   if (editable && improving && selfCheckCriteria.length > 0) {
     writingSteps.push({
@@ -1387,6 +1435,12 @@ function WritingLabContent({
       done: countedDrafts.length >= 2,
       content: draftTwoBlock,
     });
+  } else if (weekTask && stage === 'complete') {
+    writingSteps.push({ key: 'draft2', label: WRITING_STEP_LABELS.draft2, done: true, content: draftTwoSavedBlock });
+  } else if (weekTask && stage === 'skipped') {
+    writingSteps.push({ key: 'draft2', label: WRITING_STEP_LABELS.draft2, skipped: true, done: false, content: null });
+  } else if (weekTask) {
+    writingSteps.push(later('draft2'));
   }
 
   if (weekTask && (stage === 'complete' || stage === 'skipped') && result) {
@@ -1409,6 +1463,8 @@ function WritingLabContent({
         />
       ),
     });
+  } else if (weekTask) {
+    writingSteps.push(later('finish'));
   }
 
   const taskBlock = (
@@ -1512,7 +1568,8 @@ function WritingLabContent({
           )}
         </p>
       )}
-      {savedCount > 0 && (
+      {/* One message about My work: the "both drafts" line above already says it. */}
+      {savedCount > 0 && !(stage === 'complete' && bothSaved) && (
         <p className="text-xs font-medium text-emerald-800" data-testid="writing-saved-coach">
           {savedCount === 1
             ? 'Your last piece for this task is saved on your account. Read it in My work.'

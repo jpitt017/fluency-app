@@ -13,7 +13,7 @@ import { keyPhrasesForWeek } from '@/lib/curriculum/pronunciation-focus.mjs';
 import ImprovedAnswerCard from './ImprovedAnswerCard';
 import { pickPracticeSentence } from '@/lib/b1b2/speaking-corrections.mjs';
 import { browserDeletionGeneration } from '@/lib/b1b2/deletion-epoch.mjs';
-import { part3InteractionNote, part3PartnerLines } from '@/lib/b1b2/speaking-plan.mjs';
+import { part3AdviceShown, part3InteractionNote, part3MoreIdeas, part3PartnerLines } from '@/lib/b1b2/speaking-plan.mjs';
 import type { ShortSpeakingFeedback } from '@/lib/b1b2/speaking-feedback.mjs';
 import { visibleSoundTips } from '@/lib/b1b2/speaking-feedback.mjs';
 import { scoreWord } from '@/lib/b1b2/feedback-display.mjs';
@@ -389,6 +389,18 @@ export default function SpeakingFeedbackDetails({
   const partnerLines = feedback.part3Feedback ? part3PartnerLines(feedback.part3Feedback) : null;
   const part3Corrections = spokenFixesOnly(feedback.part3Feedback?.corrections);
   const isPart3Feedback = Boolean(feedback.part3Feedback);
+  // Only Part 3 has interaction facts; its oldest feedback has nothing else.
+  const mainAdviceFirst = isPart3Feedback || feedback.interaction != null;
+  const moreIdeas = part3MoreIdeas(feedback.part3Feedback, oneThingToTry);
+  const mainAdvice = oneThingToTry && (
+    <section
+      aria-label="One thing to try next time"
+      className="space-y-1 rounded-xl border border-emerald-200 bg-emerald-50/70 p-3.5"
+    >
+      <h4 className="font-semibold text-emerald-950">One thing to try next time</h4>
+      <p className="text-stone-800">{oneThingToTry}</p>
+    </section>
+  );
 
   return (
     <div className="space-y-3 text-sm">
@@ -398,6 +410,9 @@ export default function SpeakingFeedbackDetails({
           <strong>Good:</strong> {positive}
         </p>
       )}
+
+      {/* Part 3: the one main piece of advice. The other ideas are in More feedback. */}
+      {mainAdviceFirst && mainAdvice}
 
       {/* A1 ② Fix these (up to 3, changed words only). E3: shown once; Part 3 wording differs. */}
       {tryTwoFixes.length > 0 && !isPart3Feedback && (
@@ -470,15 +485,19 @@ export default function SpeakingFeedbackDetails({
 
       {/* A2: everything else under one collapsed "More feedback" control */}
       <MoreFeedbackSection>
-      {feedback.part3Feedback && (
+      {(partnerLines?.used || partnerLines?.facts || (isPart3Feedback && (feedback.interaction?.followUp || feedback.interaction?.disagreement))) && (
         <section aria-label="Talking with your partner" className="space-y-2 rounded-xl border border-teal-200 bg-teal-50/70 p-3.5">
           <h4 className="font-semibold text-teal-950">Talking with your partner</h4>
           {partnerLines?.used && <p>{partnerLines.used}</p>}
-          {partnerLines?.tryNextTime && <p><strong>Try next time:</strong> {partnerLines.tryNextTime}</p>}
-          <p><strong>From your turns:</strong> {partnerLines?.facts}</p>
-          {partnerLines?.tip && <p><strong>Tip:</strong> {partnerLines.tip}</p>}
+          {partnerLines?.facts && <p><strong>From your turns:</strong> {partnerLines.facts}</p>}
           {feedback.interaction?.followUp && <p className="text-stone-800">{part3InteractionNote('followUp', true)}</p>}
           {feedback.interaction?.disagreement && <p className="text-stone-800">{part3InteractionNote('disagreement', true)}</p>}
+        </section>
+      )}
+      {moreIdeas.length > 0 && (
+        <section aria-label="More ideas for next time" className="space-y-1 rounded-xl border border-emerald-200 bg-emerald-50/70 p-3.5">
+          <h4 className="font-semibold text-emerald-950">More ideas for next time</h4>
+          <ul className="list-disc space-y-1 pl-5 text-stone-800">{moreIdeas.map((idea) => <li key={idea}>{idea}</li>)}</ul>
         </section>
       )}
       {(feedback.taskTips ?? []).length > 0 && (
@@ -487,16 +506,8 @@ export default function SpeakingFeedbackDetails({
           <ul className="mt-1 list-disc space-y-1 pl-5">{feedback.taskTips?.slice(0, 2).map((tip) => <li key={tip}>{tip}</li>)}</ul>
         </section>
       )}
-      {/* 2. One thing to try next time */}
-      {oneThingToTry && (
-        <section
-          aria-label="One thing to try next time"
-          className="space-y-1 rounded-xl border border-emerald-200 bg-emerald-50/70 p-3.5"
-        >
-          <h4 className="font-semibold text-emerald-950">One thing to try next time</h4>
-          <p className="text-stone-800">{oneThingToTry}</p>
-        </section>
-      )}
+      {/* 2. One thing to try next time (Part 3 shows it on the first screen) */}
+      {!mainAdviceFirst && mainAdvice}
       {/* Task 20 · Part 3: interaction note shown once (merged into Part 3 block when present). */}
       {!feedback.part3Feedback && (feedback.interaction?.followUp || feedback.interaction?.disagreement) && (
         <section
@@ -688,7 +699,7 @@ export default function SpeakingFeedbackDetails({
                           const next = specificSpeakingComment(aiItem.improvement, feedback.transcript ?? '')
                             ? unusedSpeakingNextStep(aiItem.improvement, feedback.transcript ?? '')
                             : '';
-                          if (!next) return null;
+                          if (!next || (isPart3Feedback && part3AdviceShown(next, feedback.part3Feedback, oneThingToTry))) return null;
                           return <p className="text-stone-700"><strong>Next step:</strong> {next}</p>;
                         })()}
                       </div>

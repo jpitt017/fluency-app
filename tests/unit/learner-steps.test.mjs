@@ -177,7 +177,7 @@ test('the writing steps keep two drafts, and the box lives in the step that appl
   // box is rendered at a time.
   assert.match(lab, /if \(editable && improving\) \{\n    writingSteps\.push\(\{\n      key: 'draft2'/);
   assert.equal((lab.match(/data-testid="writing-box"/g) ?? []).length, 2);
-  assert.match(lab, /content: improving \? draftOneSavedBlock : draftOneBlock/);
+  assert.match(lab, /content: draftOneFinished \? draftOneReadingBlock : improving \? draftOneSavedBlock : draftOneBlock/);
 });
 
 test('the writing boxes are big enough to type in on a phone', () => {

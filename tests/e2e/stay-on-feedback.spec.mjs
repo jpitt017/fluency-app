@@ -88,8 +88,28 @@ async function fakeTalkCheck(page, admin, userId) {
   });
 }
 
+/** Two invented Week 1 discussions: the decision was checked (A), and it was not (B). */
+const PARTNER_TURN = { role: 'assistant', content: "That's a good point, but it can be boring." };
+const discussion = (...turns) => turns.flatMap((content) => [PARTNER_TURN, { role: 'user', content }]);
+const EXAMPLES = {
+  A: discussion('I think we can do it online from home.', 'I think we can do it in person with a group. So, shall we go with the group?'),
+  B: discussion('I think we can do it online from home. Or we can do it in person with a group.', 'OK, I agree. The group is the best.'),
+};
+
+/** Part 3 feedback as the evaluate route builds and saves it, with the advice in the score cards too. */
+function part3Result(conversation) {
+  const part3Feedback = buildPart3Feedback({ conversation, options: ['do it online from home', 'do it in person with a group'] });
+  const area = { score: 3, strength: part3Feedback.strength, improvement: part3Feedback.nextStep };
+  return {
+    summary: part3Feedback.strength, nextStep: part3Feedback.nextStep, part3Feedback, partType: 'discuss_and_decide',
+    improvedResponse: '', wordsToBetter: null, highlights: [], showExampleFirst: false, tips: [],
+    interaction: { followUp: part3Feedback.questionsAsked > 0, disagreement: true },
+    areas: { ...AREAS, discourse_management: { ...area, improvement: part3Feedback.discourseTip }, interactive_communication: area },
+  };
+}
+
 /** One agreed turn, then saved feedback: the same rows the real routes write. */
-async function fakeDiscussion(page, admin, userId) {
+async function fakeDiscussion(page, admin, userId, example = null) {
   const state = {};
   await page.route('**/api/speaking/part3/turn', async (route) => {
     const turnId = randomUUID();
@@ -108,7 +128,7 @@ async function fakeDiscussion(page, admin, userId) {
   });
   await page.route('**/api/speaking/evaluate', async (route) => {
     const { transcript } = route.request().postDataJSON();
-    const feedback = {
+    const feedback = example ? part3Result(EXAMPLES[example]) : {
       summary: 'You reached a clear decision.', nextStep: 'Ask your partner for a reason.', improvedResponse: transcript,
       wordsToBetter: null, highlights: [], showExampleFirst: false, tips: [], areas: AREAS,
       interaction: { followUp: true, disagreement: true }, partType: 'discuss_and_decide',
@@ -205,16 +225,21 @@ test('finishing Part 3 keeps its feedback open, and Next becomes the main button
     expect(await openStepKey(flow)).toBe('part3');
     await expect(part3.getByText('Discussion finished and saved.')).toBeVisible();
     await expectFeedbackStartOnScreen(page, part3.getByText('Your self-check'));
+    // The main advice is on the first screen; the other ideas are in More feedback.
+    const main = part3.getByRole('region', { name: 'One thing to try next time' });
+    await expect(main).toContainText('Ask your partner for a reason.');
     const more = part3.getByRole('button', { name: 'More feedback' });
     if ((await more.getAttribute('aria-expanded')) !== 'true') await more.click();
-    await expect(part3.getByText('Ask your partner for a reason.')).toBeVisible();
     const partner = part3.getByRole('region', { name: 'Talking with your partner' });
     await expect(partner.getByText('You used: “I think”.', { exact: true })).toBeVisible();
-    await expect(partner.getByText('Try next time: “It is best” → “So, shall we go with the food market?”', { exact: true })).toBeVisible();
-    await expect(partner).toContainText('You talked about the food market. Next time, check the decision with your partner.');
-    await expect(partner).toContainText('Tip: Next time, compare');
-    await expect(partner).not.toContainText(/×|Discourse tip|decision checked| \/ /);
-    await expect(part3.getByRole('region', { name: 'Talking with your partner' }).getByText('You asked your partner a follow-up question — that kept the conversation going.')).toBeVisible();
+    await expect(partner).toContainText('From your turns: You talked about the food market.');
+    await expect(partner.getByText('You asked your partner a follow-up question — that kept the conversation going.')).toBeVisible();
+    await expect(partner.getByText("You answered your partner's disagreement and kept the discussion friendly.")).toBeVisible();
+    await expect(part3.getByRole('region', { name: 'More ideas for next time' }).getByRole('listitem')).toHaveText([
+      'You said “It is best”. You can also say “So, shall we go with the food market?”',
+      'Compare your option with another one and say which is better.',
+    ]);
+    await expect(part3.locator('#more-feedback-content')).not.toContainText(/×|→|Try next time|Tip:|Discourse tip|ecision checked|Next time,/);
     // Next is the one main button now.
     await expect(next).toHaveClass(MAIN);
     await expect(finish).not.toHaveClass(MAIN);
@@ -259,6 +284,77 @@ test('at 390 px the first line of new Part 3 feedback is below the top bar, and 
     await expect(flow.getByTestId('week-saved-speaking')).toBeAttached();
     await page.waitForTimeout(500);
     await expectFeedbackStartOnScreen(page, part3.getByText('Your self-check'));
+  });
+});
+
+/** Only for the pictures: the fixed bars would cover some lines. */
+const NO_BARS = 'header, .sticky, .fixed { visibility: hidden !important; }';
+
+/** The words on screen for example A or B, on the first screen and in More feedback. */
+async function expectExample(part3, example, shots) {
+  const main = part3.getByRole('region', { name: 'One thing to try next time' });
+  await expect(main).toHaveCount(1);
+  await expect(main).toContainText(example === 'A'
+    ? 'Ask for your partner’s opinion more often, for example “What do you think?” or “Which one would you choose?”'
+    : 'Before you finish, suggest one choice and check that your partner agrees, for example “So, shall we go with …?”');
+  await expect(part3.getByRole('button', { name: 'More feedback' })).toHaveAttribute('aria-expanded', 'false');
+  await expect(part3.getByRole('region', { name: 'More ideas for next time' })).toBeHidden();
+  if (process.env.PILOT_SHOTS) await main.locator('xpath=..').screenshot({ path: `${process.env.PILOT_SHOTS}/${shots}-first.png`, style: NO_BARS });
+  await part3.getByRole('button', { name: 'More feedback' }).click();
+  const partner = part3.getByRole('region', { name: 'Talking with your partner' });
+  await expect(partner).toContainText('You talked about doing it online from home and doing it in person with a group.');
+  await expect(partner).toContainText("You answered your partner's disagreement and kept the discussion friendly.");
+  await expect(partner.getByText('You checked the decision with your partner.')).toHaveCount(example === 'A' ? 1 : 0);
+  await expect(partner.getByText('You asked your partner a follow-up question — that kept the conversation going.')).toHaveCount(example === 'A' ? 1 : 0);
+  await expect(part3.getByRole('region', { name: 'More ideas for next time' }).getByRole('listitem')).toHaveText([
+    ...(example === 'A' ? ["You said “I think we can do it online from home”. You can also say “That's a good point, but we can do it online from home.”"] : []),
+    'Say which option suits the goal best and give one short reason.',
+  ]);
+  await expect(part3.locator('#more-feedback-content')).not.toContainText(/→|Try next time|Tip:|Next step:\s*(?:Ask for|Before you|Next time)|check the decision/);
+  if (process.env.PILOT_SHOTS) await main.locator('xpath=..').screenshot({ path: `${process.env.PILOT_SHOTS}/${shots}-more.png`, style: NO_BARS });
+}
+
+async function finishDiscussion(part3) {
+  await part3.getByRole('button', { name: 'Record your first answer', exact: true }).click();
+  await part3.getByRole('button', { name: 'Stop recording', exact: true }).click();
+  await part3.getByRole('button', { name: 'Finish and get feedback', exact: true }).click();
+  for (const label of ['I spoke clearly', 'I reacted to my partner', "I used this week's phrases"]) {
+    await part3.getByRole('group', { name: label }).getByRole('button').first().click();
+  }
+  await part3.getByRole('button', { name: 'See my feedback', exact: true }).click();
+}
+
+for (const [example, what] of [['A', 'checked'], ['B', 'did not check']]) {
+  test(`Part 3 shows one main piece of advice when the learner ${what} the decision`, async ({ page }) => {
+    await withLearner(page, `part3-advice-${example.toLowerCase()}`, async (admin, learner) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await fakeDiscussion(page, admin, learner.id, example);
+      const flow = await openSpeakingWithTry1Checked(page, admin, learner);
+      await openStep(flow, 'part3');
+      const part3 = flow.locator('[data-step-key="part3"]');
+      await finishDiscussion(part3);
+      await expectExample(part3, example, `20-part3-${example}`);
+    });
+  });
+}
+
+test('Part 3 in Practice has the same feedback layout', async ({ page }) => {
+  await withLearner(page, 'part3-practice', async () => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await fakeMicrophone(page);
+    const turnId = randomUUID();
+    await page.route('**/api/speaking/part3/turn', (route) => route.fulfill({ status: 200, json: {
+      turnId, turnIndex: 1, weekNumber: 1, href: `/api/speaking/part3/recording/${turnId}`,
+      transcript: 'So, shall we go with the group?', reply: "So we've agreed: the group. Tap “Finish and get feedback” when you're ready.", countsAsEnglish: true, turnsRemaining: 11,
+    } }));
+    await page.route('**/api/speaking/evaluate', (route) => route.fulfill({ status: 200, json: {
+      ...part3Result(EXAMPLES.A), attemptId: randomUUID(), discussionSaved: true, weekRecorded: null, transcript: 'So, shall we go with the group?',
+      feedback: '', strengths: [], improvements: [], corrections: [], errorPatterns: [], soundTips: [], newBadges: [],
+    } }));
+    await page.goto('/labs/discuss?week=1');
+    const part3 = page.locator('section#discuss');
+    await finishDiscussion(part3);
+    await expectExample(part3, 'A', '21-part3-practice');
   });
 });
 
@@ -367,7 +463,7 @@ test('writing: each check opens its own feedback, and ticking one reminder stays
     await flow.getByRole('button', { name: 'Check and save Draft 2' }).click();
     // Draft 2's own feedback, not the end screen.
     await expect(flow.getByTestId('revision-complete')).toBeVisible();
-    expect(await openStepKey(flow)).toBe('feedback');
+    await expect.poll(() => openStepKey(flow)).toBe('feedback');
     await expect(flow.getByRole('tab', { name: /Draft 2/ })).toHaveAttribute('aria-selected', 'true');
     await expect(flow.getByTestId('writing-feedback')).toBeInViewport();
 

@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { knownOptionPhrase } from '../../lib/b1b2/part3-option-phrase.mjs';
 import { teacherDateTime } from '../../lib/b1b2/teacher-date.mjs';
 import { buildPart3Feedback } from '../../lib/b1b2/part3-feedback.mjs';
-import { part3PartnerLines, part3TurnFacts } from '../../lib/b1b2/speaking-plan.mjs';
+import { part3MoreIdeas, part3PartnerLines, part3TurnFacts } from '../../lib/b1b2/speaking-plan.mjs';
 import { oneLineSpeakingFeedback, savedSpeakingSummary } from '../../lib/curriculum/portfolio-speaking.mjs';
 import { discussAndDecideForWeek } from '../../lib/curriculum/discuss-decide.mjs';
 
@@ -36,8 +36,8 @@ test('only question marks count, and a doubled mark is one question', () => {
   assert.equal(asked('Really??', 'You like it?!'), 2);
   assert.equal(asked('What do you think'), 0);
   assert.equal(part3TurnFacts({ questionsAsked: 1, mentionedOptions: [], decisionChecked: true }), 'You asked 1 question. You checked the decision with your partner.');
-  assert.equal(part3TurnFacts({ questionsAsked: 0, mentionedOptions: ['museum', 'beach'] }), 'You talked about the museum and the beach. Next time, check the decision with your partner.');
-  assert.equal(part3TurnFacts({}), 'Next time, check the decision with your partner.');
+  assert.equal(part3TurnFacts({ questionsAsked: 0, mentionedOptions: ['museum', 'beach'] }), 'You talked about the museum and the beach.');
+  assert.equal(part3TurnFacts({}), '', 'facts only, no advice');
 });
 
 test('the feedback never says how many options, in any week', () => {
@@ -61,25 +61,29 @@ test('counts in older saved feedback are not shown again', () => {
 });
 
 test('"Talking with your partner" shows only the phrases the learner used', () => {
-  const lines = (...turns) => part3PartnerLines(buildPart3Feedback({ conversation: say(...turns), options: ['a food market', 'museum'] }));
+  const feedback = (...turns) => buildPart3Feedback({ conversation: say(...turns), options: ['a food market', 'museum'] });
+  const lines = (...turns) => part3PartnerLines(feedback(...turns));
   const one = lines('I think the food market is best. The museum is expensive.');
   assert.equal(one.used, 'You used: “I think”.');
-  assert.equal(one.tryNextTime, '“I think the food market is best” → “So, shall we go with the food market?”');
-  assert.equal(one.facts, 'You talked about the food market and the museum. Next time, check the decision with your partner.');
-  assert.equal(one.tip, 'Next time, say which option suits the goal best and give one short reason.');
+  assert.equal(one.facts, 'You talked about the food market and the museum.');
+  assert.deepEqual(part3MoreIdeas(feedback('I think the food market is best. The museum is expensive.')), [
+    'You said “I think the food market is best”. You can also say “So, shall we go with the food market?”',
+    'Say which option suits the goal best and give one short reason.',
+  ]);
   assert.equal(lines('I think it is good. So, shall we go with the museum?').used, 'You used: “I think” and “So, shall we go with”.');
   assert.equal(lines('The museum is nice.').used, '', 'no phrase used: no line');
   // An option nobody has talked about yet keeps "a".
-  assert.equal(lines('Hello.').tryNextTime, '“So, shall we go with a food market?”');
+  assert.equal(part3MoreIdeas(feedback('Hello.'))[0], 'You can say “So, shall we go with a food market?”');
 });
 
 test('no week shows a phrase count, a slash or a repeated "You talked about"', () => {
   for (const week of syllabus.weeks) {
     const { options } = discussAndDecideForWeek(week);
     for (const count of [0, 1, 2, 5]) {
-      const lines = part3PartnerLines(buildPart3Feedback({ conversation: say('I like it.', ...options.slice(0, count).map((option) => `I think ${option} is good.`)), options }));
-      assert.doesNotMatch(Object.values(lines).join(' '), /×| \/ |decision checked|Try next time|the (?:a|an|the)\b|the it\b/i, `week ${week.number}`);
-      assert.doesNotMatch(lines.tip, /You talked about/);
+      const feedback = buildPart3Feedback({ conversation: say('I like it.', ...options.slice(0, count).map((option) => `I think ${option} is good.`)), options });
+      const ideas = part3MoreIdeas(feedback);
+      assert.doesNotMatch([...Object.values(part3PartnerLines(feedback)), ...ideas].join(' '), /×|→| \/ |decision checked|Try next time|the (?:a|an|the)\b|the it\b/i, `week ${week.number}`);
+      assert.doesNotMatch(ideas.join(' '), /You talked about|Next time,/);
     }
   }
 });
@@ -91,7 +95,7 @@ test('"the" for a known option; plurals, activities and names stay correct', () 
     ['quiet hours', 'the quiet hours'], ['solar panels on every roof', 'solar panels on every roof'], ['more parks and green spaces', 'more parks and green spaces'],
     ['chat to neighbours', 'chatting to neighbours'], ['volunteering', 'volunteering'], ['Hyde Park', 'Hyde Park'], ['Book a café for lunch', 'booking a café for lunch'],
   ]) assert.equal(knownOptionPhrase(option), expected);
-  const suggestion = (turn) => part3PartnerLines(buildPart3Feedback({ conversation: say(turn), options: ['a food market'] })).tryNextTime;
+  const suggestion = (turn) => part3MoreIdeas(buildPart3Feedback({ conversation: say(turn), options: ['a food market'] }))[0];
   assert.match(suggestion("Let's go with London."), /shall we go with London\?”$/);
   assert.match(suggestion("Let's choose it."), /shall we go with it\?”$/);
   assert.match(suggestion("Let's go for a food market."), /shall we go with the food market\?”$/);
@@ -105,22 +109,19 @@ test('older saved Part 3 feedback is shown in the new way, and the saved row is 
   });
   const expected = {
     used: 'You used: “I think” and “So, shall we go with”.',
-    tryNextTime: "“It is good” → “That's a good point, but it is good.”",
     facts: 'You talked about the museum. You checked the decision with your partner.',
-    tip: 'Next time, compare your option with another one and say which one is better.',
   };
   assert.deepEqual(part3PartnerLines(saved), expected);
+  assert.deepEqual(part3MoreIdeas(saved), [
+    "You said “It is good”. You can also say “That's a good point, but it is good.”",
+    'Compare your option with another one and say which one is better.',
+  ]);
   assert.deepEqual(part3PartnerLines({ ...saved, keyPhrases: [{ phrase: 'I think', count: 2 }, { phrase: "That's a good point, but", count: 0 }, { phrase: 'So, shall we go with', count: 1 }] }), expected);
   assert.equal(part3PartnerLines({ phraseLine: 'You used: I think ×0; So, shall we go with ×0 / Try next time: Next time, try: “So, shall we go with the beach?”' }).used, '');
-  assert.equal(part3PartnerLines({ discourseTip: 'You mentioned 0 options (none by name); bring in another option such as the beach.' }).tip, 'Next time, bring in another option such as the beach.');
+  assert.deepEqual(part3MoreIdeas({ decisionChecked: true, discourseTip: 'You mentioned 0 options (none by name); bring in another option such as the beach.' }), ['Bring in another option such as the beach.']);
+  assert.deepEqual(part3MoreIdeas({ phraseLine: 'You used: I think ×0 / Try next time: Next time, try: “So, shall we go with the beach?”' }), ['You can say “So, shall we go with the beach?”']);
+  assert.deepEqual(part3MoreIdeas(null), []);
   assert.deepEqual(part3PartnerLines(null).used, '');
-});
-
-test('the feedback card uses these lines, with "Try next time:" and "Tip:" on their own lines', () => {
-  const card = readFileSync('components/b1b2/SpeakingFeedbackDetails.tsx', 'utf8');
-  assert.match(card, /<p><strong>Try next time:<\/strong> \{partnerLines\.tryNextTime\}<\/p>/);
-  assert.match(card, /<p><strong>Tip:<\/strong> \{partnerLines\.tip\}<\/p>/);
-  assert.doesNotMatch(card, /Discourse tip|part3Feedback\.phraseLine/);
 });
 
 test('teacher pages show British dates in Madrid time', () => {
@@ -164,7 +165,7 @@ test('the decision is checked only by a question or a suggestion to the partner'
     const feedback = feedbackFor(turn);
     assert.equal(feedback.decisionChecked, false, turn);
     assert.doesNotMatch(feedback.strength, /checked the decision/, turn);
-    assert.match(part3PartnerLines(feedback).facts, /Next time, check the decision with your partner\.$/, turn);
+    assert.match(part3PartnerLines(feedback).facts, /^(?!.*decision)/, turn);
     assert.match(feedback.nextStep, /check that your partner agrees/, turn);
   }
   const partnerOnly = [...say('I agree.'), { role: 'assistant', content: 'Shall we go with the museum? Do you agree?' }];

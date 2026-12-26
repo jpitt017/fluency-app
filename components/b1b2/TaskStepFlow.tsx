@@ -46,6 +46,11 @@ export type FlowStep = {
    * but nothing can open it.
    */
   later?: boolean;
+  /**
+   * The learner chose not to do this step (a second draft). It is still counted
+   * and listed, with the word "Skipped" and no tick, and Next goes past it.
+   */
+  skipped?: boolean;
   content: ReactNode;
 };
 
@@ -107,7 +112,7 @@ export default function TaskStepFlow({
   footer?: ReactNode;
 }) {
   const storageKey = `fluency:steps:${flow}`;
-  const steps = allSteps.filter((step) => !step.later);
+  const steps = allSteps.filter((step) => !step.later && !step.skipped);
   const [seen, setSeen] = useState<string[]>([]);
   // The effect below reads this browser's history; every calculation during a
   // render uses the same value as the server, so hydration stays identical.
@@ -244,7 +249,7 @@ export default function TaskStepFlow({
     >
       <TaskStepper
         label={`${label} steps`}
-        steps={allSteps.map((step) => ({ title: step.label, complete: !step.later && isDone(step), optional: step.optional, later: step.later }))}
+        steps={allSteps.map((step) => ({ title: step.label, complete: !step.later && !step.skipped && isDone(step), optional: step.optional, later: step.later, skipped: step.skipped }))}
         current={currentIndex}
         headingRef={stepHeadingRef}
         disabled={recording}
