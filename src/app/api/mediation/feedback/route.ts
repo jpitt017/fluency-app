@@ -11,6 +11,7 @@ import {
 } from '@/lib/b1b2/feedback-schema';
 import { MEDIATION_FEEDBACK_UNITS, buildMediationAttempt, mediationNotes, type MediationNotes } from '@/lib/b1b2/mediation';
 import { getWeek } from '@/lib/curriculum/syllabus';
+import { checkWeekOpen } from '@/lib/curriculum/week-access';
 import { logAiRequest } from '@/lib/b1b2/observability';
 import { providerFailureResponse, reportProviderFailure } from '@/lib/b1b2/provider-failure-response';
 import { UNTRUSTED_DATA_SYSTEM_RULE, sanitizeLearnerText, wrapLearnerSubmission } from '@/lib/b1b2/prompt-guard';
@@ -105,6 +106,20 @@ export async function POST(req: NextRequest) {
   let isSignedIn = false;
 
   try {
+    const body = (await req.json().catch(() => ({}))) as FeedbackBody;
+    const week = Math.min(32, Math.max(1, Math.round(Number(body.week) || 1)));
+    // Before the guard, so a closed week costs no AI check and saves no attempt;
+    // the page keeps the answer. The guard answers a signed-out request.
+    const signedIn = (await supabase.auth.getUser()).data.user;
+    if (signedIn) {
+      isSignedIn = true;
+      const access = await checkWeekOpen({ client: supabase, userId: signedIn.id, week });
+      if (!access.ok) {
+        statusCode = access.status;
+        return NextResponse.json({ error: access.error }, { status: statusCode });
+      }
+    }
+
     const guard = await enforceAiUsage(supabase, QUOTA_ENDPOINT, MEDIATION_FEEDBACK_UNITS);
     isSignedIn = Boolean(guard.userId);
     if (!guard.allowed && guard.response) {
@@ -127,7 +142,6 @@ export async function POST(req: NextRequest) {
       return failure.response;
     }
 
-    const body = (await req.json().catch(() => ({}))) as FeedbackBody;
     const { text: submission } = sanitizeLearnerText(body.text, MAX_CHARS);
     if (!submission) {
       statusCode = 400;
@@ -143,7 +157,6 @@ export async function POST(req: NextRequest) {
     }
 
     const clean = (value: unknown, max: number) => sanitizeLearnerText(value, max).text;
-    const week = Math.min(32, Math.max(1, Math.round(Number(body.week) || 1)));
     const taskKey = clean(body.taskKey, 120) || `week-${week}-mediation`;
     const mode = body.mode === 'voice' ? 'voice' : 'text';
     const feedbackContext = {

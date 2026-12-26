@@ -567,7 +567,8 @@ function WritingLabContent({
         body: JSON.stringify({ submissionId, reason: skipReason.trim() }),
       });
       if (!response.ok) {
-        setSkipMessage(LEARNER_MESSAGES.saveFailed);
+        const refused = response.status === 403 ? (await response.json().catch(() => null)) as { message?: string } | null : null;
+        setSkipMessage(refused?.message ?? LEARNER_MESSAGES.saveFailed);
         return;
       }
       setSkipped({ reason: skipReason.trim() });

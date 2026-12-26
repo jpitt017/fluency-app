@@ -1,3 +1,4 @@
+import { weekAccess } from '../helpers/week-access.mjs';
 import * as modelMarks from '../../lib/b1b2/model-marks.mjs';
 import { groqClientModules } from '../helpers/groq-client-modules.mjs';
 import * as placementWriting from '../../lib/b1b2/placement-writing.mjs';
@@ -204,10 +205,10 @@ function setup({ noAdmin = false, failWrite = false, throwWrite = false, failRef
       charges.push(1);
       return { allowed: true, headers: {}, userId: part3User };
     } },
-    '@/lib/curriculum/stored-current-week': { readStoredCurrentWeek: async (_client, id) => {
+    '@/lib/curriculum/week-access': weekAccess((_client, id) => {
       assert.equal(id, part3User);
-      return currentWeek;
-    } },
+      return currentWeek === null ? null : { currentWeek, role };
+    }),
     '@/lib/b1b2/eval-cache': { buildEvalCacheKey: () => 'fake', readEvalCache: async () => validated, writeEvalCache: async () => {} },
     '@/lib/b1b2/feedback-schema': {
       buildWritingSystemPrompt: () => '', buildSpeakingSystemPrompt: () => '',
@@ -328,8 +329,9 @@ test('a forged legacy first or second take cannot bypass the weekly ledger', asy
   assert.equal(fixture.uploads.length, 0);
 });
 
-test('a published week without dedicated support keeps its lab completion and model', async () => {
-  const fixture = setup();
+test('a week without dedicated support keeps its lab completion and model', async () => {
+  // Week 5 is a draft, so only staff can use it today.
+  const fixture = setup({ role: 'teacher' });
   const result = await fixture.speaking(speakingRequest(laterWeek.speaking.prompt, 5));
   assert.equal(result.status, 200);
   assert.equal(result.body.weekRecorded, true);
@@ -337,7 +339,7 @@ test('a published week without dedicated support keeps its lab completion and mo
   assert.equal(JSON.stringify(fixture.rows), JSON.stringify([{ user_id: 'learner-1', week_number: 5, skill: 'speaking' }]));
   assert.equal(fixture.refreshes(), 0);
   for (const failure of [{ noAdmin: true }, { failWrite: true }, { throwWrite: true }]) {
-    const failed = setup(failure);
+    const failed = setup({ ...failure, role: 'teacher' });
     const response = await failed.speaking(speakingRequest(laterWeek.speaking.prompt, 5));
     assert.equal(response.status, 200);
     assert.equal(response.body.weekRecorded, false);
@@ -393,13 +395,14 @@ test('a lab task uses the week for feedback without counting for that week', asy
   assert.equal(failed.rows.length, 0);
 });
 
-test('draft-week extra models are not released to a learner, but are available to staff after a check', async () => {
+test('a draft week is closed to a learner who has reached it, but are available to staff after a check', async () => {
   const task = writingLabTasks.writingLabTasksForWeek(5)[0];
   const request = { json: async () => ({ text: 'A short response to the task.', prompt: task.prompt,
     weekNumber: 5, source: 'labs', labTaskId: task.id }) };
-  const learner = await setup().writing(request);
-  assert.equal(learner.status, 200);
-  assert.equal(learner.body.modelAnswer, null);
+  const closed = setup();
+  const learner = await closed.writing(request);
+  assert.equal(JSON.stringify([learner.status, learner.body]), '[403,{"error":"This week is not open yet."}]');
+  assert.equal(closed.charges.length + closed.saved.length, 0);
   const teacher = await setup({ role: 'teacher' }).writing(request);
   assert.equal(teacher.status, 200);
   assert.equal(teacher.body.modelAnswer, writingLabTasks.writingLabModel(task.id, 5));
@@ -428,7 +431,7 @@ test('free Labs falls back to the checked no-invention B2 text when its generate
 });
 
 test('other prompts, missing weeks and typed speaking do not count as a weekly task', async () => {
-  const fixture = setup();
+  const fixture = setup({ role: 'teacher' });
   for (const [result, expected] of [
     [await fixture.writing(writingRequest('An unrelated task')), false],
     [await fixture.writing(writingRequest('An unrelated task', 9)), null],

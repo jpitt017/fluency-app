@@ -1,3 +1,4 @@
+import { weekAccess } from '../helpers/week-access.mjs';
 import * as feedbackLines from '../../lib/curriculum/feedback-lines.mjs';
 import * as noticeForms from '../../lib/curriculum/notice-forms.mjs';
 import * as sayIt from '../../lib/curriculum/say-it.ts';
@@ -212,7 +213,7 @@ test('fixPracticeAttempt marks deterministically without AI and records fix:<id>
     './open-answer.mjs': openAnswer,
     './open-answer-check': ai.module,
     './week-practice-plan': plan,
-    './stored-current-week': { readStoredCurrentWeek: async () => currentWeek },
+    './week-access': weekAccess(() => ({ currentWeek, role: 'learner' })),
     './grammar-marking.mjs': grammarMarking,
     './week-grammar-saved-mark': { effectiveGrammarMark: (_week, _id, _answer, stored) => stored },
     './week-practice-attempts': { readPracticeAttempts: async (_admin, table) => { return saved.fails ? { rows: [], error: { message: 'offline' } } : { rows: saved[table], error: null }; } },

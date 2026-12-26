@@ -24,7 +24,7 @@ import { modelFor, recordWeekSubmission } from '@/lib/curriculum/week-models';
 import { writingLabModel, writingLabWordRange } from '@/lib/curriculum/writing-lab-tasks.mjs';
 import { getViewer } from '@/lib/b1b2/data';
 import { canViewWeek } from '@/lib/curriculum/week-content-status.mjs';
-import { readStoredCurrentWeek } from '@/lib/curriculum/stored-current-week';
+import { checkWeekOpen } from '@/lib/curriculum/week-access';
 import { saveDraft } from '@/lib/curriculum/work-storage';
 import { isSyllabusWeek } from '@/lib/curriculum/week-done.mjs';
 import { sanitizeLearnerText } from '@/lib/b1b2/prompt-guard';
@@ -142,14 +142,10 @@ export async function POST(req: NextRequest) {
     const user = supabase && weekNumber !== null ? (await supabase.auth.getUser()).data.user : null;
     if (supabase && user && weekNumber !== null) {
       isSignedIn = true;
-      const currentWeek = await readStoredCurrentWeek(supabase, user.id);
-      if (currentWeek === null) {
-        statusCode = 503;
-        return NextResponse.json({ error: 'Could not check your progress.' }, { status: statusCode });
-      }
-      if (weekNumber > currentWeek) {
-        statusCode = 403;
-        return NextResponse.json({ error: 'This week is not open yet.' }, { status: statusCode });
+      const access = await checkWeekOpen({ client: supabase, userId: user.id, week: weekNumber });
+      if (!access.ok) {
+        statusCode = access.status;
+        return NextResponse.json({ error: access.error }, { status: statusCode });
       }
     }
 

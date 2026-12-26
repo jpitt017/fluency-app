@@ -3,6 +3,7 @@
 // [upload-epoch] "epoch_changed" from /api/speaking/evaluate, a reload did not
 // help, and only clearing site data did. These tests pin the fix end to end
 // with fake clients only — nothing here talks to a real database.
+import { weekAccessFor } from '../helpers/week-access.mjs';
 import assert from 'node:assert/strict';
 import { groqClientModules } from '../helpers/groq-client-modules.mjs';
 import test from 'node:test';
@@ -499,12 +500,13 @@ test('delete on device A → device B reload → week page shows server state an
   const evaluate = loadTs('src/app/api/speaking/evaluate/route.ts', {
     'next/server': { NextResponse: { json: (body, init = {}) => ({ body, status: init.status ?? 200 }) } },
     ...groqClientModules(),
-    '@/utils/supabase/server': { createServerSupabase: async () => ({}) },
+    '@/utils/supabase/server': { createServerSupabase: async () => account.client },
     '@/utils/supabase/admin': { createAdminSupabase: () => account.client },
     '@/lib/b1b2/deletion-generation.mjs': deletionGeneration,
     '@/lib/b1b2/data-deleted-elsewhere.mjs': deletedElsewhere,
     // The step right after the epoch gate and the audio checks. Stopping here
     // keeps the test off any AI provider; the E2E spec covers a real save.
+    '@/lib/curriculum/week-access': weekAccessFor(1),
     '@/lib/b1b2/ai-guard': { enforceAiUsage: async () => { reachedQuota += 1; return { allowed: false, userId: USER, response: { status: 299, body: { reached: 'ai-quota' } } }; } },
     '@/lib/b1b2/feedback-schema': {}, '@/lib/b1b2/speaking-evaluation': {}, '@/lib/b1b2/model-marks.mjs': {},
     '@/lib/b1b2/speaking-feedback.mjs': {}, '@/lib/b1b2/observability': { logAiRequest: async () => {}, logTranscriptionBackup: async () => {} },

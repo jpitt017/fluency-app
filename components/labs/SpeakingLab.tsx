@@ -161,6 +161,7 @@ export default function SpeakingLab({
       if (lessonContext?.weekNumber) form.set('weekNumber', String(lessonContext.weekNumber));
       if (evaluationWeek) form.set('grammarWeek', String(evaluationWeek));
       if (partType) form.set('partType', partType);
+      if (labTopic) form.set('source', 'labs');
       form.set(
         'prompt',
         lessonContext?.prompt ?? speakingFocus ?? 'General B1 → B2 English speaking practice',

@@ -3,7 +3,7 @@ import { NextResponse } from 'next/server';
 import content from '@/supabase-b1-b2/content/curriculum/listening-support-weeks-01-04.json';
 import { markGloss } from '@/lib/curriculum/listening-support.mjs';
 import { createServerSupabase } from '@/utils/supabase/server';
-import { readStoredCurrentWeek } from '@/lib/curriculum/stored-current-week';
+import { checkWeekOpen } from '@/lib/curriculum/week-access';
 import { createAdminSupabase } from '@/utils/supabase/admin';
 
 /**
@@ -39,12 +39,10 @@ export async function POST(request: Request) {
   }
 
   const week = body.week as number;
-  const currentWeek = await readStoredCurrentWeek(client, user.id);
-  if (currentWeek === null) {
-    return NextResponse.json({ error: 'Could not check your progress. Please try again.' }, { status: 503 });
-  }
-  if (week > currentWeek) {
-    return NextResponse.json({ error: 'This week is not open yet.' }, { status: 403 });
+  const access = await checkWeekOpen({ client, userId: user.id, week: week });
+  if (!access.ok) {
+    const error = access.status === 503 ? 'Could not check your progress. Please try again.' : access.error;
+    return NextResponse.json({ error }, { status: access.status });
   }
 
   let marked: { correct: boolean; answer: string; feedback: string };

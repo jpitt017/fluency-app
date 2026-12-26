@@ -402,6 +402,12 @@ any track depends on it.
    number), and each cue is one sentence;
 4. encodes one MP3 and one WebVTT file per track, with one caption cue per
    sentence timed to the audio;
+   The MP3 is then checked for a **background sound**, before that track is uploaded
+   (`background-check.mjs`): quiet moments against loud speech, for the whole track and
+   for each speaker, without the complete silence. Below 30 dB the run stops and names the
+   speaker and the times; from 30 to 35 dB it only warns. The `review` artifact is still
+   made, so a stopped track can be listened to. Under 20 s of speech there is no verdict,
+   because short clean speech often has too few quiet moments;
 5. uploads both to the **private** `course-audio-review` bucket under
    `weeks-01-04/ai-trial/` and writes the row **unreleased** with
    `source: "ai-trial"` and no `audio_url`;
@@ -614,6 +620,56 @@ in the same PR. The older talk is still in its place. Leave the new file in Stor
 
 `speaking-release` refuses Week 4, because it would copy the newer talk over the
 older one.
+
+### Background sound
+
+`mode: background-check` measures the 78 public recordings of Weeks 1–4: the listening
+tracks, the talks and phrases, and the word cards. It reads and reports only, and no
+key is given to it. The report is on the run's page and in its `background-check`
+artifact.
+
+- The number is loud speech against quiet moments, without the complete silence.
+  Below 30 dB fails; 30 to 35 dB is a warning. A warning is never cleaned before a
+  person has listened at the times in the report.
+- Each speaker of a listening track is measured alone, from the captions, and the
+  worst one decides. A clean speaker can hide a noisy one in the total.
+- Under 20 s of sound there is no fair verdict: short clean speech has few quiet
+  moments. So the phrases and word cards of one voice are measured together, and a
+  single clip fails only if its group fails too.
+- Fast speech can be low without any background sound. Then the quietest 0.1 s is
+  still far below the loud speech. Listen before you decide.
+
+#### Clean a recording that failed
+
+`mode: clean-audio` with the file name in `only`, such as `week-4-listening.mp3`. It
+downloads the public file, checks that it really fails, and makes the `cleaned-audio`
+artifact with the settings of the approved Week 4 sample (`CLEAN_SETTINGS` in
+`clean-audio.mjs`). A recording that passes or only has a warning is refused. No key is
+given to the step, nothing is recorded, and the file on the site is not touched.
+
+The length and the timing stay the same, to 5 ms, or the run fails. So the captions
+and the short clips cut from them still match.
+
+#### Release and undo a cleaned copy
+
+The cleaned copy gets its own name, `week-4-listening-cleaned.mp3`. The current file is
+never written or deleted, and no database row changes.
+
+1. Listen to the whole file. When the owner approves it, put its run, the SHA-256 of
+   the `cleaned-audio` download (`artifactSha256`) and the SHA-256 of the MP3 (`sha256`)
+   in `lib/curriculum/cleaned-audio.json`. Another recording gets its own entry there.
+2. Run `mode: clean-release` with the file name in `only` and `dry_run`. It checks both
+   hashes, and that the current public file is still the one that was cleaned.
+3. Run it again without `dry_run`, with the usual checkbox and phrase. It uploads the
+   copy, then downloads it as a learner would and compares it.
+4. Only after it is green, set `released` to `true` for that file, in a PR. CI fails if
+   the copy is not online. Learners hear it after the deployment.
+
+To undo it, set `released` to `false`, merge and deploy: the current file plays again.
+Leave the cleaned copy in Storage. No other mode deletes it, revoke included.
+
+Turn the switch off before you record that listening track again: `generate` refuses the
+week while it is on, because learners would hear the old sound with new captions.
 
 ### Taking a week's speaking clips away
 

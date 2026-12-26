@@ -18,7 +18,7 @@ import { loadWeekSpeakingSupport, speakingSupportConfig } from '@/lib/curriculum
 import { loadPart3LabState } from '@/lib/curriculum/part3-conversation';
 import { loadLearnerWeek } from '@/lib/curriculum/learner-week';
 import { pronunciationWeek as pronunciationEntry } from '@/lib/curriculum/pronunciation-support.mjs';
-import { pronunciationFocusForWeek } from '@/lib/curriculum/pronunciation-focus.mjs';
+import { pronunciationFocusForWeek } from '@/lib/curriculum/pronunciation-support.mjs';
 import { discussAndDecidePool } from '@/lib/curriculum/discuss-decide.mjs';
 import { buildLabTopics } from '@/lib/curriculum/lab-topics.mjs';
 import { canViewWeek } from '@/lib/curriculum/week-content-status';

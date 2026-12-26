@@ -1,6 +1,8 @@
 // Task 42 · 15: sound tips never contradict the week's pronunciation focus.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+// The server's list of key phrases, with every week.
+import '../../lib/curriculum/pronunciation-support.mjs';
 import { soundTips, soundTipsForWeek, weekPronunciationWords } from '../../lib/b1b2/speaking-feedback.mjs';
 
 const words = (tips) => tips.map((item) => item.word.toLowerCase());
