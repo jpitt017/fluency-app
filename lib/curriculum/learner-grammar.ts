@@ -1,5 +1,5 @@
 import 'server-only';
-import details from '../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json';
+import { weekDetails as details } from './content/week-details.mjs';
 import { projectLearnerGrammar } from './grammar-marking.mjs';
 import { grammarUseItSupport } from './week-sentence-support';
 import { GRAMMAR_STEP_INSTRUCTIONS, LEARN_IT_WITH_AUDIO_INSTRUCTION, rememberInstruction } from './learner-instructions.mjs';

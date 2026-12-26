@@ -1,7 +1,7 @@
 import { LEARNER_MESSAGES } from '@/lib/curriculum/learner-messages.mjs';
 import { NextResponse } from 'next/server';
-import details from '@/supabase-b1-b2/content/curriculum/weeks-01-04-details.json';
-import vocabularyBank from '@/supabase-b1-b2/content/curriculum/vocabulary-exercises-weeks-01-04-v2.json';
+import { weekDetails as details } from '@/lib/curriculum/content/week-details.mjs';
+import { vocabularyExercises as vocabularyBank } from '@/lib/curriculum/content/vocabulary-exercises.mjs';
 import { createServerSupabase } from '@/utils/supabase/server';
 import { checkWeekOpen } from '@/lib/curriculum/week-access';
 import { createAdminSupabase } from '@/utils/supabase/admin';

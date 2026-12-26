@@ -1,7 +1,7 @@
 import 'server-only';
-import bank from '../../supabase-b1-b2/content/curriculum/vocabulary-exercises-weeks-01-04-v2.json';
+import { vocabularyExercises as bank } from './content/vocabulary-exercises.mjs';
 import { projectVocabularyExercises } from './vocabulary-exercise-projection.mjs';
-import sentenceSupport from '../../supabase-b1-b2/content/curriculum/vocab-sentence-support-weeks-01-04.json';
+import { vocabularySentences as sentenceSupport } from './content/vocabulary-sentences.mjs';
 
 export type VocabularyExercises = {
   week: number; title: string; careful: { target: string; note: string }[];

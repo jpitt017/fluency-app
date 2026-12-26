@@ -1,6 +1,6 @@
 import { LEARNER_MESSAGES } from '@/lib/curriculum/learner-messages.mjs';
 import { NextResponse } from 'next/server';
-import content from '@/supabase-b1-b2/content/curriculum/listening-support-weeks-01-04.json';
+import { listeningSupport as content } from '@/lib/curriculum/content/listening-support.mjs';
 import { markGloss } from '@/lib/curriculum/listening-support.mjs';
 import { createServerSupabase } from '@/utils/supabase/server';
 import { checkWeekOpen } from '@/lib/curriculum/week-access';

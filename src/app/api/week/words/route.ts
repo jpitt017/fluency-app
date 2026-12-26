@@ -6,7 +6,7 @@ import { LEARNER_MESSAGES } from '@/lib/curriculum/learner-messages.mjs';
 import { checkWeekOpen } from '@/lib/curriculum/week-access';
 import { loadLearnerWeek } from '@/lib/curriculum/learner-week';
 import { addWordsToKnow, setWordKept } from '@/lib/curriculum/extra-words.mjs';
-import details from '@/supabase-b1-b2/content/curriculum/weeks-01-04-details.json';
+import { weekDetails as details } from '@/lib/curriculum/content/week-details.mjs';
 
 /**
  * "These words go into Review" (task 49 · 5.1–5.4).

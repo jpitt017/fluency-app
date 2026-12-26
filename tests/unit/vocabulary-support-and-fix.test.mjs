@@ -168,20 +168,20 @@ test('fixPracticeAttempt marks deterministically without AI and records fix:<id>
   };
   const grammar = loadTs('lib/curriculum/learner-grammar.ts', {
     'server-only': {},
-    '../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json': details,
+    './content/week-details.mjs': { weekDetails: details },
     './grammar-marking.mjs': grammarMarking,
     './week-sentence-support': { grammarUseItSupport: (w) => grammarSupport.weeks.find((e) => e.week === w) ?? null },
   });
   const vocabulary = loadTs('lib/curriculum/learner-vocabulary-exercises.ts', {
     'server-only': {},
-    '../../supabase-b1-b2/content/curriculum/vocabulary-exercises-weeks-01-04-v2.json': bank,
-    '../../supabase-b1-b2/content/curriculum/vocab-sentence-support-weeks-01-04.json': vocabSupport,
+    './content/vocabulary-exercises.mjs': { vocabularyExercises: bank },
+    './content/vocabulary-sentences.mjs': { vocabularySentences: vocabSupport },
     './vocabulary-exercise-projection.mjs': vocabularyProjection,
   });
   const plan = loadTs('lib/curriculum/week-practice-plan.ts', {
     'server-only': {},
-    '../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json': details,
-    '../../supabase-b1-b2/content/curriculum/vocabulary-exercises-weeks-01-04-v2.json': bank,
+    './content/week-details.mjs': { weekDetails: details },
+    './content/vocabulary-exercises.mjs': { vocabularyExercises: bank },
     './learner-grammar': grammar,
     './learner-vocabulary-exercises': vocabulary,
     './vocabulary-review-link.mjs': vocabularyLinks,
@@ -190,8 +190,8 @@ test('fixPracticeAttempt marks deterministically without AI and records fix:<id>
   const learnerReasons = { learnerGrammarReason: (item) => item.reason ?? null };
   const fixedFeedback = loadTs('lib/curriculum/fixed-answer-feedback.ts', {
     'server-only': {},
-    '../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json': details,
-    '../../supabase-b1-b2/content/curriculum/vocabulary-exercises-weeks-01-04-v2.json': bank,
+    './content/week-details.mjs': { weekDetails: details },
+    './content/vocabulary-exercises.mjs': { vocabularyExercises: bank },
     './vocabulary-meanings.json': JSON.parse(read('lib/curriculum/vocabulary-meanings.json')),
     './learner-grammar-reasons.mjs': learnerReasons,
     './grammar-marking.mjs': grammarMarking,
@@ -204,8 +204,8 @@ test('fixPracticeAttempt marks deterministically without AI and records fix:<id>
   let currentWeek = 1;
   const fixMod = loadTs('lib/curriculum/week-practice-fix.ts', {
     'server-only': {},
-    '../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json': details,
-    '../../supabase-b1-b2/content/curriculum/vocabulary-exercises-weeks-01-04-v2.json': bank,
+    './content/week-details.mjs': { weekDetails: details },
+    './content/vocabulary-exercises.mjs': { vocabularyExercises: bank },
     './learner-grammar-marking.mjs': learnerGrammarMarking,
     './learner-grammar-reasons.mjs': learnerReasons,
     './vocabulary-marking.mjs': vocabularyMarking,

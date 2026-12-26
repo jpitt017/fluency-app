@@ -147,7 +147,7 @@ function setup({ noAdmin = false, failWrite = false, throwWrite = false, failRef
   const server = { createServerSupabase: async () => client };
   const recording = load('lib/curriculum/week-models.ts', {
     'server-only': {},
-    '../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json': testDetails,
+    './content/week-details.mjs': { weekDetails: testDetails },
     '@/utils/supabase/server': server,
     '@/utils/supabase/admin': { createAdminSupabase: () => admin },
   }, logs);
@@ -188,7 +188,7 @@ function setup({ noAdmin = false, failWrite = false, throwWrite = false, failRef
   const modules = {
     'next/server': { NextResponse: { json: (body, init = {}) => ({ body, status: init.status ?? 200 }) } },
     ...groqClientModules(FakeGroq),
-    '@/supabase-b1-b2/content/curriculum/weeks-01-04-details.json': testDetails,
+    '@/lib/curriculum/content/week-details.mjs': { weekDetails: testDetails },
     '@/utils/supabase/server': server,
     '@/utils/supabase/admin': { createAdminSupabase: () => admin },
     '@/lib/b1b2/deletion-generation.mjs': { requireUploadEpochForFencedRequest: async () => {} },

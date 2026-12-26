@@ -1,6 +1,6 @@
 import { LEARNER_MESSAGES } from '@/lib/curriculum/learner-messages.mjs';
 import { NextResponse } from 'next/server';
-import details from '@/supabase-b1-b2/content/curriculum/weeks-01-04-details.json';
+import { weekDetails as details } from '@/lib/curriculum/content/week-details.mjs';
 import { markLearnerGrammarAnswer, nearlyRightGrammarFeedback } from '@/lib/curriculum/learner-grammar-marking.mjs';
 import { grammarAnswerSentence, grammarApostropheReason, grammarFixHint, grammarGapHint, grammarLearnerSentence, isTwoTryGrammarItem } from '@/lib/curriculum/grammar-marking.mjs';
 import { grammarReveal } from '@/lib/curriculum/fixed-answer-feedback';

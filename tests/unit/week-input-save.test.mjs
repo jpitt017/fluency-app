@@ -25,7 +25,7 @@ function route(path, dependencies, logs) {
   const exports = {};
   const modules = {
     'next/server': { NextResponse: { json: (body, init = {}) => ({ body, status: init.status ?? 200 }) } },
-    '@/supabase-b1-b2/content/curriculum/weeks-01-04-details.json': details,
+    '@/lib/curriculum/content/week-details.mjs': { weekDetails: details },
     '@/lib/curriculum/input-reasons.json': reasons,
     '@/lib/curriculum/input-marking.mjs': { markInputAnswer },
     '@/lib/curriculum/input-attempts.mjs': inputAttempts,
@@ -442,7 +442,7 @@ test('saved input loader filters owner, week and known questions without project
   }).outputText;
   const modules = {
     'server-only': {},
-    '../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json': details,
+    './content/week-details.mjs': { weekDetails: details },
     './input-reasons.json': reasons,
     './input-feedback.mjs': inputFeedback,
     './input-attempts.mjs': inputAttempts,

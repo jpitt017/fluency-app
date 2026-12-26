@@ -1,7 +1,7 @@
 import 'server-only';
 import './pronunciation-support.mjs';
-import details from '../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json';
-import speakingSupport from '../../supabase-b1-b2/content/curriculum/speaking-support-weeks-01-04.json';
+import { weekDetails as details } from './content/week-details.mjs';
+import { speakingSupport } from './content/speaking-support.mjs';
 import { createServerSupabase } from '@/utils/supabase/server';
 import { publicSpeakingSupport } from './speaking-support.mjs';
 import { getCachedWeekAudio } from './syllabus-cache';

@@ -1,5 +1,5 @@
 import 'server-only';
-import details from '../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json';
+import { weekDetails as details } from './content/week-details.mjs';
 import vocabularyMeanings from './vocabulary-meanings.json';
 import { VOCABULARY_STRESS } from './vocabulary-stress.mjs';
 import { wordClipUrl } from './word-clips.mjs';
