@@ -2,7 +2,7 @@ import { draftMostlyCopiesExamples } from '@/lib/curriculum/week-writing-support
 import { WRITING_OWN_WORDS } from '@/lib/curriculum/learner-messages.mjs';
 import { NextRequest, NextResponse } from 'next/server';
 import { createGroqClient, type GroqClient } from '@/lib/b1b2/groq-client';
-import weeks01To04 from '@/supabase-b1-b2/content/curriculum/weeks-01-04-details.json';
+import { weekDetails } from '@/lib/curriculum/content/week-details.mjs';
 import { createServerSupabase } from '@/utils/supabase/server';
 import { enforceAiUsage } from '@/lib/b1b2/ai-guard';
 import { buildEvalCacheKey, readEvalCache, writeEvalCache } from '@/lib/b1b2/eval-cache';
@@ -49,7 +49,7 @@ function getGroqClient(): GroqClient {
 
 function buildWeekWritingGoals(weekNumber: number | null, weekTask: LearnerWeek | null): WritingWeekGoals | undefined {
   if (!weekNumber || !weekTask) return undefined;
-  const staticWeek = weeks01To04.weeks.find((w) => w.number === weekNumber);
+  const staticWeek = weekDetails.weeks.find((w) => w.number === weekNumber);
   const inputParts: string[] = [];
   if (weekTask.writingInputEmail) {
     inputParts.push(

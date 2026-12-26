@@ -248,6 +248,25 @@ tables and grants `select` only to authenticated teachers/admins via
 Placement answers are checked server-side with `SUPABASE_SERVICE_ROLE_KEY`;
 `npm run test:rls` verifies both the lock and the safe views.
 
+### 4.1a One loader for each kind of content
+
+App code and content checks read the course files through
+`lib/curriculum/content/`, never by file name. There is one loader for each kind
+of content (week details, vocabulary exercises, reading support and so on). To add
+a week group, such as `reading-support-weeks-05-08.json`, add its import and its
+line to that kind's loader.
+
+- Each week belongs in one file. A week in two files stops the app with an error
+  that names both files.
+- Text that belongs to no week, such as `version`, comes from the first file.
+- Loading a week does not open it. `checkWeekOpen()` and `canViewWeek()` do that.
+- The loaders hold answers and draft weeks, so browser code must not import them.
+  The browser uses the lists of published weeks that
+  `node scripts/build-browser-content.mjs` writes.
+
+`tests/unit/content-loader.test.mjs` checks all of this. It also fails if a week
+file has no loader, and it lists the few scripts that still read a file by name.
+
 ### 4.2 Week readiness and learner visibility
 
 Use [`WEEK_CONTENT_CHECKLIST.md`](WEEK_CONTENT_CHECKLIST.md) as the authoring

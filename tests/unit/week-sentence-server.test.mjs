@@ -146,8 +146,8 @@ function setup({ result = null, hasKey = true, failure = false, signedIn = true,
   }
   const route = load('src/app/api/week/sentence/route.ts', {
     'next/server': { NextResponse: { json: (body, init = {}) => ({ body, status: init.status ?? 200, headers: init.headers ?? {} }) } },
-    '@/supabase-b1-b2/content/curriculum/weeks-01-04-details.json': details,
-    '@/supabase-b1-b2/content/curriculum/vocabulary-exercises-weeks-01-04-v2.json': vocabularyBank,
+    '@/lib/curriculum/content/week-details.mjs': { weekDetails: details },
+    '@/lib/curriculum/content/vocabulary-exercises.mjs': { vocabularyExercises: vocabularyBank },
     '@/utils/supabase/server': { createServerSupabase: async () => client },
     '@/utils/supabase/admin': { createAdminSupabase: () => client },
     '@/lib/curriculum/week-access': weekAccessFor(currentWeek),

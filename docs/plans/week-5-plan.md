@@ -322,8 +322,8 @@ gap first. Then open Week 5 alone as a pilot.
    check to the other weekly and speaking routes, with tests.
 2. **PR 2: nothing leaks.** Test that no text or answer from a `draft` week is in the browser files.
 
-   After you change a week's status, run `node scripts/build-browser-content.mjs`. Speaking routes go to the browser too
-   (`speaking-routes-weeks-01-04.json`), so a Week 5 route added there while Week 5 is `draft` fails this test.
+   After you change a week's status, run `node scripts/build-browser-content.mjs`. The browser gets the speaking routes of published
+   weeks only, so a Week 5 route can be added while Week 5 is `draft`.
 
 **B. Migrations: one PR at a time**
 
@@ -341,7 +341,8 @@ again before choosing a number.
 
 **C. App code**
 
-6. **PR 6: one content loader.** Make new `weeks-05-08-*` files and one shared loader. About 40 files read the `weeks-01-04-*` names now.
+6. **PR 6: one content loader.** Done: `lib/curriculum/content/` has one loader for each kind of content. A new `weeks-05-08-*` file is
+   added there (`docs/CONTENT_PIPELINE.md` §4.1a). The audio scripts still read the file names (PR 13).
 7. **PR 7: remove the Week 4 limits.** `participle/mark`, `week-sentence-practice.ts`, `week-speaking-recordings.mjs`, `listening-audio.ts`,
    `learner-grammar.ts`, `curriculum/weeks/[week]/page.tsx` and `part3-conversation.ts` (this last one is not in the "before" list). It goes
    live only after PR 3 is applied. `week/sentence/example` belongs to the other chat.

@@ -1,7 +1,7 @@
 import 'server-only';
-import details from '../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json';
-import listeningSupport from '../../supabase-b1-b2/content/curriculum/listening-support-weeks-01-04.json';
-import readingSupportContent from '../../supabase-b1-b2/content/curriculum/reading-support-weeks-01-04.json';
+import { weekDetails as details } from './content/week-details.mjs';
+import { listeningSupport } from './content/listening-support.mjs';
+import { readingSupport as readingSupportContent } from './content/reading-support.mjs';
 import vocabularyMeanings from './vocabulary-meanings.json';
 import { playedAudioUrl } from './cleaned-audio.mjs';
 import { projectSupport } from './listening-support.mjs';

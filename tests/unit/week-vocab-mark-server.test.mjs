@@ -58,7 +58,7 @@ function setup({ signedIn = true, progressError = false, currentWeek = 1, adminA
   };
   const modules = {
     'next/server': { NextResponse: { json: (body, init = {}) => ({ body, status: init.status ?? 200 }) } },
-    '@/supabase-b1-b2/content/curriculum/vocabulary-exercises-weeks-01-04-v2.json': bank,
+    '@/lib/curriculum/content/vocabulary-exercises.mjs': { vocabularyExercises: bank },
     '@/lib/curriculum/vocabulary-marking.mjs': marking,
     '@/lib/curriculum/vocabulary-review-link.mjs': links,
     '@/lib/curriculum/vocabulary-hint.mjs': hints,

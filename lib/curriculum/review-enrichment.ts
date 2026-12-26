@@ -1,9 +1,9 @@
 import 'server-only';
-import details from '../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json';
-import vocabularyBank from '../../supabase-b1-b2/content/curriculum/vocabulary-exercises-weeks-01-04-v2.json';
+import { weekDetails as details } from './content/week-details.mjs';
+import { vocabularyExercises as vocabularyBank } from './content/vocabulary-exercises.mjs';
 import vocabularyMeanings from './vocabulary-meanings.json';
 import inputReasons from './input-reasons.json';
-import vocabPractice from '../../supabase-b1-b2/content/curriculum/vocab-review-practice-weeks-01-04.json';
+import { vocabularyReview as vocabPractice } from './content/vocabulary-review.mjs';
 import retiredGrammar from './retired-grammar-items.json';
 import { createReviewEnricher, visibleReviewSources } from './review-card-enrichment.mjs';
 import { isLearnerVisibleWeek } from './week-content-status.mjs';

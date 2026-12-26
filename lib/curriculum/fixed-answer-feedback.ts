@@ -1,6 +1,6 @@
 import 'server-only';
-import details from '../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json';
-import vocabularyBank from '../../supabase-b1-b2/content/curriculum/vocabulary-exercises-weeks-01-04-v2.json';
+import { weekDetails as details } from './content/week-details.mjs';
+import { vocabularyExercises as vocabularyBank } from './content/vocabulary-exercises.mjs';
 import vocabularyMeanings from './vocabulary-meanings.json';
 import { learnerGrammarReason } from './learner-grammar-reasons.mjs';
 import { grammarAnswerSentence, grammarApostropheReason, grammarGapHint } from './grammar-marking.mjs';

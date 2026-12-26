@@ -1,7 +1,7 @@
 import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import details from '../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json';
-import vocabPractice from '../../supabase-b1-b2/content/curriculum/vocab-review-practice-weeks-01-04.json';
+import { weekDetails as details } from './content/week-details.mjs';
+import { vocabularyReview as vocabPractice } from './content/vocabulary-review.mjs';
 import { expandGapAttempt } from './review-card-enrichment.mjs';
 import { judgeOpenAnswer } from './open-answer-check';
 import { answersEquivalent } from '../b1b2/contractions.mjs';

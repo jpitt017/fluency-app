@@ -1,4 +1,4 @@
-import details from '@/supabase-b1-b2/content/curriculum/weeks-01-04-details.json';
+import { weekDetails as details } from '@/lib/curriculum/content/week-details.mjs';
 import { sayItAudioResponse } from '@/lib/curriculum/say-it-audio.mjs';
 import { checkWeekOpen } from '@/lib/curriculum/week-access';
 import { createServerSupabase } from '@/utils/supabase/server';

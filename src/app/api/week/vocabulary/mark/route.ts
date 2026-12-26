@@ -1,6 +1,6 @@
 import { LEARNER_MESSAGES, verdictSentence } from '@/lib/curriculum/learner-messages.mjs';
 import { NextResponse } from 'next/server';
-import bank from '@/supabase-b1-b2/content/curriculum/vocabulary-exercises-weeks-01-04-v2.json';
+import { vocabularyExercises as bank } from '@/lib/curriculum/content/vocabulary-exercises.mjs';
 import { effectiveVocabularyMark, markVocabularyAnswer } from '@/lib/curriculum/vocabulary-marking.mjs';
 import { termForExercise } from '@/lib/curriculum/vocabulary-review-link.mjs';
 import { updateReviewFromWeeklyPractice } from '@/lib/b1b2/week-vocab-review';

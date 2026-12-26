@@ -8,7 +8,7 @@ import { finalTypedVocabularyAttempts } from './vocabulary-marking.mjs';
 import { finalRewriteAttempts } from './rewrite-feedback.mjs';
 import { isTwoTryGrammarItem } from './grammar-marking.mjs';
 import { LEARNER_MESSAGES } from './learner-messages.mjs';
-import vocabularyBank from '../../supabase-b1-b2/content/curriculum/vocabulary-exercises-weeks-01-04-v2.json';
+import { vocabularyExercises as vocabularyBank } from './content/vocabulary-exercises.mjs';
 import { updateReviewFromWeeklyPractice } from '@/lib/b1b2/week-vocab-review';
 import { practiceErrorCard } from './week-practice-review.mjs';
 import { participleMistakeEntry } from './participle-practice.mjs';

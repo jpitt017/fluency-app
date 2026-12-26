@@ -21,11 +21,11 @@ details.weeks.push({
 details.reading.weeks.push({ week: DRAFT, text: 'x', questions: [{ id: 'RX-X2', question: 'The zebra ___ in the park.', key: 'slept' }] });
 
 const { enrichErrorReviewCard, enrichVocabReviewCard, checkReviewCardAnswer, reviewPracticeItemWeek } = await loadAppModule('lib/curriculum/review-enrichment.ts', {
-  '../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json': details,
+  './content/week-details.mjs': { weekDetails: details },
   './vocabulary-meanings.json': add('lib/curriculum/vocabulary-meanings.json', 'weeks', { week: DRAFT, definitions: [{ target: 'zebra crossing', definition: 'Zebra meaning.' }] }),
   './input-reasons.json': add('lib/curriculum/input-reasons.json', 'items', { week: DRAFT, id: 'RX-X2', reason: 'Zebra input reason.' }),
-  '../../supabase-b1-b2/content/curriculum/vocab-review-practice-weeks-01-04.json': add(`${CONTENT}/vocab-review-practice-weeks-01-04.json`, 'items', { week: DRAFT, id: 'VPX-1', term: 'make friends', prompt: 'The zebra will ___ soon.', key: 'make friends' }),
-  '../../supabase-b1-b2/content/curriculum/vocabulary-exercises-weeks-01-04-v2.json': add(`${CONTENT}/vocabulary-exercises-weeks-01-04-v2.json`, 'weeks', { week: DRAFT, chooseVerb: [{ id: 'VX-C1', question: 'The zebra must ___ a decision.', options: ['make', 'do'], answer_index: 0, reason: 'Zebra verb.' }], wordForms: [] }),
+  './content/vocabulary-review.mjs': { vocabularyReview: add(`${CONTENT}/vocab-review-practice-weeks-01-04.json`, 'items', { week: DRAFT, id: 'VPX-1', term: 'make friends', prompt: 'The zebra will ___ soon.', key: 'make friends' }) },
+  './content/vocabulary-exercises.mjs': { vocabularyExercises: add(`${CONTENT}/vocabulary-exercises-weeks-01-04-v2.json`, 'weeks', { week: DRAFT, chooseVerb: [{ id: 'VX-C1', question: 'The zebra must ___ a decision.', options: ['make', 'do'], answer_index: 0, reason: 'Zebra verb.' }], wordForms: [] }) },
   './retired-grammar-items.json': read('lib/curriculum/retired-grammar-items.json'),
 });
 

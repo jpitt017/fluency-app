@@ -9,8 +9,8 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { vocabularyExercises } from '../lib/curriculum/content/vocabulary-exercises.mjs';
 
-const DEFAULT_BANK = new URL('../supabase-b1-b2/content/curriculum/vocabulary-exercises-weeks-01-04-v2.json', import.meta.url);
 
 const SECTIONS = [
   ['complete the text', (week) => week.text?.items ?? []],
@@ -41,8 +41,7 @@ export function formatMissingVocabularyExamples(missing) {
   ].join('\n');
 }
 
-function run(bankPath) {
-  const bank = JSON.parse(readFileSync(bankPath, 'utf8'));
+function run(bank) {
   const missing = findMissingVocabularyExamples(bank);
   if (missing.length) {
     console.error(formatMissingVocabularyExamples(missing));
@@ -54,4 +53,4 @@ function run(bankPath) {
 
 // Importing the helpers in a unit test must not run the check.
 const invoked = process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href;
-if (invoked) run(process.argv[2] ? resolve(process.argv[2]) : DEFAULT_BANK);
+if (invoked) run(process.argv[2] ? JSON.parse(readFileSync(resolve(process.argv[2]), 'utf8')) : vocabularyExercises);

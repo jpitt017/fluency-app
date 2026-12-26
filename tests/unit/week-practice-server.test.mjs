@@ -143,33 +143,33 @@ function setup({ failReview = false, failCard = false, failCompletion = false, f
   };
 
   const grammar = load('lib/curriculum/learner-grammar.ts', {
-    'server-only': {}, '../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json': details,
+    'server-only': {}, './content/week-details.mjs': { weekDetails: details },
     './grammar-marking.mjs': grammarMarking,
     './week-sentence-support': { grammarUseItSupport: (week) => grammarSupport.weeks.find((entry) => entry.week === week) ?? null },
   }, logs);
   const vocabulary = load('lib/curriculum/learner-vocabulary-exercises.ts', {
-    'server-only': {}, '../../supabase-b1-b2/content/curriculum/vocabulary-exercises-weeks-01-04-v2.json': vocabularyBank,
-    '../../supabase-b1-b2/content/curriculum/vocab-sentence-support-weeks-01-04.json': vocabularySupport,
+    'server-only': {}, './content/vocabulary-exercises.mjs': { vocabularyExercises: vocabularyBank },
+    './content/vocabulary-sentences.mjs': { vocabularySentences: vocabularySupport },
     './vocabulary-exercise-projection.mjs': vocabularyProjection,
   }, logs);
   const plan = load('lib/curriculum/week-practice-plan.ts', {
-    'server-only': {}, '../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json': details,
-    '../../supabase-b1-b2/content/curriculum/vocabulary-exercises-weeks-01-04-v2.json': vocabularyBank,
+    'server-only': {}, './content/week-details.mjs': { weekDetails: details },
+    './content/vocabulary-exercises.mjs': { vocabularyExercises: vocabularyBank },
     './learner-grammar': grammar, './learner-vocabulary-exercises': vocabulary,
     './vocabulary-review-link.mjs': vocabularyLinks, './week-practice.mjs': rules,
   }, logs);
   const attempts = load('lib/curriculum/week-practice-attempts.ts', {
     'server-only': {},
-    '../../supabase-b1-b2/content/curriculum/vocabulary-exercises-weeks-01-04-v2.json': vocabularyBank,
+    './content/vocabulary-exercises.mjs': { vocabularyExercises: vocabularyBank },
     './vocabulary-marking.mjs': vocabularyMarking,
   }, logs);
   const savedMark = load('lib/curriculum/week-grammar-saved-mark.ts', {
-    'server-only': {}, '../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json': details,
+    'server-only': {}, './content/week-details.mjs': { weekDetails: details },
     './rewrite-feedback.mjs': rewriteFeedback, './learner-grammar-marking.mjs': learnerGrammarMarking,
   }, logs);
   const finish = load('lib/curriculum/week-practice-finish.ts', {
     'server-only': {}, './week-practice-plan': plan, './week-practice-attempts': attempts,
-    '../../supabase-b1-b2/content/curriculum/vocabulary-exercises-weeks-01-04-v2.json': vocabularyBank,
+    './content/vocabulary-exercises.mjs': { vocabularyExercises: vocabularyBank },
     './week-access': weekAccessFor(currentWeek),
     './week-grammar-saved-mark': savedMark,
     './vocabulary-marking.mjs': vocabularyMarking,
@@ -186,8 +186,8 @@ function setup({ failReview = false, failCard = false, failCompletion = false, f
   const learnerReasons = learnerGrammarReasons;
   const fixedFeedback = load('lib/curriculum/fixed-answer-feedback.ts', {
     'server-only': {},
-    '../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json': details,
-    '../../supabase-b1-b2/content/curriculum/vocabulary-exercises-weeks-01-04-v2.json': vocabularyBank,
+    './content/week-details.mjs': { weekDetails: details },
+    './content/vocabulary-exercises.mjs': { vocabularyExercises: vocabularyBank },
     './vocabulary-meanings.json': JSON.parse(read('lib/curriculum/vocabulary-meanings.json')),
     './learner-grammar-reasons.mjs': learnerReasons,
     './grammar-marking.mjs': grammarMarking,
@@ -197,7 +197,7 @@ function setup({ failReview = false, failCard = false, failCompletion = false, f
   }, logs);
   const grammarMarkRoute = load('src/app/api/week/grammar/mark/route.ts', {
     'next/server': { NextResponse: { json: (body, init = {}) => ({ body, status: init.status ?? 200, headers: init.headers }) } },
-    '@/supabase-b1-b2/content/curriculum/weeks-01-04-details.json': details,
+    '@/lib/curriculum/content/week-details.mjs': { weekDetails: details },
     '@/lib/curriculum/learner-grammar-marking.mjs': learnerGrammarMarking,
     '@/lib/b1b2/contractions.mjs': contractions,
     '@/lib/curriculum/grammar-marking.mjs': grammarMarking,
@@ -212,8 +212,8 @@ function setup({ failReview = false, failCard = false, failCompletion = false, f
     '@/lib/curriculum/open-answer-check': openAnswerCheck.module,
   }, logs);
   const progress = load('lib/curriculum/week-practice-progress.ts', {
-    'server-only': {}, '../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json': details,
-    '../../supabase-b1-b2/content/curriculum/vocabulary-exercises-weeks-01-04-v2.json': vocabularyBank,
+    'server-only': {}, './content/week-details.mjs': { weekDetails: details },
+    './content/vocabulary-exercises.mjs': { vocabularyExercises: vocabularyBank },
     './vocabulary-marking.mjs': vocabularyMarking,
     '@/utils/supabase/server': { createServerSupabase: async () => db },
     './learner-grammar': grammar, './learner-vocabulary-exercises': vocabulary,

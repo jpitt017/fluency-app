@@ -6,7 +6,7 @@ import { createAdminSupabase } from '@/utils/supabase/admin';
 import { loadLearnerWeek } from '@/lib/curriculum/learner-week';
 import { loadPlayableTrialAudio } from '@/lib/curriculum/load-listening-audio';
 import { currentInputRows, isFinalInputAttempt } from '@/lib/curriculum/input-attempts.mjs';
-import details from '@/supabase-b1-b2/content/curriculum/weeks-01-04-details.json';
+import { weekDetails as details } from '@/lib/curriculum/content/week-details.mjs';
 
 /** Save completion only after every question has a saved, server-checked answer. */
 export async function POST(request: Request) {

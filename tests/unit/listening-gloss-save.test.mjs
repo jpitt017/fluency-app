@@ -47,7 +47,7 @@ function makePost({ missingCurrentWeek = false, saveThrows = false, saveError = 
   const exports = {};
   const modules = {
     'next/server': { NextResponse: { json: (body, init = {}) => ({ body, status: init.status ?? 200 }) } },
-    '@/supabase-b1-b2/content/curriculum/listening-support-weeks-01-04.json': content,
+    '@/lib/curriculum/content/listening-support.mjs': { listeningSupport: content },
     '@/lib/curriculum/listening-support.mjs': { markGloss },
     '@/utils/supabase/server': { createServerSupabase: async () => client },
     '@/lib/curriculum/week-access': weekAccessFor(missingCurrentWeek ? null : 1),

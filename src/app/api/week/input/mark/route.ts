@@ -1,6 +1,6 @@
 import { LEARNER_MESSAGES } from '@/lib/curriculum/learner-messages.mjs';
 import { NextResponse } from 'next/server';
-import details from '@/supabase-b1-b2/content/curriculum/weeks-01-04-details.json';
+import { weekDetails as details } from '@/lib/curriculum/content/week-details.mjs';
 import reasons from '@/lib/curriculum/input-reasons.json';
 import { markInputAnswer } from '@/lib/curriculum/input-marking.mjs';
 import { createServerSupabase } from '@/utils/supabase/server';

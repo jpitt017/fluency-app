@@ -37,8 +37,8 @@ function load(rows, { cap = Infinity, flowError = false, publishedAudioUrl = nul
   };
   const modules = {
     'server-only': {},
-    '../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json': details,
-    '../../supabase-b1-b2/content/curriculum/speaking-support-weeks-01-04.json': support,
+    './content/week-details.mjs': { weekDetails: details },
+    './content/speaking-support.mjs': { speakingSupport: support },
     '@/utils/supabase/server': { createServerSupabase: async () => client },
     './speaking-support.mjs': { publicSpeakingSupport },
     './pronunciation-support.mjs': {},

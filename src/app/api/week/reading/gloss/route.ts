@@ -1,7 +1,7 @@
 import { LEARNER_MESSAGES } from '@/lib/curriculum/learner-messages.mjs';
 import { NextResponse } from 'next/server';
-import details from '@/supabase-b1-b2/content/curriculum/weeks-01-04-details.json';
-import content from '@/supabase-b1-b2/content/curriculum/reading-support-weeks-01-04.json';
+import { weekDetails as details } from '@/lib/curriculum/content/week-details.mjs';
+import { readingSupport as content } from '@/lib/curriculum/content/reading-support.mjs';
 import { markReadingGloss } from '@/lib/curriculum/reading-support.mjs';
 import { createServerSupabase } from '@/utils/supabase/server';
 import { checkWeekOpen } from '@/lib/curriculum/week-access';
