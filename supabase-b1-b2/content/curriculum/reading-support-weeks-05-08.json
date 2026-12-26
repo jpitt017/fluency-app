@@ -1,0 +1,156 @@
+{
+  "version": "reading-support-weeks-05-08-v1",
+  "status": "draft: approved by the teacher; second-teacher review pending (especially Spanish)",
+  "weeks": [
+    {
+      "week": 5,
+      "intro": {
+        "context": "Nuria lives with a flatmate and buys things online. She asks for help on an internet forum.",
+        "predictFromContent": true
+      },
+      "glosses": [
+        {
+          "tap": "text",
+          "meaning": "a written message that you send by phone",
+          "es": "un mensaje (de móvil)",
+          "why": "noun; also a passage to read"
+        },
+        {
+          "tap": "full of",
+          "meaning": "with a lot of something in it",
+          "es": "lleno/a de",
+          "why": "chunk"
+        },
+        {
+          "tap": "flatmate",
+          "meaning": "a person who shares a flat with you",
+          "es": "compañero/a de piso",
+          "why": "useful"
+        },
+        {
+          "tap": "order",
+          "meaning": "something you buy from a shop or website",
+          "es": "un pedido",
+          "why": "other meaning"
+        },
+        {
+          "tap": "ask for",
+          "meaning": "say that you want someone to give you something",
+          "es": "pedir",
+          "why": "verb + preposition"
+        },
+        {
+          "tap": "embarrassed",
+          "meaning": "uncomfortable because of a mistake or a silly situation",
+          "es": "avergonzado/a (not embarazada = pregnant)",
+          "why": "false friend (≠ embarazada)"
+        }
+      ],
+      "cardWords": [
+        {
+          "text": "click on a link",
+          "card": "click on a link"
+        },
+        {
+          "text": "scam",
+          "card": "scam"
+        },
+        {
+          "text": "Delete",
+          "card": "delete"
+        },
+        {
+          "text": "trick",
+          "card": "trick"
+        },
+        {
+          "text": "warned",
+          "card": "warn"
+        }
+      ],
+      "glossCheck": [
+        {
+          "stem": "\"I forgot her name and felt embarrassed.\" I felt:",
+          "target": "embarrassed",
+          "options": [
+            "pregnant",
+            "uncomfortable because of my mistake",
+            "very tired"
+          ],
+          "answerIndex": 1,
+          "feedback": "Embarrassed = avergonzado/a. It is not 'embarazada', which is 'pregnant' in English."
+        },
+        {
+          "stem": "\"My order hasn't arrived yet.\" Here, an order is:",
+          "target": "order",
+          "options": [
+            "something you've bought",
+            "a letter from a friend",
+            "a rule you must follow"
+          ],
+          "answerIndex": 0,
+          "feedback": "Order = pedido. Nuria's order email has the shop's phone number in it."
+        },
+        {
+          "stem": "\"She asked for my phone number.\" This means she:",
+          "target": "ask for",
+          "options": [
+            "wanted me to give her my number",
+            "forgot my number",
+            "gave me her number"
+          ],
+          "answerIndex": 0,
+          "feedback": "Ask for = pedir. Graham's real messages never ask for bank details."
+        },
+        {
+          "stem": "\"He warned me about the ice on the road.\" This means he:",
+          "target": "warn",
+          "options": [
+            "asked me where the ice was",
+            "took the ice away",
+            "told me it was dangerous"
+          ],
+          "answerIndex": 2,
+          "feedback": "Warn = avisar, advertir. Graham's manager warned the staff about the texts.",
+          "cardWord": true
+        }
+      ],
+      "wordCount": 290,
+      "before": "A friend gets a strange text about a parcel. Find two ways to check if a message like this is real.",
+      "after": "Have you, or has someone you know, ever received a strange message? What did you do? Don't give real bank details or full names.",
+      "wordsToKnow": [
+        {
+          "word": "a parcel",
+          "term": "parcel",
+          "meaning": "something in a box or paper that is sent to you",
+          "es": "un paquete"
+        },
+        {
+          "word": "a delivery fee",
+          "term": "delivery fee",
+          "meaning": "money you pay to have something brought to you",
+          "es": "los gastos de envío"
+        },
+        {
+          "word": "the sender",
+          "term": "sender",
+          "meaning": "the person or company that sent a message",
+          "es": "el remitente"
+        },
+        {
+          "word": "bank details",
+          "term": "bank details",
+          "meaning": "your account number and other information about your bank account",
+          "es": "los datos bancarios"
+        },
+        {
+          "word": "suspicious",
+          "term": "suspicious",
+          "meaning": "making you think that something is wrong",
+          "es": "sospechoso/a"
+        }
+      ],
+      "noticeForTask": "\"It might be real.\" · \"My flatmate told me that it looked suspicious.\" · \"Does anyone know what I should do?\" Use these patterns in your forum post."
+    }
+  ]
+}

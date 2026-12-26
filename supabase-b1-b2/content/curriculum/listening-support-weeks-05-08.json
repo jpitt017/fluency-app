@@ -1,0 +1,153 @@
+{
+  "version": "listening-support-weeks-05-08-v1",
+  "status": "draft: approved by the teacher; second-teacher review pending (especially Spanish)",
+  "weeks": [
+    {
+      "week": 5,
+      "intro": {
+        "title": "Switched On, a radio programme about technology",
+        "context": "\"Switched On\" is a radio programme about technology. People call Kirsty, the presenter, to ask for help.",
+        "predict": "Gareth has a problem with his smart speaker at night. What could it be?",
+        "ideas": [
+          "it's too loud",
+          "it won't switch off",
+          "it says strange things",
+          "it plays music"
+        ]
+      },
+      "glosses": [
+        {
+          "tap": "asleep",
+          "meaning": "sleeping, not awake",
+          "es": "dormido/a",
+          "why": "useful"
+        },
+        {
+          "tap": "set one",
+          "meaning": "choose the time when it starts or stops",
+          "es": "programar, poner",
+          "why": "set (a timer)"
+        },
+        {
+          "tap": "borrowed",
+          "meaning": "use something that isn't yours and give it back",
+          "es": "tomar prestado, pedir prestado",
+          "why": "borrow; often confused with lend"
+        },
+        {
+          "tap": "stay up late",
+          "meaning": "go to bed later than usual",
+          "es": "quedarse despierto/a hasta tarde",
+          "why": "chunk"
+        },
+        {
+          "tap": "wondering",
+          "meaning": "want to know something and think about it",
+          "es": "preguntarse",
+          "why": "wonder"
+        },
+        {
+          "tap": "ghost",
+          "meaning": "the spirit of a dead person that some people believe they can see",
+          "es": "un fantasma",
+          "why": "the joke at the end"
+        }
+      ],
+      "cardWords": [
+        "installed",
+        "virus",
+        "switched it off",
+        "turned out",
+        "delete"
+      ],
+      "glossCheck": [
+        {
+          "stem": "\"I borrowed Tom's bike.\" This means I:",
+          "target": "borrow",
+          "options": [
+            "gave him my bike",
+            "used it and will give it back",
+            "bought it from him"
+          ],
+          "answerIndex": 1,
+          "feedback": "Borrow = tomar prestado. Gareth's neighbour borrowed his speaker for a party."
+        },
+        {
+          "stem": "\"We stayed up late on Saturday.\" This means we:",
+          "target": "stay up late",
+          "options": [
+            "arrived late",
+            "went to bed late",
+            "got up late"
+          ],
+          "answerIndex": 1,
+          "feedback": "Stay up late = go to bed late. 'Get up late' is about the morning."
+        },
+        {
+          "stem": "\"I'm wondering where Ana is.\" This means I:",
+          "target": "wonder",
+          "options": [
+            "told her where to go",
+            "know where she is",
+            "want to know where she is"
+          ],
+          "answerIndex": 2,
+          "feedback": "Wonder = preguntarse. Gareth's neighbour must be wondering why there's no music."
+        },
+        {
+          "stem": "\"I switched off the radio.\" This means I:",
+          "target": "switch off",
+          "options": [
+            "stopped it with the button",
+            "made it louder",
+            "changed the programme"
+          ],
+          "answerIndex": 0,
+          "feedback": "Switch off = apagar. Denise switched off her speaker every night.",
+          "cardWord": true
+        }
+      ],
+      "before": "Gareth's speaker does something strange at night. Listen for two ideas about the problem and the real reason.",
+      "after": "Has a phone, computer or speaker ever done something strange in your home? What was the reason?",
+      "wordsToKnow": [
+        {
+          "word": "a smart speaker",
+          "term": "smart speaker",
+          "meaning": "a speaker that uses the internet and answers your voice",
+          "es": "un altavoz inteligente"
+        },
+        {
+          "word": "a timer",
+          "term": "timer",
+          "meaning": "something that starts or stops a machine at a certain time",
+          "es": "un temporizador"
+        },
+        {
+          "word": "a caller",
+          "term": "caller",
+          "meaning": "a person who phones someone",
+          "es": "la persona que llama"
+        },
+        {
+          "word": "a helpline",
+          "term": "helpline",
+          "meaning": "a phone number you call for help",
+          "es": "un teléfono de ayuda"
+        },
+        {
+          "word": "a device",
+          "term": "device",
+          "meaning": "a small machine, such as a phone or tablet",
+          "es": "un dispositivo"
+        },
+        {
+          "word": "an update",
+          "term": "update",
+          "meaning": "a newer version of a program",
+          "es": "una actualización"
+        }
+      ],
+      "noticing": "one sentence with can't be · one with might be · one with told me that or said that · three phrases you could use to talk about a problem with your phone or computer."
+    }
+  ]
+}

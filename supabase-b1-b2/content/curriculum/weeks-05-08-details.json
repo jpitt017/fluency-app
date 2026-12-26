@@ -1,0 +1,254 @@
+{
+  "version": "weeks-05-08-details-v1",
+  "status": "draft: Week 5 reading and listening approved by the teacher; grammar, vocabulary, speaking and writing are not written yet",
+  "reading": {
+    "textTypes": [
+      {
+        "week": 5,
+        "type": "Online help forum",
+        "theme": "A strange message about a parcel"
+      }
+    ],
+    "weeks": [
+      {
+        "week": 5,
+        "title": "\"Is this parcel message real?\" (help forum)",
+        "description": "",
+        "predict": "Title: \"Is this parcel message real?\" First line: \"This morning I got a strange text on my phone.\" What might be strange about it?",
+        "text": "Is this parcel message real?\n\nNuria (Monday, 5.40 p.m.)\nHi everyone. This morning I got a strange text on my phone. It says that a parcel was sent to me last week, but I have to pay a delivery fee of £1.99 today. To pay, I have to click on a link and give my bank details. There's no sender's name, and the web address is full of numbers. At first, I thought it was a scam. But I'm waiting for some new boots, so it might be real. My flatmate told me that it looked suspicious. Does anyone know what I should do?\n\nCallum (5.52 p.m.)\nDon't pay! It must be a scam. You say the web address is full of numbers, so it can't be a real delivery company. Real companies use their name. Delete the message now.\n\nBeth (6.10 p.m.)\nI'm not so sure, Callum. Nuria is waiting for a parcel, so the message could be real. But don't click on the link, Nuria. First, contact the shop that sold you the boots. Use the phone number in your order email.\n\nGraham (7.25 p.m.)\nI work in a post office, and customers often show me messages like this. Our real messages always give a parcel number, and they never ask for bank details. Be careful with the word \"today\", too. It might be a trick to make you pay quickly, before you have time to think. My manager warned us about these texts last week. She said that five customers had paid the fee.\n\nNuria (Tuesday, 10.05 a.m.)\nThanks, everyone! I phoned the shop this morning. They told me that the parcel had already arrived. It was delivered to my neighbour's flat on Friday! So that text can't be about my boots, and I've deleted it. My neighbour forgot to tell me. He must be feeling a bit embarrassed!",
+        "questions": [
+          {
+            "id": "R5-G1",
+            "step": "Gist",
+            "question": "What is this forum page mainly about?",
+            "options": [
+              "a parcel that was delivered to a neighbour's flat",
+              "customers who paid a fee at a post office",
+              "people helping Nuria to decide what to do about a strange message"
+            ],
+            "key": "people helping Nuria to decide what to do about a strange message"
+          },
+          {
+            "id": "R5-D1",
+            "step": "Detail",
+            "question": "What does the message tell Nuria to do today?",
+            "options": [
+              "contact the shop that sold the boots",
+              "show the message at a post office",
+              "pay £1.99 for a delivery"
+            ],
+            "key": "pay £1.99 for a delivery"
+          },
+          {
+            "id": "R5-D2",
+            "step": "Detail",
+            "question": "Why does Nuria think the message might be real?",
+            "options": [
+              "Her flatmate said it looked fine.",
+              "She's waiting for some new boots.",
+              "It gives the sender's name."
+            ],
+            "key": "She's waiting for some new boots."
+          },
+          {
+            "id": "R5-D3",
+            "step": "Detail",
+            "question": "Why does Callum think the message is a scam?",
+            "options": [
+              "Nuria isn't waiting for a parcel.",
+              "The web address is full of numbers.",
+              "It came from a post office."
+            ],
+            "key": "The web address is full of numbers."
+          },
+          {
+            "id": "R5-D4",
+            "step": "Detail",
+            "question": "What does Beth tell Nuria to do first?",
+            "options": [
+              "contact the shop",
+              "delete the message",
+              "click on the link"
+            ],
+            "key": "contact the shop"
+          },
+          {
+            "id": "R5-D5",
+            "step": "Detail",
+            "question": "Real messages from Graham's post office always give a parcel number.",
+            "options": [
+              "True",
+              "False"
+            ],
+            "key": "True"
+          },
+          {
+            "id": "R5-D6",
+            "step": "Detail",
+            "question": "Where was Nuria's parcel when she phoned the shop?",
+            "options": [
+              "at Graham's post office",
+              "at the shop",
+              "at her neighbour's flat"
+            ],
+            "key": "at her neighbour's flat"
+          },
+          {
+            "id": "R5-I1",
+            "step": "Attitude",
+            "question": "What does Beth think of Callum's opinion?",
+            "options": [
+              "She isn't sure that he's right.",
+              "She completely agrees with him.",
+              "She's sure that he's wrong."
+            ],
+            "key": "She isn't sure that he's right."
+          },
+          {
+            "id": "R5-X1",
+            "step": "Language",
+            "question": "\"It must be a scam.\" What does Callum mean?",
+            "options": [
+              "He's almost sure that it's a scam.",
+              "He thinks it's possible that it's a scam, but he isn't sure.",
+              "He's almost sure that it isn't a scam."
+            ],
+            "key": "He's almost sure that it's a scam."
+          },
+          {
+            "id": "R5-X2",
+            "step": "Language",
+            "question": "Find the word in Graham's message that means \"something you do to make someone believe a lie\".",
+            "options": [],
+            "key": "trick",
+            "accepted": [
+              "a trick"
+            ]
+          }
+        ],
+        "respond": "What would you tell a friend who gets a text like this?"
+      }
+    ]
+  },
+  "listening": {
+    "weeks": [
+      {
+        "week": 5,
+        "title": "\"Switched On\" radio phone-in",
+        "description": "",
+        "speakers": "Kirsty, presenter (young, light Scottish accent); Gareth, caller (middle-aged, light Welsh accent); Denise, caller (older, light West Midlands accent).",
+        "length": "about 345 words, about 2 minutes 20 seconds.",
+        "predict": "Gareth has a problem with his smart speaker at night. What could it be?",
+        "script": "Kirsty: Welcome back to Switched On, the programme about technology and everyday life. Our next caller is Gareth. Hello, Gareth! What's the problem?\n\nGareth: Hi, Kirsty. It's my smart speaker. Every Friday night, it starts playing loud dance music in the kitchen. At three o'clock in the morning!\n\nKirsty: Oh no! Could it be your children?\n\nGareth: No, it can't be them. They don't live at home now. And it can't be my wife, because she's always asleep next to me.\n\nKirsty: Have you asked anyone for help?\n\nGareth: Yes, I called the helpline. The man told me that the speaker needed an update. So I installed the update, but it didn't help. The next Friday, the music came back.\n\nKirsty: Hmm. It might be a timer. People sometimes set one and then forget about it.\n\nGareth: I thought that too, but I've checked. There aren't any timers on it.\n\nKirsty: Well, let's ask our next caller. Denise, can you help Gareth?\n\nDenise: I think so! I had the same problem last year. At first, I thought my speaker had a virus, so I switched it off every night. Then one day, I was talking to my neighbour, and he said that he couldn't hear the music from his phone. Well, I could! It was playing in my living room! It turned out that his phone was still connected to my speaker. He'd used it once, at my birthday party.\n\nGareth: Wait a minute! My neighbour borrowed my speaker last month. He was having a party too!\n\nKirsty: Really? And does he stay up late?\n\nGareth: Well, he works in a nightclub on Fridays. He gets home at about three in the morning.\n\nKirsty: So he must be playing music on his phone when he gets home...\n\nGareth: ...and it's playing in my kitchen! He must be wondering why he can't hear it.\n\nDenise: It's easy to fix, Gareth. Look at the list of devices on your speaker, and delete his phone from it.\n\nGareth: I'll do it tonight. Thank you, Denise! My wife told me that we had a ghost!\n\nKirsty: No ghosts this time, Gareth. Just a neighbour who loves dance music!",
+        "questions": [
+          {
+            "id": "L5-G1",
+            "step": "Gist",
+            "question": "What are the speakers mainly trying to do?",
+            "options": [
+              "plan the music for a birthday party",
+              "explain how to install an update",
+              "find out why Gareth's speaker plays music at night"
+            ],
+            "key": "find out why Gareth's speaker plays music at night"
+          },
+          {
+            "id": "L5-D1",
+            "step": "Detail",
+            "question": "When does Gareth's speaker start playing music?",
+            "options": [
+              "every night",
+              "every time his neighbour has a party",
+              "every Friday night"
+            ],
+            "key": "every Friday night"
+          },
+          {
+            "id": "L5-D2",
+            "step": "Detail",
+            "question": "Why does Gareth say it can't be his wife?",
+            "options": [
+              "She doesn't live at home now.",
+              "She's asleep at that time.",
+              "She works in a nightclub."
+            ],
+            "key": "She's asleep at that time."
+          },
+          {
+            "id": "L5-D3",
+            "step": "Detail",
+            "question": "The update stopped the music.",
+            "options": [
+              "True",
+              "False"
+            ],
+            "key": "False (the music came back the next Friday)"
+          },
+          {
+            "id": "L5-D4",
+            "step": "Detail",
+            "question": "At first, what did Denise think was wrong with her speaker?",
+            "options": [
+              "It needed an update.",
+              "It had a timer on it.",
+              "It had a virus."
+            ],
+            "key": "It had a virus."
+          },
+          {
+            "id": "L5-D5",
+            "step": "Detail",
+            "question": "Why was there music in Denise's living room?",
+            "options": [
+              "Someone had set a timer on her speaker.",
+              "Her neighbour's phone was connected to her speaker.",
+              "She was having a birthday party."
+            ],
+            "key": "Her neighbour's phone was connected to her speaker."
+          },
+          {
+            "id": "L5-D6",
+            "step": "Detail",
+            "question": "What does Denise tell Gareth to do?",
+            "options": [
+              "delete his neighbour's phone from the speaker",
+              "install the update again",
+              "switch the speaker off every night"
+            ],
+            "key": "delete his neighbour's phone from the speaker"
+          },
+          {
+            "id": "L5-I1",
+            "step": "Attitude",
+            "question": "How does Gareth feel about Denise's advice?",
+            "options": [
+              "worried: he thinks it will be difficult",
+              "pleased: he wants to try it today",
+              "unsure: he wants to call the helpline again"
+            ],
+            "key": "pleased: he wants to try it today"
+          },
+          {
+            "id": "L5-X1",
+            "step": "Language",
+            "question": "\"The man told me that the speaker needed an update.\" What did the man say to Gareth?",
+            "options": [
+              "\"The speaker needs an update.\"",
+              "\"I've updated the speaker.\"",
+              "\"Does the speaker need an update?\""
+            ],
+            "key": "\"The speaker needs an update.\""
+          },
+          {
+            "id": "L5-X2",
+            "step": "Language",
+            "question": "Complete from the clip: \"He must ___ (2 words) why he can't hear it.\"",
+            "options": [],
+            "key": "be wondering"
+          }
+        ],
+        "respond": "What should Gareth say to his neighbour?"
+      }
+    ]
+  }
+}
