@@ -3,7 +3,11 @@
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import test from 'node:test';
+import { BROWSER_CONTENT, publishedSpeakingRoutes, weekVocabularyWords } from '../../scripts/build-browser-content.mjs';
 import { joinWeekFiles } from '../../lib/curriculum/content/join-weeks.mjs';
+import { isLearnerVisibleWeek } from '../../lib/curriculum/week-content-status.mjs';
+import { browserComponents, imports } from '../helpers/browser-imports.mjs';
+import { loadAppModule } from '../helpers/load-app-module.mjs';
 
 const root = new URL('../../', import.meta.url);
 const read = (file) => readFileSync(new URL(file, root), 'utf8');
@@ -84,4 +88,111 @@ test('a week in two files, or an entry with no week, gives a clear error', () =>
   assert.throws(join('reading.weeks', A, { reading: { weeks: [{ week: 1 }] } }), /Week 1 is in two files.*"reading\.weeks"/);
   assert.throws(join('items', { items: [{ id: 'V3-S1' }] }, { items: [{ id: 'V3-S2' }] }), /Week 3 is in two files/);
   assert.throws(join('weeks', A, { weeks: [{ week: '5' }] }), { message: 'weeks-b.json: an entry in "weeks" has no week number.' });
+});
+
+// ------------------------------------------- a second group with a draft week
+
+const DRAFT = Array.from({ length: 32 }, (_, index) => index + 1).find((week) => !isLearnerVisibleWeek(week));
+/** The published weeks as they are, and an invented file with the first draft week. */
+const withDraft = async (name, list, week) => {
+  const published = await load(name);
+  return joinWeekFiles([list], [
+    ['published.json', { ...published, [list]: published[list].filter((entry) => isLearnerVisibleWeek(entry.week ?? entry.number)) }],
+    ['invented.json', { [list]: [week] }],
+  ]);
+};
+const details = await withDraft('week-details', 'weeks', {
+  number: DRAFT,
+  grammar: { practice: { items: [] }, sayItChecks: [{ id: 'X-S1', question: 'Which do you hear?', options: ['a zebra', 'the zebra'], answer: 'the zebra' }] },
+  vocabulary: { core: [{ target: 'zebracorn', example: 'I saw a zebracorn.' }], collocations: [], optional: [], families: [] },
+});
+const exercises = await withDraft('vocabulary-exercises', 'weeks', {
+  week: DRAFT,
+  match: { items: [] }, text: { items: [] }, wordForms: [], typeTheWord: { items: [] },
+  chooseVerb: [{ id: 'X-C1', question: 'Please ___ the zebra.', options: ['feed', 'do'], answer_index: 0, reason: 'We feed an animal.', example: 'I feed my zebra.' }],
+});
+const routes = await withDraft('speaking-routes', 'weeks', { week: DRAFT, prompt: 'Talk about a zebra.', route: [{ step: 'Zebra', language: 'My zebra is…' }], checklist: [] });
+
+/** The answer of a real API route for the invented week, with a fake database. */
+async function ask(route, body, { role = 'learner', published = false } = {}) {
+  const table = (name) => {
+    const data = name === 'profiles' ? { current_week: DRAFT, placement_result: null, role } : [];
+    const query = new Proxy({}, { get: (_, method) => (method === 'then' ? (resolve) => resolve({ data, error: null }) : () => query) });
+    return query;
+  };
+  const client = { auth: { getUser: async () => ({ data: { user: { id: 'someone' } }, error: null }) }, from: table };
+  const { POST } = await loadAppModule(`src/app/api/week/${route}/route.ts`, {
+    'next/server': { NextResponse: Response },
+    '@/utils/supabase/server': { createServerSupabase: async () => client },
+    '@/utils/supabase/admin': { createAdminSupabase: () => client },
+    '@/lib/b1b2/week-vocab-review': { updateReviewFromWeeklyPractice: async () => null },
+    ...Object.fromEntries(['@/lib/curriculum/content', './content'].flatMap((folder) => [
+      [`${folder}/week-details.mjs`, { weekDetails: details }],
+      [`${folder}/vocabulary-exercises.mjs`, { vocabularyExercises: exercises }],
+    ])),
+    ...(published ? { './week-content-status.mjs': { canViewWeek: () => true, isLearnerVisibleWeek: () => true } } : {}),
+  });
+  const response = await POST(new Request('https://example.test', { method: 'POST', body: JSON.stringify({ week: DRAFT, ...body }) }));
+  return { status: response.status, body: await response.json() };
+}
+
+for (const [route, body] of [
+  ['grammar/say-it-check', { id: 'X-S1', answer: 'the zebra' }],
+  ['vocabulary/mark', { id: 'X-C1', answer: 'feed' }],
+]) {
+  test(`${route}: a loaded draft week stays closed; a published one is marked from the second file`, async () => {
+    assert.deepEqual(await ask(route, body), { status: 403, body: { error: 'This week is not open yet.' } });
+    for (const open of [{ published: true }, { role: 'teacher' }]) {
+      const right = await ask(route, body, open);
+      assert.deepEqual([right.status, right.body.correct], [200, true]);
+    }
+  });
+}
+
+test('the lists for the browser leave the draft week out', () => {
+  assert.ok(routes.weeks.some((week) => week.week === DRAFT), 'the invented week is loaded');
+  assert.deepEqual(publishedSpeakingRoutes(routes), publishedSpeakingRoutes());
+  assert.deepEqual(weekVocabularyWords(details, exercises), weekVocabularyWords());
+  assert.doesNotMatch(JSON.stringify([publishedSpeakingRoutes(routes), weekVocabularyWords(details, exercises)]), /zebra/i);
+});
+
+test('the browser gets the same speaking plans as before, for Weeks 1–4', () => {
+  const list = BROWSER_CONTENT['lib/curriculum/speaking-routes.json']().weeks;
+  assert.deepEqual(list.filter((week) => week.week <= 4), raw('speaking-routes-weeks-01-04.json').weeks);
+});
+
+test('no browser component reaches a loader', () => {
+  const queue = browserComponents().map((file) => [file]);
+  assert.ok(queue.length > 20, 'the browser components were found');
+  const seen = new Set();
+  while (queue.length) {
+    const trail = queue.shift();
+    for (const next of imports(trail.at(-1))) {
+      if (seen.has(next)) continue;
+      seen.add(next);
+      assert.doesNotMatch(next.replaceAll('\\', '/'), /\/lib\/curriculum\/content\//, [...trail, next].join(' -> '));
+      queue.push([...trail, next]);
+    }
+  }
+});
+
+/** These read a week file by its name, and why. Everything else uses a loader. */
+const BY_NAME = {
+  'scripts/lib/course-audio/listening-trial.mjs': 'audio scripts: a later step of the Week 5 plan',
+  'scripts/lib/course-audio/say-it-trial.mjs': 'audio scripts',
+  'scripts/lib/course-audio/speaking-trial.mjs': 'audio scripts',
+  'scripts/real-model-eval/run-providers.mjs': 'a test with the real AI, on Week 4',
+  'scripts/real-model-eval/run-writing.mjs': 'a test with the real AI, on Week 4',
+  'scripts/real-model-eval/run.mjs': 'a test with the real AI, on Week 4',
+  'supabase-b1-b2/scripts/build-details-seed.mjs': 'writes the frozen migration 0020, Weeks 1–4 only',
+  'supabase-b1-b2/scripts/validate-details.mjs': 'the exact numbers of Weeks 1–4',
+};
+
+test('only the loaders read the week files by name', () => {
+  const files = ['src', 'lib', 'components', 'utils', 'scripts', 'supabase-b1-b2/scripts']
+    .flatMap((folder) => readdirSync(new URL(folder, root), { recursive: true }).map((file) => `${folder}/${file}`.replaceAll('\\', '/')))
+    .filter((file) => /\.(?:tsx?|mjs|js)$/.test(file) && !file.startsWith('lib/curriculum/content/'));
+  // A quoted name; comments may still mention a file.
+  const named = files.filter((file) => /['"`][^'"`\n]*weeks-\d\d-\d\d[\w-]*\.json['"`]/.test(read(file).replaceAll('pronunciation-weeks-01-32', '')));
+  assert.deepEqual(named.sort(), Object.keys(BY_NAME).sort());
 });
