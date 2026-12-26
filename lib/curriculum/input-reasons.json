@@ -808,6 +808,206 @@
       "reason": "“a narrow street where butchers used to sell meat” Where is used for a place.",
       "sourceLine": "a narrow street where butchers used to sell meat",
       "reasonStatus": "draft, pending teacher review"
+    },
+    {
+      "week": 5,
+      "skill": "reading",
+      "id": "R5-G1",
+      "question": "What is this forum page mainly about?",
+      "key": "people helping Nuria to decide what to do about a strange message",
+      "reason": "The neighbour's flat and the five customers are only details. All the replies try to answer Nuria's question about the message.",
+      "sourceLine": "Does anyone know what I should do?",
+      "reasonStatus": "approved by the teacher; second-teacher review pending"
+    },
+    {
+      "week": 5,
+      "skill": "reading",
+      "id": "R5-D1",
+      "question": "What does the message tell Nuria to do today?",
+      "key": "pay £1.99 for a delivery",
+      "reason": "The message asks for money. Contacting the shop is Beth's idea, and Graham's customers show him messages at the post office.",
+      "sourceLine": "I have to pay a delivery fee of £1.99 today",
+      "reasonStatus": "approved by the teacher; second-teacher review pending"
+    },
+    {
+      "week": 5,
+      "skill": "reading",
+      "id": "R5-D2",
+      "question": "Why does Nuria think the message might be real?",
+      "key": "She's waiting for some new boots.",
+      "reason": "She has bought boots, so a parcel is possible. The message has no sender's name, and her flatmate said it looked suspicious.",
+      "sourceLine": "I'm waiting for some new boots, so it might be real.",
+      "reasonStatus": "approved by the teacher; second-teacher review pending"
+    },
+    {
+      "week": 5,
+      "skill": "reading",
+      "id": "R5-D3",
+      "question": "Why does Callum think the message is a scam?",
+      "key": "The web address is full of numbers.",
+      "reason": "Callum says that real companies use their name. Nuria is waiting for a parcel, and nobody says that the message came from a post office.",
+      "sourceLine": "You say the web address is full of numbers, so it can't be a real delivery company.",
+      "reasonStatus": "approved by the teacher; second-teacher review pending"
+    },
+    {
+      "week": 5,
+      "skill": "reading",
+      "id": "R5-D4",
+      "question": "What does Beth tell Nuria to do first?",
+      "key": "contact the shop",
+      "reason": "Beth tells her not to click on the link. Deleting the message is Callum's advice.",
+      "sourceLine": "First, contact the shop that sold you the boots.",
+      "reasonStatus": "approved by the teacher; second-teacher review pending"
+    },
+    {
+      "week": 5,
+      "skill": "reading",
+      "id": "R5-D5",
+      "question": "Real messages from Graham's post office always give a parcel number.",
+      "key": "True",
+      "reason": "Graham works there, and he says that a real message always has this number.",
+      "sourceLine": "Our real messages always give a parcel number",
+      "reasonStatus": "approved by the teacher; second-teacher review pending"
+    },
+    {
+      "week": 5,
+      "skill": "reading",
+      "id": "R5-D6",
+      "question": "Where was Nuria's parcel when she phoned the shop?",
+      "key": "at her neighbour's flat",
+      "reason": "The shop said it had already arrived, so it wasn't there. Graham never says that he has her parcel.",
+      "sourceLine": "It was delivered to my neighbour's flat on Friday!",
+      "reasonStatus": "approved by the teacher; second-teacher review pending"
+    },
+    {
+      "week": 5,
+      "skill": "reading",
+      "id": "R5-I1",
+      "question": "What does Beth think of Callum's opinion?",
+      "key": "She isn't sure that he's right.",
+      "reason": "Beth thinks that the message could be real. This means it's possible, so she neither agrees completely nor says that he's wrong.",
+      "sourceLine": "I'm not so sure, Callum.",
+      "reasonStatus": "approved by the teacher; second-teacher review pending"
+    },
+    {
+      "week": 5,
+      "skill": "reading",
+      "id": "R5-X1",
+      "question": "\"It must be a scam.\" What does Callum mean?",
+      "key": "He's almost sure that it's a scam.",
+      "reason": "Here, must be means \"I'm almost sure it's true\". For \"it's possible\", use might be. For \"I'm almost sure it isn't true\", use can't be.",
+      "sourceLine": "It must be a scam.",
+      "reasonStatus": "approved by the teacher; second-teacher review pending"
+    },
+    {
+      "week": 5,
+      "skill": "reading",
+      "id": "R5-X2",
+      "question": "Find the word in Graham's message that means \"something you do to make someone believe a lie\".",
+      "key": "trick",
+      "reason": "A trick makes people believe something false. This one makes them pay quickly.",
+      "sourceLine": "It might be a trick to make you pay quickly",
+      "reasonStatus": "approved by the teacher; second-teacher review pending"
+    },
+    {
+      "week": 5,
+      "skill": "listening",
+      "id": "L5-G1",
+      "question": "What are the speakers mainly trying to do?",
+      "key": "find out why Gareth's speaker plays music at night",
+      "reason": "The party and the update are only details. Kirsty and Denise are helping Gareth to understand the strange music.",
+      "sourceLine": "Denise, can you help Gareth?",
+      "reasonStatus": "approved by the teacher; second-teacher review pending"
+    },
+    {
+      "week": 5,
+      "skill": "listening",
+      "id": "L5-D1",
+      "question": "When does Gareth's speaker start playing music?",
+      "key": "every Friday night",
+      "reason": "It happens on one night of the week. Denise says \"every night\" about her own speaker, and Gareth only talks about one party, last month.",
+      "sourceLine": "Every Friday night, it starts playing loud dance music in the kitchen.",
+      "reasonStatus": "approved by the teacher; second-teacher review pending"
+    },
+    {
+      "week": 5,
+      "skill": "listening",
+      "id": "L5-D2",
+      "question": "Why does Gareth say it can't be his wife?",
+      "key": "She's asleep at that time.",
+      "reason": "She's next to him in bed. His children don't live at home, and his neighbour works in a nightclub.",
+      "sourceLine": "it can't be my wife, because she's always asleep next to me",
+      "reasonStatus": "approved by the teacher; second-teacher review pending"
+    },
+    {
+      "week": 5,
+      "skill": "listening",
+      "id": "L5-D3",
+      "question": "The update stopped the music.",
+      "key": "False (the music came back the next Friday)",
+      "reason": "Gareth installed the update, but he had the same problem a week later.",
+      "sourceLine": "The next Friday, the music came back.",
+      "reasonStatus": "approved by the teacher; second-teacher review pending"
+    },
+    {
+      "week": 5,
+      "skill": "listening",
+      "id": "L5-D4",
+      "question": "At first, what did Denise think was wrong with her speaker?",
+      "key": "It had a virus.",
+      "reason": "The update was the helpline's idea, and the timer was Kirsty's idea. Both were about Gareth's speaker.",
+      "sourceLine": "At first, I thought my speaker had a virus",
+      "reasonStatus": "approved by the teacher; second-teacher review pending"
+    },
+    {
+      "week": 5,
+      "skill": "listening",
+      "id": "L5-D5",
+      "question": "Why was there music in Denise's living room?",
+      "key": "Her neighbour's phone was connected to her speaker.",
+      "reason": "Her birthday party was before this. The timer was Kirsty's idea about Gareth's speaker.",
+      "sourceLine": "his phone was still connected to my speaker",
+      "reasonStatus": "approved by the teacher; second-teacher review pending"
+    },
+    {
+      "week": 5,
+      "skill": "listening",
+      "id": "L5-D6",
+      "question": "What does Denise tell Gareth to do?",
+      "key": "delete his neighbour's phone from the speaker",
+      "reason": "Gareth has already tried the update. Denise switched off her own speaker every night, but she doesn't tell Gareth to do that.",
+      "sourceLine": "Look at the list of devices on your speaker, and delete his phone from it.",
+      "reasonStatus": "approved by the teacher; second-teacher review pending"
+    },
+    {
+      "week": 5,
+      "skill": "listening",
+      "id": "L5-I1",
+      "question": "How does Gareth feel about Denise's advice?",
+      "key": "pleased: he wants to try it today",
+      "reason": "He thanks Denise and decides to do it immediately. He doesn't talk about the helpline again or say that it will be difficult.",
+      "sourceLine": "I'll do it tonight. Thank you, Denise!",
+      "reasonStatus": "approved by the teacher; second-teacher review pending"
+    },
+    {
+      "week": 5,
+      "skill": "listening",
+      "id": "L5-X1",
+      "question": "\"The man told me that the speaker needed an update.\" What did the man say to Gareth?",
+      "key": "\"The speaker needs an update.\"",
+      "reason": "When we report a statement, the verb usually goes one step back: needs becomes needed. The man didn't ask a question or do the update.",
+      "sourceLine": "The man told me that the speaker needed an update.",
+      "reasonStatus": "approved by the teacher; second-teacher review pending"
+    },
+    {
+      "week": 5,
+      "skill": "listening",
+      "id": "L5-X2",
+      "question": "Complete from the clip: \"He must ___ (2 words) why he can't hear it.\"",
+      "key": "be wondering",
+      "reason": "Gareth is almost sure about something happening now, so he uses must + be + -ing.",
+      "sourceLine": "He must be wondering why he can't hear it.",
+      "reasonStatus": "approved by the teacher; second-teacher review pending"
     }
   ]
 }

@@ -711,6 +711,184 @@
       "needsText": true,
       "distractorsFromText": true,
       "note": "Owner rewrite (20 Dec 2026 Reading/Listening Content): answerable only from the text; each distractor is another detail from the same text."
+    },
+    {
+      "id": "R5-D1",
+      "week": 5,
+      "skill": "reading",
+      "question": "What does the message tell Nuria to do today?",
+      "options": [
+        "contact the shop that sold the boots",
+        "show the message at a post office",
+        "pay £1.99 for a delivery"
+      ],
+      "key": "pay £1.99 for a delivery",
+      "needsText": true,
+      "distractorsFromText": true,
+      "note": "Beth gives the advice about the shop, and Graham's customers show him messages. The message itself asks only for payment."
+    },
+    {
+      "id": "R5-D2",
+      "week": 5,
+      "skill": "reading",
+      "question": "Why does Nuria think the message might be real?",
+      "options": [
+        "Her flatmate said it looked fine.",
+        "She's waiting for some new boots.",
+        "It gives the sender's name."
+      ],
+      "key": "She's waiting for some new boots.",
+      "needsText": true,
+      "distractorsFromText": true,
+      "note": "The text says the opposite of both wrong options: there is no sender's name, and the flatmate said it looked suspicious."
+    },
+    {
+      "id": "R5-D3",
+      "week": 5,
+      "skill": "reading",
+      "question": "Why does Callum think the message is a scam?",
+      "options": [
+        "Nuria isn't waiting for a parcel.",
+        "The web address is full of numbers.",
+        "It came from a post office."
+      ],
+      "key": "The web address is full of numbers.",
+      "needsText": true,
+      "distractorsFromText": true,
+      "note": "Both wrong options use details from other parts of the text. The missing sender's name and the bank details are left out, because they are true of the message."
+    },
+    {
+      "id": "R5-D4",
+      "week": 5,
+      "skill": "reading",
+      "question": "What does Beth tell Nuria to do first?",
+      "options": [
+        "contact the shop",
+        "delete the message",
+        "click on the link"
+      ],
+      "key": "contact the shop",
+      "needsText": true,
+      "distractorsFromText": true,
+      "note": "One wrong option is what Beth says not to do. The other is Callum's advice."
+    },
+    {
+      "id": "R5-D5",
+      "week": 5,
+      "skill": "reading",
+      "question": "Real messages from Graham's post office always give a parcel number.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "key": "True",
+      "needsText": true,
+      "distractorsFromText": true,
+      "note": "The claim is about this post office only, so it needs the text."
+    },
+    {
+      "id": "R5-D6",
+      "week": 5,
+      "skill": "reading",
+      "question": "Where was Nuria's parcel when she phoned the shop?",
+      "options": [
+        "at Graham's post office",
+        "at the shop",
+        "at her neighbour's flat"
+      ],
+      "key": "at her neighbour's flat",
+      "needsText": true,
+      "distractorsFromText": true,
+      "note": "All three places are in the text. Only one is where the parcel was."
+    },
+    {
+      "id": "L5-D1",
+      "week": 5,
+      "skill": "listening",
+      "question": "When does Gareth's speaker start playing music?",
+      "options": [
+        "every night",
+        "every time his neighbour has a party",
+        "every Friday night"
+      ],
+      "key": "every Friday night",
+      "needsText": true,
+      "distractorsFromText": true,
+      "note": "\"Every night\" is about Denise's speaker, and Gareth talks about one party only."
+    },
+    {
+      "id": "L5-D2",
+      "week": 5,
+      "skill": "listening",
+      "question": "Why does Gareth say it can't be his wife?",
+      "options": [
+        "She doesn't live at home now.",
+        "She's asleep at that time.",
+        "She works in a nightclub."
+      ],
+      "key": "She's asleep at that time.",
+      "needsText": true,
+      "distractorsFromText": true,
+      "note": "The wrong options are true of other people: Gareth's children and his neighbour."
+    },
+    {
+      "id": "L5-D3",
+      "week": 5,
+      "skill": "listening",
+      "question": "The update stopped the music.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "key": "False (the music came back the next Friday)",
+      "needsText": true,
+      "distractorsFromText": true,
+      "note": "The claim is about what happened after the update, so it needs the recording."
+    },
+    {
+      "id": "L5-D4",
+      "week": 5,
+      "skill": "listening",
+      "question": "At first, what did Denise think was wrong with her speaker?",
+      "options": [
+        "It needed an update.",
+        "It had a timer on it.",
+        "It had a virus."
+      ],
+      "key": "It had a virus.",
+      "needsText": true,
+      "distractorsFromText": true,
+      "note": "Both wrong options are other people's ideas about Gareth's speaker."
+    },
+    {
+      "id": "L5-D5",
+      "week": 5,
+      "skill": "listening",
+      "question": "Why was there music in Denise's living room?",
+      "options": [
+        "Someone had set a timer on her speaker.",
+        "Her neighbour's phone was connected to her speaker.",
+        "She was having a birthday party."
+      ],
+      "key": "Her neighbour's phone was connected to her speaker.",
+      "needsText": true,
+      "distractorsFromText": true,
+      "note": "The party was earlier, and the timer was an idea about Gareth's speaker."
+    },
+    {
+      "id": "L5-D6",
+      "week": 5,
+      "skill": "listening",
+      "question": "What does Denise tell Gareth to do?",
+      "options": [
+        "delete his neighbour's phone from the speaker",
+        "install the update again",
+        "switch the speaker off every night"
+      ],
+      "key": "delete his neighbour's phone from the speaker",
+      "needsText": true,
+      "distractorsFromText": true,
+      "note": "The wrong options are things that Gareth and Denise did before. They are not her advice."
     }
   ]
 }

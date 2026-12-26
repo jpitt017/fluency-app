@@ -29,6 +29,7 @@ import { RECORDING_DELETED_MESSAGE, isRecordingDeleted } from '@/lib/b1b2/record
 import { parseWeekSpeakingTakePath } from '@/lib/b1b2/week-speaking-recordings.mjs';
 import { finishAfterAiFailure, finishUnheard, giveBackLostChecks, isUnreadableRecording } from '@/lib/b1b2/week-speaking-checks.mjs';
 import { sanitizeLearnerText } from '@/lib/b1b2/prompt-guard';
+import { talkPartLabel } from '@/lib/b1b2/talk-length.mjs';
 import { providerFailureResponse } from '@/lib/b1b2/provider-failure-response';
 import { logAiRequest, logTranscriptionBackup } from '@/lib/b1b2/observability';
 import { loadLearnerWeek } from '@/lib/curriculum/learner-week';
@@ -275,7 +276,7 @@ export async function POST(req: NextRequest) {
         weekNumber: info.week,
         weekGrammar: getWeek(info.week)?.mainGrammar ?? null,
         cueLabels: config.planNotes,
-        partLabel: 'Part 2: Long turn (60–90 seconds)',
+        partLabel: talkPartLabel(info.week),
       });
       cacheHit = evaluation.cacheHit;
       if (evaluation.marked === false) throw new NoFeedbackError();

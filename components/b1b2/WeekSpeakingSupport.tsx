@@ -11,7 +11,7 @@ import SpeakingFeedbackDetails, {
   type WeekPronunciationFocus,
 } from './SpeakingFeedbackDetails';
 import SpeakingPlanCard from './SpeakingPlanCard';
-import { PART2_HEADER, PART2_LISTEN_COPY, PART2_NOTE_MAX_CHARS, PART2_PLAN_COPY, PART2_RECORD_COPY, PLAN_GOALS, SPEAKING_HEADER } from '@/lib/b1b2/speaking-plan.mjs';
+import { PART2_HEADER, PART2_LISTEN_COPY, PART2_NOTE_MAX_CHARS, PART2_PLAN_COPY, PART2_RECORD_COPY, PART2_RECORD_HEADER, part2PlanGoal, SPEAKING_HEADER } from '@/lib/b1b2/speaking-plan.mjs';
 import { supportLevelForWeek } from '@/lib/curriculum/support-level.mjs';
 import { speakingRouteForWeek } from '@/lib/curriculum/speaking-route.mjs';
 import { RECORDING_DELETED_MESSAGE } from '@/lib/b1b2/recording-retention.mjs';
@@ -399,7 +399,7 @@ export default function WeekSpeakingSupport(props: Props) {
         <RecordButton
           label={RECORD_AGAIN}
           disabled={busy}
-          talk
+          talkWeek={week}
           onRecordingChange={setRecording}
           onRecorded={(blob, generation) => handleRecorded(kept.meta, blob, generation)}
         />
@@ -465,7 +465,7 @@ export default function WeekSpeakingSupport(props: Props) {
       )}
       <SpeakingPlanCard
         part="part2"
-        goal={PLAN_GOALS.part2}
+        goal={part2PlanGoal(week)}
         prompt={prompt}
         route={speakingRouteForWeek(week)}
         supportLevel={supportLevelForWeek(week)}
@@ -520,7 +520,7 @@ export default function WeekSpeakingSupport(props: Props) {
     opensNext: true,
     content: (
       <section className="space-y-3">
-        <h3 className="text-subheading font-semibold">2. Record · 60–90 seconds</h3>
+        <h3 className="text-subheading font-semibold">{PART2_RECORD_HEADER(week)}</h3>
         <p className="text-sm text-stone-600">
           {PART2_RECORD_COPY}
         </p>
@@ -531,7 +531,7 @@ export default function WeekSpeakingSupport(props: Props) {
             <RecordButton
               label="Record try 1"
               disabled={blocked || props.firstVersions >= 3 || !checksRemaining}
-              talk
+              talkWeek={week}
               onRecordingChange={setRecording}
               onRecorded={(blob, generation) => handleRecorded({ kind: 'first' }, blob, generation)}
               primary={!(first?.id && !first.deleted && ['ready', 'checking'].includes(first.status))}
@@ -657,7 +657,7 @@ export default function WeekSpeakingSupport(props: Props) {
                   <RecordButton
                     label={`Record try ${nextTryNumber}`}
                     disabled={blocked}
-                    talk
+                    talkWeek={week}
                     onRecordingChange={setRecording}
                     onRecorded={(blob, generation) => handleRecorded({ kind: 'retry', sourceTakeId: first?.id ?? undefined }, blob, generation)}
                   />
@@ -673,7 +673,7 @@ export default function WeekSpeakingSupport(props: Props) {
               disabled={blocked}
               // Once a retry is checked, Next is the main button.
               primary={!retryChecked}
-              talk
+              talkWeek={week}
               onRecordingChange={setRecording}
               onRecorded={(blob, generation) => handleRecorded({ kind: 'retry', sourceTakeId: first?.id ?? undefined }, blob, generation)}
             />

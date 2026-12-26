@@ -63,7 +63,9 @@ content, then rerun the same gate.
   ready-week gaps fail CI.
 - `draft` weeks are invisible to learner accounts and guests: draft week URLs
   return not-found, and learner navigation is clamped to the latest pilot/ready
-  week. Teacher- and admin-role accounts can inspect drafts.
+  week. Teacher- and admin-role accounts can inspect drafts. API routes refuse a closed
+  week too, with "This week is not open yet." (`checkWeekOpen()` in
+  `lib/curriculum/week-access.ts`).
 - Weeks 1–4 are `ready` after the 73 identified content gaps were filled and the
   readiness audit passed. Weeks 5–32 remain `draft` pending post-pilot authoring.
   Any new gap in a ready week is a CI failure. Adding a syllabus theme alone does

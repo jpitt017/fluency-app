@@ -2,7 +2,10 @@ import type Groq from 'groq-sdk';
 import type { ChatCompletionMessageParam } from 'groq-sdk/resources/chat/completions';
 
 const DEFAULT_MODEL = 'openai/gpt-oss-20b';
-const FALLBACK_JSON_MODEL = 'llama-3.3-70b-versatile';
+const LARGE_MODEL = 'openai/gpt-oss-120b';
+
+/** The last backup is always a different model from the one that just failed. */
+const lastBackupFor = (model: string) => (model === LARGE_MODEL ? DEFAULT_MODEL : LARGE_MODEL);
 
 export function parseJsonObjectFromText(raw: string | null | undefined): Record<string, unknown> {
   if (!raw || typeof raw !== 'string') {
@@ -191,20 +194,24 @@ export async function createGroqJsonCompletion(
     const parsed = parseJsonObjectFromText(retryRes.choices[0]?.message?.content);
     return { parsed, promptTokens, completionTokens, modelUsed: primaryModel };
   } catch {
-    /* Fall back to non-reasoning JSON model */
+    /* Ask the last backup model */
   }
 
-  // Retry 2: fallback non-reasoning Groq JSON model
+  // Retry 2: a different model. It also reasons, and its reasoning uses tokens
+  // too, so it gets enough room for the answer.
+  const backupModel = lastBackupFor(primaryModel);
   const fallbackRes = await groq.chat.completions.create({
-    model: FALLBACK_JSON_MODEL,
+    model: backupModel,
     messages: params.messages,
     temperature,
-    max_completion_tokens: 2048,
+    max_completion_tokens: Math.max(maxCompletionTokens, 4096),
+    reasoning_effort: 'low',
+    include_reasoning: false,
     response_format: { type: 'json_object' },
   });
   promptTokens += fallbackRes.usage?.prompt_tokens ?? 0;
   completionTokens += fallbackRes.usage?.completion_tokens ?? 0;
 
   const parsed = parseJsonObjectFromText(fallbackRes.choices[0]?.message?.content);
-  return { parsed, promptTokens, completionTokens, modelUsed: FALLBACK_JSON_MODEL };
+  return { parsed, promptTokens, completionTokens, modelUsed: backupModel };
 }

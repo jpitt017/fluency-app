@@ -54,7 +54,7 @@ const SPEAKING_AREAS_META = [
 const speakingScoreWord = scoreWord;
 
 /** One browser recording. Nothing leaves the device until onRecorded is called. */
-export function RecordButton({ label, disabled, onRecorded, onRecordingChange, primary = false, talk = false }: { label: string; disabled?: boolean; onRecorded: (blob: Blob, generation: string) => void; onRecordingChange?: (recording: boolean) => void; primary?: boolean; /** The Part 2 talk: show the seconds and the target. */ talk?: boolean }) {
+export function RecordButton({ label, disabled, onRecorded, onRecordingChange, primary = false, talkWeek }: { label: string; disabled?: boolean; onRecorded: (blob: Blob, generation: string) => void; onRecordingChange?: (recording: boolean) => void; primary?: boolean; /** The Part 2 talk: show the seconds and this week's target. */ talkWeek?: number }) {
   const [recording, setRecording] = useState(false);
   useAnnounceRecording(recording);
   const [starting, setStarting] = useState(false);
@@ -161,7 +161,7 @@ export function RecordButton({ label, disabled, onRecorded, onRecordingChange, p
           {starting ? 'Starting microphone…' : label}
         </button>
       )}
-      {talk && recording && <TalkTimer />}
+      {talkWeek && recording && <TalkTimer week={talkWeek} />}
       {error && (
         <p role="alert" className="text-sm text-rose-700">
           {error}
