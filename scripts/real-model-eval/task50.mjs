@@ -156,7 +156,7 @@ export async function runTask50({ create, limitUsd = BUDGET_USD, pacing = {}, lo
   return { ...snapshot(), report, complete };
 }
 
-async function speaking(groq, text, week) {
+export async function speaking(groq, text, week) {
   const answer = await evaluateSpeakingTranscript({ groq, supabase: null, transcript: text, prompt: PROMPT, targetPhrase: '', weekNumber: week,
     weekGrammar: mainGrammar(week), partLabel: 'Part 2: Long turn (60–90 seconds)' });
   const { validated, verification } = answer;
@@ -170,7 +170,7 @@ async function speaking(groq, text, week) {
   };
 }
 
-async function writing(groq, text, week) {
+export async function writing(groq, text, week) {
   const targetLevel = writingTargetLevelForWeek(week);
   const grammarBrief = weekGrammarBrief(week);
   const grammarCandidates = findWeekGrammarCandidates(text, week, grammarBrief?.structures);

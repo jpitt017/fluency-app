@@ -1,4 +1,5 @@
 import { AI_TIME_LIMITS, createGroqClient } from './groq-client';
+import type Groq from 'groq-sdk';
 import { z } from 'zod';
 import { createGroqJsonCompletion } from '@/lib/b1b2/groq-json';
 import { allowedGrammarFor, MAX_B1B2_SENTENCE_WORDS, simplifyToB1B2, week5TypedAnswerRules } from '@/lib/b1b2/level-guard.mjs';
@@ -111,9 +112,11 @@ export async function sentenceFeedback(
   context: SentenceContext,
   answer: string,
   apiKey: string | undefined = process.env.GROQ_API_KEY,
+  /** Only the real-model test passes its own client, which counts the cost. */
+  client?: Pick<Groq, 'chat'>,
 ): Promise<{ onTarget: boolean; feedback: SentenceFeedback; promptTokens: number; completionTokens: number } | null> {
   if (!apiKey) return null;
-  const groq = createGroqClient({ apiKey, totalMs: AI_TIME_LIMITS.shortRequestMs });
+  const groq = client ?? createGroqClient({ apiKey, totalMs: AI_TIME_LIMITS.shortRequestMs });
   const completion = await createGroqJsonCompletion(groq, {
     model: SENTENCE_MODEL_ID,
     messages: [
