@@ -1,0 +1,385 @@
+{
+  "version": "vocab-review-practice-weeks-05-08-v1",
+  "status": "draft: approved by the teacher; second-teacher review pending",
+  "items": [
+    {
+      "id": "VR-W5-password-1",
+      "week": 5,
+      "term": "password",
+      "prompt": "I've forgotten my ___, so I can't open my account.",
+      "options": [
+        "virus",
+        "attachment",
+        "password"
+      ],
+      "key": "password",
+      "accepted": [],
+      "reason": "A password is the secret word that opens your account."
+    },
+    {
+      "id": "VR-W5-password-2",
+      "week": 5,
+      "term": "password",
+      "prompt": "Your ___ (1 word) must have at least eight letters and one number.",
+      "options": [],
+      "key": "password",
+      "accepted": [
+        "passwords"
+      ],
+      "reason": "A password is a secret word that opens an account."
+    },
+    {
+      "id": "VR-W5-delete-1",
+      "week": 5,
+      "term": "delete",
+      "prompt": "Be careful: if you ___ that file, you can't get it back.",
+      "options": [
+        "delete",
+        "install",
+        "attach"
+      ],
+      "key": "delete",
+      "accepted": [],
+      "reason": "Delete means remove something from a phone or computer."
+    },
+    {
+      "id": "VR-W5-delete-2",
+      "week": 5,
+      "term": "delete",
+      "prompt": "She ___ (delete) the wrong file yesterday and lost all her work.",
+      "options": [],
+      "key": "deleted",
+      "accepted": [],
+      "reason": "Yesterday needs the past simple: deleted. Delete means remove something from a computer."
+    },
+    {
+      "id": "VR-W5-install-1",
+      "week": 5,
+      "term": "install",
+      "prompt": "My grandma wants to play chess online, so I'm going to ___ a chess app for her.",
+      "options": [
+        "attach",
+        "install",
+        "convince"
+      ],
+      "key": "install",
+      "accepted": [],
+      "reason": "Install means put a program or app on a phone or computer."
+    },
+    {
+      "id": "VR-W5-install-2",
+      "week": 5,
+      "term": "install",
+      "prompt": "I ___ (install) a new calendar app yesterday, and it's very useful.",
+      "options": [],
+      "key": "installed",
+      "accepted": [],
+      "reason": "Yesterday needs the past simple, and installed has a double l."
+    },
+    {
+      "id": "VR-W5-virus-1",
+      "week": 5,
+      "term": "virus",
+      "prompt": "My files keep disappearing. My computer might have a ___.",
+      "options": [
+        "virus",
+        "link",
+        "password"
+      ],
+      "key": "virus",
+      "accepted": [],
+      "reason": "A virus is a program that damages your computer or files."
+    },
+    {
+      "id": "VR-W5-virus-2",
+      "week": 5,
+      "term": "virus",
+      "prompt": "A computer ___ (1 word) can damage all your files.",
+      "options": [],
+      "key": "virus",
+      "accepted": [],
+      "reason": "A virus is a program that damages your computer or files."
+    },
+    {
+      "id": "VR-W5-attach-1",
+      "week": 5,
+      "term": "attach",
+      "prompt": "I forgot to ___ the form to my message, so I'll send it again.",
+      "options": [
+        "join",
+        "install",
+        "attach"
+      ],
+      "key": "attach",
+      "accepted": [],
+      "reason": "We say attach something to a message, not join something to it."
+    },
+    {
+      "id": "VR-W5-attach-2",
+      "week": 5,
+      "term": "attach",
+      "prompt": "You can ___ (attach) up to three files to each message.",
+      "options": [],
+      "key": "attach",
+      "accepted": [],
+      "reason": "After can we use the base form: you can attach files to a message."
+    },
+    {
+      "id": "VR-W5-scam-1",
+      "week": 5,
+      "term": "scam",
+      "prompt": "They asked people to pay for a holiday flat that doesn't exist. It was a ___.",
+      "options": [
+        "password",
+        "scam",
+        "virus"
+      ],
+      "key": "scam",
+      "accepted": [],
+      "reason": "A scam is a plan to steal your money by lying."
+    },
+    {
+      "id": "VR-W5-scam-2",
+      "week": 5,
+      "term": "scam",
+      "prompt": "The police have told people about two new ___ (scam) this month.",
+      "options": [],
+      "key": "scams",
+      "accepted": [],
+      "reason": "After two we need the plural: scams. A scam is a plan to steal money."
+    },
+    {
+      "id": "VR-W5-trick-1",
+      "week": 5,
+      "term": "trick",
+      "prompt": "He wasn't from the gas company. It was just a ___ to get into our house.",
+      "options": [
+        "password",
+        "trick",
+        "virus"
+      ],
+      "key": "trick",
+      "accepted": [],
+      "reason": "A trick is something you do to make someone believe a lie."
+    },
+    {
+      "id": "VR-W5-trick-2",
+      "week": 5,
+      "term": "trick",
+      "prompt": "My cousin knows lots of ___ (trick) to make people believe his stories.",
+      "options": [],
+      "key": "tricks",
+      "accepted": [],
+      "reason": "After lots of we need the plural: tricks. A trick makes someone believe a lie."
+    },
+    {
+      "id": "VR-W5-warn-1",
+      "week": 5,
+      "term": "warn",
+      "prompt": "The sign ___ drivers about animals on the road.",
+      "options": [
+        "warns",
+        "attaches",
+        "convinces"
+      ],
+      "key": "warns",
+      "accepted": [],
+      "reason": "Warn means tell someone about a danger: warn someone about something."
+    },
+    {
+      "id": "VR-W5-warn-2",
+      "week": 5,
+      "term": "warn",
+      "prompt": "The radio ___ (warn) us about the storm last night.",
+      "options": [],
+      "key": "warned",
+      "accepted": [
+        "had warned",
+        "was warning"
+      ],
+      "reason": "Warn someone about something: no \"to\" before the person."
+    },
+    {
+      "id": "VR-W5-convince-1",
+      "week": 5,
+      "term": "convince",
+      "prompt": "I couldn't ___ my sister that the story was true.",
+      "options": [
+        "explain",
+        "say",
+        "convince"
+      ],
+      "key": "convince",
+      "accepted": [],
+      "reason": "We say convince someone that something is true, not explain someone or say someone."
+    },
+    {
+      "id": "VR-W5-convince-2",
+      "week": 5,
+      "term": "convince",
+      "prompt": "Last week, Tom ___ (convince) his boss to let him work from home.",
+      "options": [],
+      "key": "convinced",
+      "accepted": [],
+      "reason": "Last week needs the past simple: convinced. We say convince someone to do something."
+    },
+    {
+      "id": "VR-W5-log-in-1",
+      "week": 5,
+      "term": "log in",
+      "prompt": "You must ___ to your account before you can pay.",
+      "options": [
+        "log out",
+        "log in",
+        "run out"
+      ],
+      "key": "log in",
+      "accepted": [],
+      "reason": "Log in to means enter your account. Log out means leave it."
+    },
+    {
+      "id": "VR-W5-log-in-2",
+      "week": 5,
+      "term": "log in",
+      "prompt": "I can't ___ (log) to the school website. (2 words)",
+      "options": [],
+      "key": "log in",
+      "accepted": [
+        "log on"
+      ],
+      "reason": "Log in is two words when it is a verb."
+    },
+    {
+      "id": "VR-W5-click-on-a-link-1",
+      "week": 5,
+      "term": "click on a link",
+      "prompt": "To book a place, ___ on the link at the bottom of the page.",
+      "options": [
+        "click",
+        "enter",
+        "open"
+      ],
+      "key": "click",
+      "accepted": [],
+      "reason": "We say click on a link. Open has no \"on\": open a link."
+    },
+    {
+      "id": "VR-W5-click-on-a-link-2",
+      "week": 5,
+      "term": "click on a link",
+      "prompt": "I ___ (click) on the link, but nothing happened.",
+      "options": [],
+      "key": "clicked",
+      "accepted": [
+        "have clicked",
+        "'ve clicked",
+        "had clicked",
+        "'d clicked",
+        "was clicking"
+      ],
+      "reason": "The story is past, so we need clicked. We say click on a link."
+    },
+    {
+      "id": "VR-W5-switch-off-1",
+      "week": 5,
+      "term": "switch off",
+      "prompt": "Please ___ your phone before the film starts.",
+      "options": [
+        "turn out",
+        "log in",
+        "switch off"
+      ],
+      "key": "switch off",
+      "accepted": [],
+      "reason": "Switch off means stop a machine or light, usually by pressing a button."
+    },
+    {
+      "id": "VR-W5-switch-off-2",
+      "week": 5,
+      "term": "switch off",
+      "prompt": "The lights are still on. Please ___ before you go. (switch / them / off)",
+      "options": [],
+      "key": "switch them off",
+      "accepted": [
+        "switch off the lights",
+        "switch the lights off"
+      ],
+      "reason": "Them goes in the middle: switch them off, not switch off them."
+    },
+    {
+      "id": "VR-W5-run-out-of-1",
+      "week": 5,
+      "term": "run out of",
+      "prompt": "We've ___ out of milk, so I'm going to the shop.",
+      "options": [
+        "run",
+        "finished",
+        "ended"
+      ],
+      "key": "run",
+      "accepted": [],
+      "reason": "We say run out of something when there is no more left."
+    },
+    {
+      "id": "VR-W5-run-out-of-2",
+      "week": 5,
+      "term": "run out of",
+      "prompt": "The printer isn't working because it has run ___ (2 words) paper.",
+      "options": [],
+      "key": "out of",
+      "accepted": [],
+      "reason": "We say run out of something: remember the two words out of."
+    },
+    {
+      "id": "VR-W5-get-rid-of-1",
+      "week": 5,
+      "term": "get rid of",
+      "prompt": "I'd love to get ___ of all these old magazines.",
+      "options": [
+        "out",
+        "rid",
+        "away"
+      ],
+      "key": "rid",
+      "accepted": [],
+      "reason": "Get rid of means remove something you don't want."
+    },
+    {
+      "id": "VR-W5-get-rid-of-2",
+      "week": 5,
+      "term": "get rid of",
+      "prompt": "We ___ (get) rid of the old fridge when we moved house.",
+      "options": [],
+      "key": "got",
+      "accepted": [
+        "had got",
+        "'d got"
+      ],
+      "reason": "The story is past: got rid of. It means remove something you don't want."
+    },
+    {
+      "id": "VR-W5-turn-out-1",
+      "week": 5,
+      "term": "turn out",
+      "prompt": "The \"broken\" radio ___ to be fine. It only needed new batteries.",
+      "options": [
+        "turned off",
+        "turned up",
+        "turned out"
+      ],
+      "key": "turned out",
+      "accepted": [],
+      "reason": "Turn out to be means be something in the end, often as a surprise."
+    },
+    {
+      "id": "VR-W5-turn-out-2",
+      "week": 5,
+      "term": "turn out",
+      "prompt": "We were worried about the exam, but it ___ (turn) out to be easy.",
+      "options": [],
+      "key": "turned",
+      "accepted": [],
+      "reason": "The story is past: turned out to be. It was easy in the end."
+    }
+  ]
+}
