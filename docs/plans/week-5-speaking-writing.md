@@ -1,6 +1,6 @@
 # Week 5 speaking and writing: the texts
 
-Status: **draft, for the teacher's check.** Step 1 is the texts only. Nothing is in the app yet, and Week 5 stays `draft`.
+Status: **texts approved by the teacher on 27 December 2026.** They go into the app in Step 2. Week 5 stays `draft`.
 The plan is [`week-5-plan.md`](week-5-plan.md), sections 5 and 6. The names in `code letters` are the Week 4 fields that each text goes into.
 
 ## The same goals everywhere
@@ -40,9 +40,9 @@ Every "on target", "must include", checklist, prompt and model uses these two li
 **Checklist after recording** (`checklist`)
 
 - all five plan points
-- two guesses, each with a reason
-- one thing that someone said or told me
-- two Week 5 words
+- at least two guesses, each with a reason
+- at least one thing that someone said or told me
+- at least two Week 5 words
 
 **On target** (`onTarget`): covers all five plan points; makes at least two guesses, each with a reason; reports at least one thing that someone said or told the learner; uses at least two Week 5 words.
 
@@ -82,7 +82,7 @@ Every "on target", "must include", checklist, prompt and model uses these two li
 **Text** (`model`)
 
 <!-- talk -->
-> One evening, I got a strange message from a number I didn't know. It said, "I've got your goat!" It was strange because I live in a small flat, and I've never had a goat. I thought, "It can't be from a friend, because I have all my friends' numbers. It might be a trick, because there's no name." My brother told me that it was probably a scam, so I deleted the message. The next morning, a new colleague came to my desk with my winter coat. I'd left it in her car, and her phone had changed one letter! So it wasn't a scam. It turned out to be a very kind message with one small mistake. If this happens to you, don't click on any links. Talk to the people you know first. And don't leave your coat in the car!
+> One evening, I got a strange message from a number I didn't know. It said, "I've got your goat!" It was strange because I live in a small flat, and I've never had a goat. I thought, "It can't be from a friend, because I have all my friends' numbers. It might be a trick, because there's no name." My brother told me that it was probably a scam, so I deleted the message. The next morning, a new colleague came to my desk with my winter coat. I'd left it in her car, and her phone had changed one letter! So it wasn't a scam. It turned out to be a very kind message with one small mistake. If this happens to you, don't click on any links. Ask someone you trust first. And don't leave your coat in the car!
 <!-- /talk -->
 
 **What it shows**
@@ -106,15 +106,15 @@ Every "on target", "must include", checklist, prompt and model uses these two li
 | So it wasn't a scam. | What happened next, and my advice | Corrects the first idea. |
 | It turned out to be a very kind message with one small mistake. | What happened next, and my advice | Says what the message really was. |
 | If this happens to you, don't click on any links. | What happened next, and my advice | Gives safe advice. |
-| Talk to the people you know first. | What happened next, and my advice | Adds a second piece of advice. |
+| Ask someone you trust first. | What happened next, and my advice | Adds a second piece of advice. |
 | And don't leave your coat in the car! | What happened next, and my advice | Ends with a joke. |
 
 **Three short pieces to repeat** (`shadowingChunks`)
 
 | Piece | Listen for |
 | --- | --- |
-| It can't be from a friend. | stress on can't and friend; from is weak ("frum") |
-| My brother told me that it was probably a scam. | that is weak ("thut"); was is weak ("wuz"); stress on scam |
+| It can't be from a friend. | stress on can't and friend; from is weak ("fruhm") |
+| My brother told me that it was probably a scam. | that is weak ("thuht"); was is weak ("wuhz"); stress on scam |
 | It turned out to be a very kind message. | turned_out links together; very starts with a v: top teeth on your bottom lip |
 
 **Focus question** (`focusQuestion`). The answer is in place 2. (Weeks 1–4: 3, 1, 2, 3.)
@@ -203,13 +203,13 @@ The Labs topic, *Choosing a phone for a family member*, does not change.
 4. At first or apparently
 5. At least three Week 5 words
 
-**Plan and useful language** (`planFrame`, `usefulLanguage`). Weeks 5–8 allow one starter for each paragraph.
+**Plan and useful language** (`planFrame`, `usefulLanguage`). Weeks 5–8 allow one starter for each paragraph, so two phrases share one line (P2, P3 and P4).
 
 | | What to say | Starter | Example |
 | --- | --- | --- | --- |
 | P1 | The problem: What happened, when, and on which device. | Hi everyone. Yesterday I got… | Yesterday I got a strange email on my work laptop. |
 | P2 | Your guesses: What it might be, what it can't be, and why. | It might be…, because… / It can't be…, because… | It might be a joke, because the email is full of silly pictures. It can't be from my boss, because she never writes at night. |
-| P3 | What you tried: What you have tried, and what someone told you. | My friend told me that… | My friend told me that he had the same email. |
+| P3 | What you tried: What you have tried, and what someone told you. | I've already tried… / My friend told me that… | I've already tried a new password, but I got another email. My friend told me that he got the same email last week. |
 | P4 | Your question: Your question, your next step, and thanks. | Does anyone know…? / If…, I'll… | Does anyone know how to block this sender? If I get another email, I'll show it to my manager. |
 
 **Words to use** (`featuredWords`, `stretchWords`, `linkers`, `featuredExamples`)
@@ -232,8 +232,12 @@ The Labs topic, *Choosing a phone for a family member*, does not change.
 
 **Check before draft 2** (`reviseAndRetryFocus`)
 
-- Is there a subject before every *must, might* and *can't*? (*It must be…*, not *Must be…*)
-- Is it *told me* or *said*? (*She told me that…* or *She said that…*)
+- Does every must, might and can't have a subject? (It must be…, not Must be…)
+- Did you write "told me" or "said", not "said me"?
+
+Learners see these questions before draft 2.
+
+**Safety note** (`safetyNote`, a new field): Don't write real passwords, bank details or other people's full names.
 
 **Grammar** (`grammar`): modals of deduction with a reason (must, might, may, could, can't); reported statements (said, told)
 
@@ -271,7 +275,7 @@ So the reading is the paired reading, as in Week 4, and there is a new model pos
 | Field | Text |
 | --- | --- |
 | `title` | Technology and digital life |
-| `canDo` | say how sure I am about what is happening, and report what others said |
+| `canDo` | say how sure I am about what is happening or has happened, and report what others said (the same text as in the syllabus) |
 | `cefr` | the same can-do; Informal discussion; B1 |
 | `featuredVocabulary` | scam, trick, warn, delete, turn out |
 | `stretchPhrases` | log in |
