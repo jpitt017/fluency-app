@@ -58,7 +58,8 @@ counted by the hour.
 4. Wait until the project is ready. Do not add anything to it.
 5. Copy these three things from the **new** project:
    - the **Project ID**: **Settings**, **General**;
-   - the **session pooler host**: **Connect**, **Session pooler**. Copy only the host;
+   - the **session pooler host**: **Connect**, **Session pooler**. Copy only the host. It can
+     begin with `aws-0` or `aws-1`, so copy your own host exactly;
    - a temporary key: **Settings**, **API Keys**, **Secret keys**. Name it `restore_temp`. It
      begins with `sb_secret_`.
 
@@ -67,7 +68,7 @@ counted by the hour.
 Open **Command Prompt** and type:
 
 ```bat
-cd %USERPROFILE%\fluency-app-main
+cd /d "%USERPROFILE%\fluency-app-main"
 node scripts/private-backup/restore-online.mjs
 ```
 
