@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { extractCorrectionEdits } from '../../lib/b1b2/correction-edits.mjs';
+import { extractCorrectionEdits, withSentenceOpenersKept } from '../../lib/b1b2/correction-edits.mjs';
 import { checkedSpeakingCorrections } from '../../lib/b1b2/speaking-quality.mjs';
-import { spoken, written } from '../fixtures/checker-results.mjs';
+import { spoken, written, writingEdits } from '../fixtures/checker-results.mjs';
 import { applyAllCorrections } from '../../lib/b1b2/speaking-corrections.mjs';
 const proposal = (original, corrected_sentence) => ({ original, corrected_sentence, explanation: 'Use the correct verb form.', error_category: 'tense' });
 
@@ -122,4 +122,68 @@ test('added words with no safe place are dropped', () => {
 test('a suggestion that makes a contraction keeps the sentence end too', () => {
   const text = "I live in Leeds. Is a big city. I apply today.";
   for (const week of [2, 4, 5]) assert.doesNotMatch(written(text, week, [text, "I live in Leeds. It is a big city. I'll apply today."]), /Leeds It/);
+});
+
+/** The short suggestion and the whole text as the suggestion, in Weeks 2 and 5, for every sentence end. */
+const removals = (list, run) => {
+  for (const [first, second, fixed, from, to] of list) for (const end of [...ENDS, '\n\n']) for (const week of [2, 5]) {
+    const text = `${first}${end}${second}`, good = `${first}${end}${fixed}`, last = first.split(' ').at(-1);
+    for (const suggestion of [[text, good], [from, to], [`${last}${end}${from}`, `${last}${end}${to}`]]) run(text, good, week, suggestion);
+  }
+};
+
+test('And, But, So and Or at the start of a sentence stay', () => {
+  removals([
+    ['I went home', 'And then I slept.', 'Then I slept.', 'And then', 'Then'],
+    ['I like my job', 'But it is hard.', 'It is hard.', 'But it', 'It'],
+    ['I was tired', 'So I went home.', 'I went home.', 'So I', 'I'],
+    ['I was tired', 'So, I went home.', 'I went home.', 'So, I', 'I'],
+    ['Do you like it', 'And I like it.', 'I like it.', 'And I', 'I'],
+    ['What a day', 'And I was tired.', 'I was tired.', 'And I', 'I'],
+    ['We can walk', 'Or we can drive.', 'We can drive.', 'Or we', 'We'],
+  ], (text, good, week, suggestion) => {
+    assert.equal(written(text, week, suggestion), text, `week ${week}`);
+    assert.deepEqual(writingEdits(text, week, suggestion), []);
+    assert.equal(spoken(text, week, suggestion), text, `speaking, week ${week}`);
+  });
+});
+
+test('another fix in the same suggestion survives when And is put back', () => {
+  removals([['I went home', 'And then I sleeped.', 'Then I slept.', 'And then I sleeped', 'Then I slept']], (text, _good, week, suggestion) => {
+    assert.equal(written(text, week, suggestion), text.replace('sleeped', 'slept'));
+  });
+  // Joined with a comma: the full stop comes back with the word.
+  assert.equal(withSentenceOpenersKept('I like my job. But it is hard.', 'I like my job, it is hard.', ''), 'I like my job. But it is hard.');
+  // Not a sentence start, or a real slip: the suggestion is not touched.
+  assert.equal(withSentenceOpenersKept('I came and I saw', 'I came I saw', 'I came and I saw'), 'I came I saw');
+  assert.equal(withSentenceOpenersKept('And but I went', 'But I went', 'And but I went'), 'But I went');
+});
+
+test('words removed at a sentence start never take the sentence end with them', () => {
+  removals([
+    ['I live in Leeds', 'In there I work.', 'I work.', 'In there I', 'I'],
+    ['I live in Leeds', 'The my house is small.', 'My house is small.', 'The my', 'My'],
+    ['He is nice', 'He he works here.', 'He works here.', 'He he', 'He'],
+  ], (text, good, week, suggestion) => {
+    assert.equal(written(text, week, suggestion), good, `week ${week}`);
+    assert.ok([text, good].includes(spoken(text, week, suggestion)), `speaking, week ${week}: ${text}`);
+  });
+  removals([['I have a brother', 'He my brother is tall.', 'My brother is tall.', 'He my', 'My']], (text, good, week, suggestion) => {
+    for (const check of [written, spoken]) assert.ok([text, good].includes(check(text, week, suggestion)), `week ${week}: ${text}`);
+  });
+  for (const end of ENDS) for (const week of [2, 5]) {
+    const text = `I went to home${end}Then I slept.`, good = `I went home${end}Then I slept.`;
+    for (const suggestion of [[text, good], ['to home', 'home']]) assert.equal(written(text, week, suggestion), good);
+  }
+});
+
+test('the anchor of removed words is the word after them; no safe place means no edit', () => {
+  const run = (source, target) => extractCorrectionEdits(proposal(source, target), source);
+  assert.deepEqual(run('I have a brother. He my brother is tall.', 'I have a brother. My brother is tall.').edits.map((edit) => [edit.original, edit.corrected_sentence]), [['He my', 'My']]);
+  assert.deepEqual(run('I went to home. Then I slept.', 'I went home. Then I slept.').edits.map((edit) => [edit.original, edit.corrected_sentence]), [['went to', 'went']]);
+  for (const [source, target] of [
+    ['I live in Leeds. In there I work.', 'I live in Leeds I work.'],
+    ['I went home. Yes. Then I slept.', 'I went home. Then I slept.'],
+    ['I went there. He slept.', 'I went slept.'],
+  ]) assert.deepEqual(run(source, target), { edits: [], rejected: [{ reason: 'sentence_end' }] });
 });
