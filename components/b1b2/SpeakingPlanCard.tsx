@@ -56,6 +56,7 @@ export default function SpeakingPlanCard({
     >
       <h3 className="text-sm font-bold text-indigo-900">Plan before your talk</h3>
       {(route?.prompt || prompt) && <p className="text-sm text-stone-800"><strong>Prompt:</strong> {route?.prompt || prompt}</p>}
+      {route?.safetyNote && <p className="text-sm font-medium text-amber-900">{route.safetyNote}</p>}
       {planCopy && <p className="text-sm text-stone-700">{planCopy}</p>}
       <PlanningTimer />
       {route && showsPlanPoints(supportLevel) ? (

@@ -177,6 +177,8 @@ export interface WritingDetail {
   prompt: string;
   inputEmail?: WritingInputEmail;
   callForArticles?: WritingCallForArticles;
+  /** What the learner must not write, such as real passwords. */
+  safetyNote?: string;
   grammar: string;
   featuredWords: string[];
   featuredExamples: Record<string, string[]>;
@@ -189,7 +191,8 @@ export interface WritingDetail {
   usefulLanguage: UsefulLanguageEntry[];
   onTarget: string;
   correctionPriority: string;
-  reviseAndRetryFocus: string;
+  /** A list is written for learners, who see it before Draft 2. One text is a note for teachers. */
+  reviseAndRetryFocus: string | string[];
   modelAnswer: string;
   delayedRecall: string;
   pairedReading: string;

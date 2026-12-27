@@ -115,6 +115,10 @@ export interface WritingLabProps {
   wordRange?: [number, number];
   inputEmail?: WritingInputEmail | null;
   callForArticles?: WritingCallForArticles | null;
+  /** What the learner must not write, such as real passwords. */
+  safetyNote?: string | null;
+  /** The week's own questions, shown before Draft 2. */
+  revisionQuestions?: string[];
   /** The learner's saved draft for this task, loaded on the server. */
   initialDraft?: ServerDraft;
   /** Whether a session exists; a draft is only stored on the server when it does. */
@@ -344,6 +348,8 @@ function WritingLabContent({
   wordRange,
   inputEmail = null,
   callForArticles = null,
+  safetyNote = null,
+  revisionQuestions = NO_STRINGS,
   savedCount = 0,
   savedDrafts = NO_DRAFTS,
   weekTask,
@@ -996,6 +1002,11 @@ function WritingLabContent({
                 {inputEmail.notes.map((note) => <li key={note}>{note.replace(/^\d+[.)]\s*/, '')}</li>)}
               </ul>
             )}
+            {revisionQuestions.length > 0 && (
+              <ul aria-label="Questions before Draft 2" className="mt-1 list-disc pl-5 text-sm text-stone-800">
+                {revisionQuestions.map((question) => <li key={question}>{question}</li>)}
+              </ul>
+            )}
           </div>
           {selfCheckCriteria.map((criterion) => {
             const checked = selfChecked.includes(criterion.id);
@@ -1485,6 +1496,7 @@ function WritingLabContent({
                   : ' · Free practice · doesn’t count for the week'}
             </span>
             <p data-testid="writing-lab-prompt" className="mt-1 text-sm font-medium text-stone-800">{activePrompt}</p>
+            {safetyNote && <p className="mt-1 text-sm font-medium text-amber-900">{safetyNote}</p>}
           </div>
           {onSpeak && (
             <button
