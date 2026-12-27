@@ -855,7 +855,244 @@
           }
         ],
         "rememberPlan": "From error cards; otherwise one Week 3 item (mustn't) and one Week 4 item (past passive), in new sentences."
-      }
+      },
+      "vocabulary": {
+        "core": [
+          {
+            "target": "password",
+            "type": "n.",
+            "cefr": "B1",
+            "use": "P",
+            "example": "Never tell anyone your password.",
+            "ipa": "/ˈpɑːswɜːd/",
+            "es": "contraseña = password",
+            "extraExample": "I use a different password for every account."
+          },
+          {
+            "target": "delete",
+            "type": "v.",
+            "cefr": "B1",
+            "use": "P",
+            "example": "I deleted the message straight away.",
+            "ipa": "/dɪˈliːt/",
+            "es": "borrar, eliminar = delete",
+            "extraExample": "She said that she had deleted the photos by mistake."
+          },
+          {
+            "target": "install",
+            "type": "v.",
+            "cefr": "B1",
+            "use": "P",
+            "example": "I installed the app this morning.",
+            "ipa": "/ɪnˈstɔːl/",
+            "es": "instalar = install",
+            "extraExample": "You might need to install a new program to open this file."
+          },
+          {
+            "target": "virus",
+            "type": "n.",
+            "cefr": "B1",
+            "use": "P",
+            "example": "My laptop is very slow. It might have a virus.",
+            "ipa": "/ˈvaɪrəs/",
+            "es": "virus (informático) = virus",
+            "extraExample": "Don't open that file. It could be a virus."
+          },
+          {
+            "target": "attach",
+            "type": "v.",
+            "cefr": "B1",
+            "use": "P",
+            "example": "I've attached the photos to this email.",
+            "ipa": "/əˈtætʃ/",
+            "collocation": "attach a file to an email",
+            "es": "adjuntar = attach (a file)",
+            "extraExample": "Don't forget to attach your CV to the email."
+          },
+          {
+            "target": "scam",
+            "type": "n.",
+            "cefr": "B2*",
+            "use": "B",
+            "example": "The email was a scam.",
+            "ipa": "/skæm/",
+            "es": "estafa = scam",
+            "extraExample": "That ticket website can't be real. It must be a scam."
+          },
+          {
+            "target": "trick",
+            "type": "n.",
+            "cefr": "B1",
+            "use": "P",
+            "example": "The message was a trick to get my password.",
+            "ipa": "/trɪk/",
+            "es": "truco, engaño = trick",
+            "extraExample": "He said that he was ill, but it was just a trick to stay at home."
+          },
+          {
+            "target": "warn",
+            "type": "v.",
+            "cefr": "B1",
+            "use": "P",
+            "example": "My bank warned me about fake messages.",
+            "ipa": "/wɔːn/",
+            "collocation": "warn someone about something",
+            "es": "avisar, advertir = warn",
+            "extraExample": "Our teacher warned us about using the same password twice."
+          },
+          {
+            "target": "convince",
+            "type": "v.",
+            "cefr": "B1",
+            "use": "P",
+            "example": "He convinced me that the website was safe.",
+            "ipa": "/kənˈvɪns/",
+            "es": "convencer = convince",
+            "extraExample": "I'm trying to convince my dad to buy a new phone."
+          }
+        ],
+        "collocations": [
+          {
+            "target": "log in",
+            "type": "phr. v.",
+            "cefr": "B2",
+            "use": "B",
+            "example": "I can't log in to my account.",
+            "ipa": "/ˌlɒɡ ˈɪn/",
+            "collocation": "log in to your account",
+            "es": "iniciar sesión, entrar = log in (to)",
+            "extraExample": "Log in with your email address and password."
+          },
+          {
+            "target": "click on a link",
+            "type": "v. phr.",
+            "cefr": "B1",
+            "use": "P",
+            "example": "Don't click on a link from a stranger.",
+            "ipa": "/ˌklɪk ɒn ə ˈlɪŋk/",
+            "collocation": "click on a link",
+            "es": "hacer clic en un enlace = click on a link",
+            "extraExample": "Click on the link below to see the photos."
+          },
+          {
+            "target": "switch off",
+            "type": "phr. v.",
+            "cefr": "B1",
+            "use": "P",
+            "example": "Switch off the computer and try again.",
+            "ipa": "/ˌswɪtʃ ˈɒf/",
+            "collocation": "switch off the computer",
+            "es": "apagar = switch off",
+            "extraExample": "If nobody is using the printer, switch it off."
+          },
+          {
+            "target": "run out of",
+            "type": "phr. v.",
+            "cefr": "B1",
+            "use": "P",
+            "example": "My phone ran out of battery on the train.",
+            "ipa": "/ˌrʌn ˈaʊt əv/",
+            "collocation": "run out of battery",
+            "es": "quedarse sin (batería) = run out of (battery)",
+            "extraExample": "We can't make pancakes because we've run out of eggs."
+          },
+          {
+            "target": "get rid of",
+            "type": "phr.",
+            "cefr": "B1",
+            "use": "P",
+            "example": "How can I get rid of this virus?",
+            "ipa": "/ˌɡet ˈrɪd əv/",
+            "collocation": "get rid of something",
+            "es": "deshacerse de, eliminar = get rid of",
+            "extraExample": "I got rid of my old computer because it was too slow."
+          },
+          {
+            "target": "turn out",
+            "type": "phr. v.",
+            "cefr": "B2",
+            "use": "B",
+            "example": "The strange noise turned out to be the fridge.",
+            "ipa": "/ˌtɜːn ˈaʊt/",
+            "collocation": "turn out to be",
+            "es": "resultar (ser) = turn out (to be)",
+            "extraExample": "The new phone turned out to be more expensive than I thought."
+          }
+        ],
+        "families": [
+          {
+            "base": "warn",
+            "forms": [
+              "warning"
+            ],
+            "card": "on warn",
+            "type": "n.",
+            "ipa": "/ˈwɔːnɪŋ/",
+            "es": "aviso, advertencia = warning",
+            "example": "There's a warning on the box."
+          },
+          {
+            "base": "attach",
+            "forms": [
+              "attachment"
+            ],
+            "card": "on attach",
+            "type": "n.",
+            "ipa": "/əˈtætʃmənt/",
+            "es": "archivo adjunto = attachment",
+            "example": "I can't open the attachment."
+          },
+          {
+            "base": "install",
+            "forms": [
+              "installation"
+            ],
+            "card": "on install",
+            "type": "n.",
+            "ipa": "/ˌɪnstəˈleɪʃn/",
+            "es": "instalación = installation",
+            "example": "The installation takes ten minutes."
+          },
+          {
+            "base": "convince",
+            "forms": [
+              "convincing"
+            ],
+            "card": "on convince",
+            "type": "adj.",
+            "ipa": "/kənˈvɪnsɪŋ/",
+            "es": "convincente = convincing",
+            "example": "Her reasons were very convincing."
+          }
+        ],
+        "optional": [],
+        "newCards": 15,
+        "note": "Scam is not in the English Vocabulary Profile, so it counts as B2. Scam and trick, and delete and get rid of, are close in meaning: never put both in a question where both fit."
+      },
+      "linkers": [
+        {
+          "target": "apparently",
+          "cefr": "B2*",
+          "function": "what you heard",
+          "taughtIn": "vocabulary cards",
+          "example": "Apparently, the new phone has a much better camera.",
+          "meaning": "I heard this, but I'm not sure",
+          "es": "por lo visto, según parece = apparently",
+          "ipa": "/əˈpærəntli/",
+          "note": "Use it when you heard or read something, not for your own opinion."
+        },
+        {
+          "target": "at first",
+          "cefr": "B1*",
+          "function": "sequence, contrast",
+          "taughtIn": "vocabulary cards",
+          "example": "At first, I found the app difficult, but now I use it every day.",
+          "meaning": "in the beginning, before something changed",
+          "es": "al principio = at first",
+          "ipa": "/ət ˈfɜːst/",
+          "note": "Use it when something changes later. For a list, use first."
+        }
+      ]
     }
   ],
   "reading": {

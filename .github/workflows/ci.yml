@@ -89,6 +89,8 @@ jobs:
       # The Week 5 reading and listening: complete, still a draft, not in the browser.
       - run: node --test tests/unit/week-5-reading-listening.test.mjs
       - run: node --experimental-strip-types --test tests/unit/week-5-grammar.test.mjs
+      # The Week 5 vocabulary: cards, exercises, marking and Review practice.
+      - run: node --test tests/unit/week-5-vocabulary.test.mjs
       # Every route that takes a week: closed, unpublished and open. A new weekly
       # route without the shared check fails here. Review shows published weeks only.
       - run: node --test tests/unit/week-access-routes.test.mjs tests/unit/review-published-weeks.test.mjs

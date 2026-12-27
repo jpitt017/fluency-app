@@ -1,0 +1,269 @@
+{
+  "version": "vocabulary-exercises-weeks-05-08-v1",
+  "status": "draft: approved by the teacher; second-teacher review pending",
+  "weeks": [
+    {
+      "week": 5,
+      "title": "Technology and digital life",
+      "careful": [
+        {
+          "target": "install",
+          "note": "Careful! Double l: install, installed, installing."
+        },
+        {
+          "target": "virus",
+          "note": "Careful! Say /ˈvaɪrəs/, with the v sound."
+        },
+        {
+          "target": "attach",
+          "note": "Careful! Attach a file to an email."
+        },
+        {
+          "target": "scam",
+          "note": "Careful! A scam usually tries to get your money or your bank details."
+        },
+        {
+          "target": "warn",
+          "note": "Careful! Warn someone about something, not \"warn to someone\". Spanish avisar is not advise, and advertir is not advert."
+        },
+        {
+          "target": "convince",
+          "note": "Careful! Convince someone that + sentence, or convince someone to do something."
+        },
+        {
+          "target": "log in",
+          "note": "Careful! Log in is two words when it is a verb. The noun is login."
+        },
+        {
+          "target": "switch off",
+          "note": "Careful! Switch off the computer, or switch it off. Not \"switch off it\"."
+        },
+        {
+          "target": "run out of",
+          "note": "Careful! Run out of something."
+        },
+        {
+          "target": "get rid of",
+          "note": "Careful! Get rid of something."
+        },
+        {
+          "target": "turn out",
+          "note": "Careful! Turn out to be + noun or adjective."
+        }
+      ],
+      "match": {
+        "instruction": "Match each word to its meaning.",
+        "items": [
+          {
+            "id": "V5-M1",
+            "word": "trick",
+            "meaning": "something you do to make someone believe a lie",
+            "example": "My brother said that there was no school today, but it was a trick."
+          },
+          {
+            "id": "V5-M2",
+            "word": "turn out",
+            "meaning": "be something in the end, often as a surprise",
+            "example": "The film looked boring, but it turned out to be really funny."
+          },
+          {
+            "id": "V5-M3",
+            "word": "virus",
+            "meaning": "a program that damages your computer or files",
+            "example": "My computer keeps closing my files. It must have a virus."
+          },
+          {
+            "id": "V5-M4",
+            "word": "convince",
+            "meaning": "make someone feel sure that something is true",
+            "example": "It took me an hour to convince my parents that online shopping was safe."
+          }
+        ]
+      },
+      "text": {
+        "instruction": "Complete the text with words from the box. Two words are not used.",
+        "body": "My uncle has a new laptop. He wanted to make video calls to his grandchildren, so first we had to (1) ___ an app. Then he couldn't (2) ___ to his email because he had forgotten his (3) ___. Yesterday, he got a message about a free holiday. The people who sent it only wanted to steal his money, so it was clearly a (4) ___. He didn't want to keep the message, so I showed him how to (5) ___ it.",
+        "wordBox": [
+          "attach",
+          "convince",
+          "delete",
+          "install",
+          "log in",
+          "password",
+          "scam"
+        ],
+        "items": [
+          {
+            "id": "V5-T1",
+            "gap": 1,
+            "key": "install",
+            "reason": "Install means put an app on a computer. He needed the app for video calls.",
+            "example": "It only takes a minute to install the app.",
+            "pattern": "install an app / a program"
+          },
+          {
+            "id": "V5-T2",
+            "gap": 2,
+            "key": "log in",
+            "reason": "Log in means enter your account. He couldn't open his email account.",
+            "example": "I log in to my work email every morning.",
+            "pattern": "log in to + account / email"
+          },
+          {
+            "id": "V5-T3",
+            "gap": 3,
+            "key": "password",
+            "reason": "A password is the secret word that opens an account. He couldn't remember it.",
+            "example": "Choose a password that is easy to remember but hard to guess.",
+            "pattern": "forget / change a password"
+          },
+          {
+            "id": "V5-T4",
+            "gap": 4,
+            "key": "scam",
+            "reason": "A scam is a plan to steal your money by lying. There was no free holiday.",
+            "example": "The cheap concert tickets were a scam.",
+            "pattern": "it's a scam / an online scam"
+          },
+          {
+            "id": "V5-T5",
+            "gap": 5,
+            "key": "delete",
+            "reason": "Delete means remove something from a computer. He didn't want to keep the message.",
+            "example": "I deleted some old videos because my phone was full.",
+            "pattern": "delete a message / a photo / a file"
+          }
+        ],
+        "notUsed": [
+          "attach",
+          "convince"
+        ]
+      },
+      "chooseVerb": [
+        {
+          "id": "V5-C1",
+          "question": "If you don't know who sent the email, don't ___ on any links.",
+          "options": [
+            "enter",
+            "join",
+            "open",
+            "click"
+          ],
+          "answer_index": 3,
+          "reason": "We say click on a link. Open has no \"on\": open a link."
+        },
+        {
+          "id": "V5-C2",
+          "question": "My phone has ___ out of battery, so I can't call you.",
+          "options": [
+            "gone",
+            "run",
+            "ended",
+            "finished"
+          ],
+          "answer_index": 1,
+          "reason": "We say run out of battery: there is no more battery left."
+        },
+        {
+          "id": "V5-C3",
+          "question": "I've ___ the timetable to this email so that you can print it.",
+          "options": [
+            "attached",
+            "joined",
+            "put",
+            "installed"
+          ],
+          "answer_index": 0,
+          "reason": "We say attach something to an email: you send the file with the message."
+        }
+      ],
+      "wordForms": [
+        {
+          "id": "V5-F1",
+          "question": "My computer shows a ___ before I open an unknown file.",
+          "options": [
+            "warning",
+            "warns",
+            "warned",
+            "warn"
+          ],
+          "answer_index": 0,
+          "reason": "After \"a\" we need a noun here: a warning tells you about danger."
+        },
+        {
+          "id": "V5-F2",
+          "question": "His story was so ___ that we all believed him.",
+          "options": [
+            "convince",
+            "convinced",
+            "convincingly",
+            "convincing"
+          ],
+          "answer_index": 3,
+          "reason": "A story is convincing (easy to believe). A person feels convinced."
+        }
+      ],
+      "typeTheWord": {
+        "instruction": "Complete the sentence. The first letters are given.",
+        "items": [
+          {
+            "id": "V5-R1",
+            "meaning": "told someone about a danger or problem",
+            "hint": "w_____",
+            "key": "warned",
+            "accept": [
+              "warned"
+            ],
+            "example": "My friend warned me about the traffic, so I left early.",
+            "pattern": "warn + person + about + problem",
+            "sentence": "My brother w_____ me about the engine when I showed him the old car. (= told me about a danger or problem)",
+            "reason": "Warn means tell someone about a problem. The story is past: warned."
+          },
+          {
+            "id": "V5-R2",
+            "meaning": "stop a machine or light, usually by pressing a button",
+            "hint": "s_____ i_ o__",
+            "key": "switch it off",
+            "accept": [
+              "switch it off",
+              "switch off the heating",
+              "switch the heating off",
+              "switch that off"
+            ],
+            "example": "The radio was too loud, so I switched it off.",
+            "pattern": "switch off + the radio / switch it off",
+            "sentence": "The heating is still on, but it's really warm in here. Can you s_____ i_ o__? (= stop it, usually by pressing a button)",
+            "reason": "With it, the pronoun goes in the middle: switch it off, not switch off it."
+          },
+          {
+            "id": "V5-R3",
+            "meaning": "remove something you don't want",
+            "hint": "g__ r__ o_",
+            "key": "get rid of",
+            "accept": [
+              "get rid of"
+            ],
+            "example": "We got rid of our old sofa last week.",
+            "pattern": "get rid of + something",
+            "sentence": "This old chair is broken. It's time to g__ r__ o_ it. (= remove something you don't want)",
+            "reason": "Get rid of means remove something you don't want. Remember the word of."
+          }
+        ]
+      },
+      "yourSentence": [
+        {
+          "id": "V5-S1",
+          "prompt": "Write 1 sentence about a time when someone warned you, or you warned someone, about something.",
+          "model": "My neighbour warned me about a man who was selling fake tickets.",
+          "onTargetWhen": "any form of warn is used with a person and a clear danger or problem, such as warned me about, warned me that, warned me not to, or I was warned about"
+        },
+        {
+          "id": "V5-S2",
+          "prompt": "Write 1 sentence about something you want to get rid of. Say why.",
+          "model": "I want to get rid of my old desk because it's too big for my room.",
+          "onTargetWhen": "any form of get rid of is used with a thing and a clear meaning; a missing reason is a tip, not a mistake"
+        }
+      ]
+    }
+  ]
+}

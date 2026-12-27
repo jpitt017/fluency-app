@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { vocabularyExercises } from '../../lib/curriculum/content/vocabulary-exercises.mjs';
+import { weekDetails } from '../../lib/curriculum/content/week-details.mjs';
 import { normaliseTerm, termForExercise, findExerciseItem, COLLOCATION_CARD_ALIASES } from '../../lib/curriculum/vocabulary-review-link.mjs';
 
 const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
@@ -22,7 +24,7 @@ test('a gap-fill item links to the word that fills the gap, as its card names it
   assert.equal(termForExercise(week(1), plain.id), 'challenge');
 });
 
-test('the alias list is exactly the four inflected pairs, both ends authored', () => {
+test('the alias list is exactly the six inflected pairs, both ends authored', () => {
   // Explicit pairs, no guessing: every left side is a real gap-fill key in the
   // bank, every right side is a real card target in the weekly vocabulary.
   assert.deepEqual(COLLOCATION_CARD_ALIASES, {
@@ -32,10 +34,13 @@ test('the alias list is exactly the four inflected pairs, both ends authored', (
     // experience replaced improve your skills and needs no alias.
     'fall out': 'fall out (with)',
     'making progress': 'make progress',
+    // Week 5.
+    'warned': 'warn',
+    'switch it off': 'switch off',
   });
-  const gapKeys = new Set(bank.weeks.flatMap((entry) => [...entry.text.items, ...entry.typeTheWord.items].map((item) => item.key)));
+  const gapKeys = new Set(vocabularyExercises.weeks.flatMap((entry) => [...entry.text.items, ...entry.typeTheWord.items].map((item) => item.key)));
   const cardTargets = new Set(
-    details.weeks.flatMap((entry) =>
+    weekDetails.weeks.flatMap((entry) =>
       ['core', 'collocations', 'optional'].flatMap((group) => entry.vocabulary[group].map((word) => word.target)),
     ),
   );

@@ -132,13 +132,13 @@ word families, linkers, "Words to know" and explained words).
 | scam (n.) | not listed | a plan to steal your money by lying | estafa | The email was a scam. |
 | trick (n.) | B1 | something you do to make someone believe a lie | truco, engaño | The message was a trick to get my password. |
 | warn (someone about something) (v.) | B1 | tell someone about a danger or problem | avisar, advertir | My bank warned me about fake messages. |
-| convince (v.) | B1 | make someone believe something | convencer | He convinced me that the website was safe. |
+| convince (v.) | B1 | make someone feel sure that something is true | convencer | He convinced me that the website was safe. |
 | log in (to) (phr. v.) | B2 | enter your account | iniciar sesión, entrar | I can't log in to my account. |
-| click on a link (v. phr.) | B1 | open a page by pressing its address | hacer clic en un enlace | Don't click on a link from a stranger. |
-| switch off (phr. v.) | B1 | make a machine stop working | apagar | Switch off the computer and try again. |
+| click on a link (v. phr.) | B1 | press words or a button to open a web page | hacer clic en un enlace | Don't click on a link from a stranger. |
+| switch off (phr. v.) | B1 | stop a machine or light, usually by pressing a button | apagar | Switch off the computer and try again. |
 | run out of (battery) (phr. v.) | B1 | have no more of something | quedarse sin (batería) | My phone ran out of battery on the train. |
 | get rid of (phr.) | B1 | remove something you don't want | deshacerse de, eliminar | How can I get rid of this virus? |
-| turn out (to be) (phr. v.) | B2 | be something different in the end | resultar (ser) | The strange noise turned out to be the fridge. |
+| turn out (to be) (phr. v.) | B2 | be something in the end, often as a surprise | resultar (ser) | The strange noise turned out to be the fridge. |
 
 - **Careful:**
   - *Warn **someone about** something*, not *warn to someone*. Spanish *avisar* is not *advise*, and *advertir* is not *advert*.
@@ -146,14 +146,14 @@ word families, linkers, "Words to know" and explained words).
   - *Log in* is two words when it is a verb.
   - *Switch off* can be separated: *switch off the computer, switch it off* (not *switch off it*).
 - **Word families:** warn – warning; attach – attachment; install – installation; convince – convincing.
-- **Linkers:** *apparently* (I heard this, but I'm not sure) and *at first*.
+- **Linkers:** *apparently* (B2\*: I heard this, but I'm not sure) and *at first* (B1\*). The star means that the level is not checked in the EVP yet.
 - **Words to know in the texts (not main cards):** reading: *parcel, delivery fee, sender, bank details, suspicious*.
   Listening: *smart speaker, timer, caller, helpline, device, update*. That is 11 extra words; the weekly limit is 15.
 - **Exercises, same types and amounts as in Weeks 1–4:**
 
 | Exercise | Items | Words to practise |
 | --- | --- | --- |
-| Match | 3–4 | virus, trick, convince, turn out |
+| Match | 4 | virus, trick, convince, turn out |
 | Text with gaps (word box, two tries) | 5 | password, install, scam, delete, log in |
 | Choose the verb | 3 | click on a link, run out of battery, attach a file |
 | Word forms | 2 | warning, convincing |
@@ -358,7 +358,8 @@ again before choosing a number.
 **D. Content**
 
 11. **PR 11: Week 5 content**, with answers, reasons, wrong-answer notes and Spanish notes. Keep the week `draft`. Mix the answer order and review every detail question.
-    The reading and listening are written (#257), and so is the grammar. The vocabulary, speaking and writing are still open.
+    The reading and listening are written (#257), and so are the grammar and the vocabulary (#263). The speaking and writing are still open.
+    The Review word deck in the database is PR 5.
 12. **PR 12: small fixes.** Done in #255: the new v-sound sentence and key phrases, and 150–180 words in the ten Writing Lab tasks for Weeks 5–8. The owner checked the IPA and stress of the v-sound sentence on 26 December 2026.
 13. The teacher's review, then a second teacher's review.
 

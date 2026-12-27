@@ -477,6 +477,115 @@
           "definition": "stop somewhere for a while on a long trip"
         }
       ]
+    },
+    {
+      "week": 5,
+      "definitions": [
+        {
+          "target": "password",
+          "kind": "core",
+          "use": "P",
+          "definition": "a secret word that opens an account"
+        },
+        {
+          "target": "delete",
+          "kind": "core",
+          "use": "P",
+          "definition": "remove something from a phone or computer"
+        },
+        {
+          "target": "install",
+          "kind": "core",
+          "use": "P",
+          "definition": "put a program or app on a phone or computer"
+        },
+        {
+          "target": "virus",
+          "kind": "core",
+          "use": "P",
+          "definition": "a program that damages your computer or files"
+        },
+        {
+          "target": "attach",
+          "kind": "core",
+          "use": "P",
+          "definition": "add a file to an email or message"
+        },
+        {
+          "target": "scam",
+          "kind": "core",
+          "use": "B",
+          "definition": "a plan to steal your money by lying"
+        },
+        {
+          "target": "trick",
+          "kind": "core",
+          "use": "P",
+          "definition": "something you do to make someone believe a lie"
+        },
+        {
+          "target": "warn",
+          "kind": "core",
+          "use": "P",
+          "definition": "tell someone about a danger or problem"
+        },
+        {
+          "target": "convince",
+          "kind": "core",
+          "use": "P",
+          "definition": "make someone feel sure that something is true"
+        },
+        {
+          "target": "log in",
+          "kind": "collocation",
+          "definition": "enter your account"
+        },
+        {
+          "target": "click on a link",
+          "kind": "collocation",
+          "definition": "press words or a button to open a web page"
+        },
+        {
+          "target": "switch off",
+          "kind": "collocation",
+          "definition": "stop a machine or light, usually by pressing a button"
+        },
+        {
+          "target": "run out of",
+          "kind": "collocation",
+          "definition": "have no more of something"
+        },
+        {
+          "target": "get rid of",
+          "kind": "collocation",
+          "definition": "remove something you don't want"
+        },
+        {
+          "target": "turn out",
+          "kind": "collocation",
+          "definition": "be something in the end, often as a surprise"
+        },
+        {
+          "target": "warning",
+          "kind": "family",
+          "definition": "words that tell you about a danger or problem"
+        },
+        {
+          "target": "attachment",
+          "kind": "family",
+          "definition": "a file that you send with an email"
+        },
+        {
+          "target": "installation",
+          "kind": "family",
+          "definition": "when you put a program on a phone or computer"
+        },
+        {
+          "target": "convincing",
+          "kind": "family",
+          "definition": "easy to believe"
+        }
+      ]
     }
   ]
 }
