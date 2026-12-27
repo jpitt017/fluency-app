@@ -1,7 +1,8 @@
+import { COURSE_AUDIO } from '../../lib/curriculum/course-audio-address.mjs';
 import { createReadingLearner, canUseReadingGateFixture, removeReadingLearner } from './helpers/reading-gate.mjs';
 import { expect, test } from './helpers/isolated-test.mjs';
 
-const CLIP = 'https://ebzmkhrssgnzmixfsuso.supabase.co/storage/v1/object/public/course-audio/weeks-01-04/ai-trial/';
+const CLIP = `${COURSE_AUDIO}weeks-01-04/ai-trial/`;
 const CHECK_AUDIO = { 1: [true, false], 2: [true, true], 3: [true, true], 4: [true, true] };
 
 test('Listen and say: Listen, Slow and the quick checks in Weeks 1–4, on a phone', async ({ page }) => {

@@ -1,5 +1,5 @@
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { BackupProblem, withoutSecrets } from './common.mjs';
@@ -33,6 +33,14 @@ export function programEnv(db, password, env = process.env) {
     ...kept, PGHOST: db.host, PGPORT: String(db.port), PGUSER: db.user, PGDATABASE: 'postgres', PGPASSWORD: password,
     PGCLIENTENCODING: 'UTF8', PGCONNECT_TIMEOUT: '30',
     ...(db.tls ? { PGSSLMODE: 'verify-full', PGSSLROOTCERT: SUPABASE_CA } : { PGSSLMODE: 'disable' }),
+  };
+}
+
+/** The same connection rules for this tool itself: always encrypted and checked. */
+export function connection(db, password) {
+  return {
+    host: db.host, port: db.port, user: db.user, password, database: 'postgres', connectionTimeoutMillis: 30_000, keepAlive: true,
+    ssl: db.tls ? { ca: readFileSync(SUPABASE_CA, 'utf8'), rejectUnauthorized: true, servername: db.host } : false,
   };
 }
 

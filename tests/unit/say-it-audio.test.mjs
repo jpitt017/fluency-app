@@ -18,7 +18,8 @@ import {
 import { SPEAKER_VOICES } from '../../scripts/lib/course-audio/tts.mjs';
 import { assertReviewKey, assertSayItKey } from '../../scripts/lib/course-audio/delete-guard.mjs';
 import { PRODUCTION_PROJECT_REF } from '../../scripts/lib/course-audio/environment.mjs';
-import { learnerSayItChecks } from '../../lib/curriculum/say-it.ts';
+import { learnerSayItChecks, learnerSayItLines } from '../../lib/curriculum/say-it.ts';
+import { COURSE_AUDIO, courseAudioUrl } from '../../lib/curriculum/course-audio-address.mjs';
 import { sayItAudioResponse } from '../../lib/curriculum/say-it-audio.mjs';
 
 // No test here reaches a real service: fetch, ffmpeg and Supabase are all fakes.
@@ -246,7 +247,7 @@ test('the command line plans without a key, and refuses a production release bef
   assert.match(refused.stdout, /Refusing to change approval state on production/);
 });
 
-const CLIP = `https://${PRODUCTION_PROJECT_REF}.supabase.co/storage/v1/object/public/course-audio/`;
+const CLIP = COURSE_AUDIO;
 
 test('all 24 lines and the 7 quick checks that use audio point at their own released clip', () => {
   let lines = 0;
@@ -254,19 +255,34 @@ test('all 24 lines and the 7 quick checks that use audio point at their own rele
   for (const week of details.weeks) {
     for (const entry of week.grammar.sayIt) {
       const clip = clips.find((item) => item.week === week.number && /-s\d$/.test(item.name) && item.text === entry.written);
-      assert.equal(entry.audioUrl, `${CLIP}${clip.key}`, entry.written);
+      assert.equal(entry.audioUrl, clip.key, entry.written);
       lines += 1;
     }
     for (const check of week.grammar.sayItChecks) {
       if (!check.audioText) { assert.equal(check.audioUrl, undefined, check.id); continue; }
       const clip = clips.find((item) => item.name === checkClips[check.id]);
       assert.equal(clip.text, check.audioText);
-      assert.equal(check.audioUrl, `${CLIP}${clip.key}`, check.id);
+      assert.equal(check.audioUrl, clip.key, check.id);
       checks += 1;
     }
   }
   assert.equal(lines, 24);
   assert.equal(checks, 7);
+});
+
+test('a learner gets the full address of each clip, and the address is written in one place only', () => {
+  // Any project will do: after a move, only the line in course-audio-address.mjs changes.
+  const [, project] = /^https:\/\/([a-z0-9]{20})\.supabase\.co\/storage\/v1\/object\/public\/course-audio\/$/.exec(COURSE_AUDIO);
+  for (const week of details.weeks) {
+    assert.deepEqual(learnerSayItLines(week.grammar.sayIt).map((entry) => entry.audioUrl), week.grammar.sayIt.map((entry) => `${CLIP}${entry.audioUrl}`));
+  }
+  assert.deepEqual([undefined, null, ' '].map(courseAudioUrl), [null, null, null], 'no clip, so no Listen button');
+  assert.deepEqual(learnerSayItLines(undefined), []);
+  const repo = (file) => readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8');
+  assert.match(repo('lib/curriculum/learner-grammar.ts'), /sayIt: learnerSayItLines\(grammar\.sayIt\)/);
+  assert.match(repo('src/app/api/week/grammar/say-it-audio/route.ts'), /courseAudioUrl\(check\.audioUrl\)/);
+  const found = spawnSync('git', ['grep', '-lF', project, '--', 'src', 'lib', 'components', 'utils', 'public', 'supabase-b1-b2/content'], { cwd: new URL('../..', import.meta.url), encoding: 'utf8' });
+  assert.deepEqual(found.stdout.trim().split('\n'), ['lib/curriculum/course-audio-address.mjs']);
 });
 
 test('what the browser gets for a quick check never points to its clip, words or answer', () => {

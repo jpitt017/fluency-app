@@ -1,4 +1,5 @@
 import { weekDetails as details } from '@/lib/curriculum/content/week-details.mjs';
+import { courseAudioUrl } from '@/lib/curriculum/course-audio-address.mjs';
 import { sayItAudioResponse } from '@/lib/curriculum/say-it-audio.mjs';
 import { checkWeekOpen } from '@/lib/curriculum/week-access';
 import { createServerSupabase } from '@/utils/supabase/server';
@@ -22,7 +23,7 @@ export async function GET(request: Request) {
   if (!access.ok) return Response.json({ error: access.error }, { status: access.status, headers: { 'Cache-Control': 'no-store' } });
   const week = details.weeks.find((entry) => String(entry.number) === searchParams.get('week'));
   const check = week?.grammar.sayItChecks.find((entry) => entry.id === searchParams.get('id'));
-  const clipUrl = check && 'audioUrl' in check ? check.audioUrl : null;
+  const clipUrl = check && 'audioUrl' in check ? courseAudioUrl(check.audioUrl) : null;
   if (!clipUrl) return new Response(null, { status: 404 });
   const response = await sayItAudioResponse(clipUrl, request.headers.get('range'));
   if (!isPublished) response.headers.set('Cache-Control', 'private, no-store');
