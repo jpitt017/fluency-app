@@ -358,7 +358,7 @@ again before choosing a number.
 **D. Content**
 
 11. **PR 11: Week 5 content**, with answers, reasons, wrong-answer notes and Spanish notes. Keep the week `draft`. Mix the answer order and review every detail question.
-    The reading and listening are written (#257), and so are the grammar and the vocabulary. The speaking and writing are still open.
+    The reading and listening are written (#257), and so are the grammar and the vocabulary (#263). The speaking and writing are still open.
     The Review word deck in the database is PR 5.
 12. **PR 12: small fixes.** Done in #255: the new v-sound sentence and key phrases, and 150–180 words in the ten Writing Lab tasks for Weeks 5–8. The owner checked the IPA and stress of the v-sound sentence on 26 December 2026.
 13. The teacher's review, then a second teacher's review.
