@@ -200,21 +200,21 @@ Speaking is the most important part of the week, so the grammar, words and texts
 
 ### The talk (Part 2): 60–90 seconds, two tries
 
-> **Tell me about a strange message, or a strange problem with your phone or computer. It can be true or invented.**
+> **Tell me about a strange message, or a strange problem with your phone or computer. Talk about what happened, what was strange, what it might be and why, what someone said, and what happened next, with your advice. The story can be true or invented.**
 
 | Plan point | Useful language |
 | --- | --- |
-| What happened | One day, I got… / my phone suddenly… |
+| What happened | One day, I got… / My phone suddenly… |
 | What was strange | It was strange because… |
-| What it might be | It might be… / It can't be…, because… |
+| What it might be | It might be…, because… / It can't be…, because… |
 | What someone said | My friend told me that… |
 | What happened next, and my advice | It turned out to be… / If this happens to you,… |
 
 - **Help:** Weeks 5–8 hide the useful language behind "Need help?". The plan points stay visible.
-- **On target:** all five points; two or more deductions with a reason; one reported statement; two or more new words.
+- **On target:** all five points; at least two guesses, each with a reason; at least one thing that someone said or told the learner; at least two Week 5 words.
 - **Correct first:** 1) *must to be*, 2) *mustn't be* for *can't be*, 3) *said me*.
 - **On screen:** "Don't say real passwords, bank details or other people's full names."
-- **Model talk:** about 130–145 words, with 3 short pieces to repeat.
+- **Model talk:** 142 words, with 3 short pieces to repeat. All the texts are in [`week-5-speaking-writing.md`](week-5-speaking-writing.md).
 
 ### Discuss and decide (Part 3)
 
@@ -278,18 +278,22 @@ This is different from the Week 5 topic already in the Labs (*choosing a phone f
 | Length | **150–180 words** |
 | Time | 30 minutes, two drafts |
 | Style | Friendly and clear, not formal |
-| Model text | the reading text |
+| Paired reading | "Is this parcel message real?" (help forum) |
+| Model text | a new post, 171 words, about photos on a phone. The reading is not the model: it is too long and has five writers. |
 
 | | What to say | Language (behind "Need help?") |
 | --- | --- | --- |
 | **P1** | The problem: what happened, when, and on which device. | Hi everyone. Yesterday I got… |
-| **P2** | Your ideas: what it might be, what it can't be, and why. | It might be…, because… |
-| **P3** | What you have tried, and what someone told you. | My friend told me that… |
-| **P4** | Your question, your next step, and thanks. | Does anyone know…? If…, I'll… |
+| **P2** | Your guesses: what it might be, what it can't be, and why. | It might be…, because… / It can't be…, because… |
+| **P3** | What you have tried, and what someone told you. | I've already tried… / My friend told me that… |
+| **P4** | Your question, your next step, and thanks. | Does anyone know…? / If…, I'll… |
 
-**Must include:** two deductions with reasons, one reported statement, one clear question, *at first* or *apparently*, and three new words.
+**Must include:** at least two guesses, each with a reason; at least one thing that someone said or told you; one clear question; *at first* or *apparently*; and at least three Week 5 words.
 
-**Check before draft 2:** Is there a subject before every *must / might / can't*? Is it *told me* or *said*?
+**On screen:** "Don't write real passwords, bank details or other people's full names."
+
+**Check before draft 2:** Does every must, might and can't have a subject? (It must be…, not Must be…) Did you write "told me" or "said", not "said me"?
+Learners see these questions before draft 2. In the content file, a list of questions is shown to learners; one text is a note for teachers (Weeks 1–4 now).
 
 ## 7. How Week 5 reviews Weeks 1–4
 
@@ -355,10 +359,23 @@ again before choosing a number.
 9. **PR 9: Review and Labs.** `week-vocab-review.ts` must also look in the new deck. Show the Week 5 help level ("Need help?").
 10. **PR 10: talk length.** Done in #255: the syllabus (Weeks 5–8) and the app say 60–90 seconds, 90 seconds, then 2 minutes. It is a target: a shorter talk does not lower the feedback.
 
+    **Problem to fix before Week 5 opens: two Part 3 topics share one saved conversation.** Found by reading the code, not tested.
+    `speaking_part3_turns` saves a turn by learner, week and turn number, with no topic. In Week 5 the Labs topic is *choosing a phone* and the
+    week page topic is *helping your aunt to stay safe online*. Both save under Week 5, so the week page can show, count or mark the *phone*
+    conversation, and one topic uses the turns of the other. Weeks 1–4 are safe: both places have the same topic.
+
+    **Suggested fix (a separate PR, not started):**
+
+    - Add one empty-by-default column, `source` (`week` or `labs`), to `speaking_part3_turns`, and put it in the rule for unique turns.
+    - The app saves the source with each turn, and loads, counts and marks only turns with the same source.
+    - Old rows have no source. For Weeks 1–4, read them as they are now, so nobody loses a conversation.
+    - The old app must work with the new column, and the new app without it. Check the turn limit, the final check and data deletion too.
+    - Tests: talk in the Labs, then open the week page: the page starts empty. Then the other way round.
+
 **D. Content**
 
 11. **PR 11: Week 5 content**, with answers, reasons, wrong-answer notes and Spanish notes. Keep the week `draft`. Mix the answer order and review every detail question.
-    The reading and listening are written (#257), and so are the grammar and the vocabulary (#263). The speaking and writing are still open.
+    The reading and listening are written (#257), and so are the grammar and the vocabulary (#263), and the speaking and writing. Learners can't record the talk before PR 3.
     The Review word deck in the database is PR 5.
 12. **PR 12: small fixes.** Done in #255: the new v-sound sentence and key phrases, and 150–180 words in the ten Writing Lab tasks for Weeks 5–8. The owner checked the IPA and stress of the v-sound sentence on 26 December 2026.
 13. The teacher's review, then a second teacher's review.
@@ -379,7 +396,8 @@ again before choosing a number.
 **G. Open Week 5 alone**
 
 20. A teacher tries the whole week while it is still `draft`.
-21. The owner releases the audio. Then a small PR changes Week 5 to `pilot`.
+21. The owner releases the audio. Then a small PR changes Week 5 to `pilot`. That PR also adds a mistake finder for the plan line *One day, I got… / My phone suddenly…*
+    (`phrase-error-finders.mjs`): the test asks for one as soon as the week is published.
 22. Week 6 is still closed, so "next week" messages must be clear. Update the texts that say "only Weeks 1–4 are open".
 
 ## 9. The teacher's decisions
