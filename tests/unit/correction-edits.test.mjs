@@ -187,3 +187,51 @@ test('the anchor of removed words is the word after them; no safe place means no
     ['I went there. He slept.', 'I went slept.'],
   ]) assert.deepEqual(run(source, target), { edits: [], rejected: [{ reason: 'sentence_end' }] });
 });
+
+test('one quoted word that stands in the text twice: the added subject goes to the sentence start', () => {
+  for (const [first, second, fixed, from, to] of [
+    ['My name is Ana', 'Is a nice name.', 'It is a nice name.', 'Is', 'It is'],
+    ['My name is Ana', 'Is a nice name.', "It's a nice name.", 'Is', "It's"],
+    ['Leeds is big', 'Is a nice city.', 'It is a nice city.', 'Is', 'It is'],
+    ['She was ill', 'Was a bad day.', 'It was a bad day.', 'Was', 'It was'],
+    ['She went out', 'Went home early.', 'I went home early.', 'Went', 'I went'],
+    ['I like it', 'Is cheap. This is good.', 'It is cheap. This is good.', 'Is', 'It is'],
+  ]) for (const week of [2, 5]) for (const end of [...ENDS, '\n\n']) {
+    const text = `${first}${end}${second}`, good = `${first}${end}${fixed}`;
+    assert.equal(written(text, week, [from, to]), good, `week ${week}`);
+    assert.ok([text, good].includes(spoken(text, week, [from, to])), `speaking, week ${week}: ${text}`);
+  }
+});
+
+test('an added subject with no safe place, or two, changes nothing', () => {
+  for (const [text, ...suggestions] of [
+    ['It is late. Is cold. Is dark.', ['Is', 'It is']],
+    ['It is late. Is cold. Is dark.', ['Is', 'It is'], ['Is', 'It is']],
+    ['He is here. She is ill.', ['Is', 'It is']],
+    // The first word already has its subject after it, or the exact quote is inside a sentence.
+    ['Is it late? I think is cold.', ['is', 'it is']],
+    ['Is Leeds nice? I think is cold.', ['Is', 'It is']],
+    ['Have a nice day. I have a car.', ['have', 'I have']],
+  ]) for (const week of [2, 5]) for (const check of [written, spoken]) assert.equal(check(text, week, ...suggestions), text, `week ${week}`);
+  // Its own question does not hide the sentence that needs the subject.
+  for (const week of [2, 5]) assert.equal(written('Is it good? My name is Ana. Is a nice name.', week, ['Is', 'It is']), 'Is it good? My name is Ana. It is a nice name.');
+});
+
+test('other repeated words: the match with the same capital letters, then the first one', () => {
+  for (const week of [2, 5]) {
+    assert.equal(written('He is here. Is cold?', week, ['Is', 'Is it']), 'He is here. Is it cold?');
+    assert.equal(writingEdits('I have two brother. My brother is tall.', week, ['brother', 'brothers'])[0].at < 20, true);
+  }
+});
+
+test('a correct sentence that the proposal cuts in two stays the same', () => {
+  for (const [text, ...suggestions] of [
+    ['I went home, and then I slept.', ['home, and then', 'home. Then'], ['I went home, and then I slept.', 'I went home. Then I slept.']],
+    ['I went home and then I slept.', ['home and then', 'home. Then']],
+    ['I like tea, but I hate milk.', ['tea, but I', 'tea. I'], ['tea, but I', 'tea. However, I']],
+    ['I was ill, so I slept.', ['ill, so I', 'ill. I']],
+  ]) for (const suggestion of suggestions) for (const week of [2, 5]) for (const check of [written, spoken]) assert.equal(check(text, week, suggestion), text, `week ${week}`);
+  // Another change in the same suggestion stays.
+  const text = 'I went home, and then I sleeped.';
+  for (const week of [2, 5]) assert.equal(written(text, week, [text, 'I went home. Then I slept.']), 'I went home, and then I slept.');
+});
