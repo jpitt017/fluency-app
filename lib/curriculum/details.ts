@@ -191,8 +191,8 @@ export interface WritingDetail {
   usefulLanguage: UsefulLanguageEntry[];
   onTarget: string;
   correctionPriority: string;
-  /** A list is written for learners, who see it before Draft 2. One text is a note for teachers. */
-  reviseAndRetryFocus: string | string[];
+  /** Questions that learners see before Draft 2. */
+  reviseAndRetryFocus: string[];
   modelAnswer: string;
   delayedRecall: string;
   pairedReading: string;
@@ -399,7 +399,7 @@ export function redactDetailedContent(content: DetailedContent): DetailedContent
         ...week.writing,
         modelAnswer: '',
         correctionPriority: '',
-        reviseAndRetryFocus: '',
+        reviseAndRetryFocus: [],
       },
     })),
     assessments: {

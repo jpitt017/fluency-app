@@ -196,7 +196,7 @@ details.weeks?.forEach((week, index) => {
   check(Boolean(writing?.readerAndPurpose?.trim()), `week ${index + 1} needs a reader and purpose`);
   check(Boolean(writing?.onTarget?.trim()), `week ${index + 1} needs on-target criteria`);
   check(Boolean(writing?.correctionPriority?.trim()), `week ${index + 1} needs correction priorities`);
-  check(Boolean(writing?.reviseAndRetryFocus?.trim()), `week ${index + 1} needs a revise-and-retry focus`);
+  check(writing?.reviseAndRetryFocus?.length > 0 && writing.reviseAndRetryFocus.every((question) => question.includes('?')), `week ${index + 1} needs its questions before Draft 2`);
   check(Boolean(writing?.modelAnswer?.trim()), `week ${index + 1} needs a model answer`);
   check(Boolean(writing?.delayedRecall?.trim()), `week ${index + 1} needs a delayed-recall prompt`);
   check(Boolean(writing?.pairedReading?.trim()), `week ${index + 1} needs its paired reading`);

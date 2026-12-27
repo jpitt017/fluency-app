@@ -1455,7 +1455,10 @@
         ],
         "onTarget": "covers every required point; uses the past perfect or past continuous once and the present perfect once; uses two featured items; organises the story in a clear order.",
         "correctionPriority": "1) past simple vs present perfect with time words (I have moved in 2020); 2) would with states (would live); 3) the -ing form after get used to.",
-        "reviseAndRetryFocus": "Add one sentence with the past perfect or past continuous to set the scene, and check every finished time (last year, in 2020) uses the past simple.",
+        "reviseAndRetryFocus": [
+          "Does one sentence describe the situation before the change? (I had just finished school. / I was living with my parents.)",
+          "With a finished time, did you use the past, not the present perfect? (I moved last year, not I have moved last year)"
+        ],
         "modelAnswer": "When I finished university, I moved from a small village to the city for my first job. I had never lived away from home before, and at first everything felt strange. In the village, I used to know everyone, and my neighbours would often stop to chat. In the city, nobody said hello.\n\nThe biggest challenge I faced was cooking for myself. For the first few weeks, I ate takeaways almost every night! Then my flatmate’s mum gave me a simple recipe book, and I started to try one new dish every weekend.\n\nEventually, I got used to my new routine. Since then, I’ve learnt to cook about twenty dishes, and I’ve been inviting friends round for dinner every month. Now the city feels like home, and I’m proud of how much I’ve changed.",
         "delayedRecall": "Tell me about a new routine that felt strange at first. What helped it feel normal?",
         "pairedReading": "\"A year in Manchester\" (blog post)"
@@ -2862,7 +2865,10 @@
         ],
         "onTarget": "covers every required point; uses at least two future forms correctly; uses a first or second conditional; uses two featured items; ends with one clear question for Sam; has a greeting and close that suit an advice column.",
         "correctionPriority": "1) will after when, as soon as or if (when I will finish); 2) going to vs present continuous for fixed arrangements; 3) look forward to + -ing.",
-        "reviseAndRetryFocus": "Check every time clause (when, as soon as, before, after) uses the present simple, and add a day or date to the arrangement.",
+        "reviseAndRetryFocus": [
+          "Did you use the present after when, as soon as, before and after? (When I finish, not When I will finish)",
+          "Did you give a day or date for your arrangement?"
+        ],
         "modelAnswer": "Dear Sam,\n\nI’m 31 and I work in a bank, but my goal is to start a career in graphic design. I’ve already signed up for an online course. It starts on 10 January, and I’m meeting my tutor for the first time next Monday.\n\nI’m going to practise every evening in order to build a portfolio quickly. When I finish the course in June, I’ll apply for junior jobs in design studios. If I don’t find a job straight away, I’ll do some freelance work to gain more experience.\n\nI intend to keep my current job until then, so it’ll be a busy six months. I’m really looking forward to the course, but I’m worried about money. Should I tell my manager about my plans now, or wait until June?\n\nThanks,\nLucía",
         "delayedRecall": "You've decided to learn a new skill. What have you arranged, what will you do afterwards, and what will you do if it doesn't work out?",
         "pairedReading": "\"Ask Sam\" (advice column)"
@@ -4203,7 +4209,10 @@
         ],
         "onTarget": "covers every required point; uses have to, mustn’t and don’t have to correctly between them; gives advice with should; uses one of the week’s linkers; uses two featured items.",
         "correctionPriority": "1) mustn’t vs don’t have to; 2) to after a modal (you must to); 3) -s after a modal (she can speaks).",
-        "reviseAndRetryFocus": "Check that each rule uses the right modal for its meaning (required, forbidden, optional), and add a linker where two ideas contrast.",
+        "reviseAndRetryFocus": [
+          "Does each rule use the right verb? (have to = it's necessary, mustn't = it's not allowed, don't have to = it's not necessary)",
+          "Did you use one of this week's linkers? (on the other hand, in fact, apart from that)"
+        ],
         "modelAnswer": "Hi Alex,\n\nWelcome to the flat, and we're really pleased you're moving in on Saturday. Here are a few things to know.\n\nWe have to take the bins out on Thursday evenings, so check the list on the kitchen door. You mustn't leave food in the living room, because we've had mice!\n\nOn the other hand, you don't have to come to the Friday dinners. They're fun, but everyone has different routines. Apart from that, make yourself at home. We all get on with each other really well, and we often help each other out.\n\nFor the kitchen, just bring your favourite mug. For your first week, you should get a bus pass, because the bus stop is right outside. What time are you arriving on Saturday?\n\nSee you soon!\nElena",
         "delayedRecall": "Tell a new colleague one thing they need to do, one thing they mustn't do and one thing that's optional.",
         "pairedReading": "\"Welcome to 14 Park Road!\" (email)",
@@ -5539,7 +5548,10 @@
         ],
         "onTarget": "covers every required point; uses at least one present or past passive correctly; uses a comparative or superlative; uses to begin with and all in all; uses two featured items.",
         "correctionPriority": "1) be + past participle (was build, is visit); 2) irregular participles (held, built, taken); 3) comparative forms (more quiet, the most big).",
-        "reviseAndRetryFocus": "Turn one fact about the place into the passive, and check each comparison uses -er / -est or more / most correctly.",
+        "reviseAndRetryFocus": [
+          "Did you use the passive for one fact about the place? (It was built in…)",
+          "Is each comparison correct? (older, the oldest, more beautiful, the most beautiful)"
+        ],
         "modelAnswer": "Last summer I spent a weekend in Edinburgh, and I’d definitely recommend it.\n\nTo begin with, we visited Edinburgh Castle. It sits on an old volcano, and the oldest part was built in the twelfth century. Most days, a gun is fired at one o’clock, a tradition which started in 1861.\n\nLater, we walked down the Royal Mile, a busy street where you find small local shops and cafés. Then we climbed Arthur’s Seat. It was harder than I expected, but the view was the best of the trip. In the evening, the Old Town was much quieter than during the day.\n\nAll in all, Edinburgh is a great destination for a short break, and it’s perfect for people who love history. If you go, set off early, because the castle gets busy by lunchtime.",
         "delayedRecall": "Introduce a venue in your neighbourhood. Say what normally takes place there, give one fact about its past and compare it with another place.",
         "pairedReading": "\"48 hours in Bath\" (travel guide); model set in Edinburgh to avoid repeating Bath",

@@ -92,7 +92,7 @@ test('the safety notes: the talk says "say", the post says "write"', async () =>
   assert.ok(!card(week4).includes('bank details'), 'Weeks 1–4 are unchanged');
 });
 
-test('learners get the safety note and the questions before Draft 2; a note for teachers stays with teachers', async () => {
+test('learners get the safety note (Week 5) and two questions before Draft 2 (Weeks 1–5)', async () => {
   const { loadLearnerWeek } = await loadAppModule('lib/curriculum/learner-week.ts', {
     '@/utils/supabase/server': { createServerSupabase: async () => null },
   });
@@ -102,12 +102,14 @@ test('learners get the safety note and the questions before Draft 2; a note for 
     "Does every must, might and can't have a subject? (It must be…, not Must be…)",
     'Did you write "told me" or "said", not "said me"?',
   ]);
+  const starts = { 1: ['Does one sentence', 'With a finished time'], 2: ['Did you use the present', 'Did you give a day'], 3: ['Does each rule', "Did you use one of this week's linkers"], 4: ['Did you use the passive', 'Is each comparison'] };
   for (const number of [1, 2, 3, 4]) {
     const shown = await loadLearnerWeek(number);
     const { reviseAndRetryFocus } = weekDetails.weeks.find((entry) => entry.number === number).writing;
     assert.equal(shown.writingSafetyNote, null);
-    assert.deepEqual(plain(shown.writingRevisionQuestions), Array.isArray(reviseAndRetryFocus) ? reviseAndRetryFocus : []);
-    if (typeof reviseAndRetryFocus === 'string') assert.ok(!JSON.stringify(shown).includes(reviseAndRetryFocus));
+    assert.deepEqual(plain(shown.writingRevisionQuestions), reviseAndRetryFocus);
+    assert.equal(reviseAndRetryFocus.length, 2);
+    starts[number].forEach((start, index) => assert.ok(reviseAndRetryFocus[index].startsWith(start), `week ${number}: ${start}`));
   }
   // Both pages that show the task give it both.
   for (const page of ['src/app/week/[n]/[task]/page.tsx', 'src/app/labs/[tool]/page.tsx']) {

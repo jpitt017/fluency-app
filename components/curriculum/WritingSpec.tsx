@@ -108,7 +108,7 @@ export default function WritingSpec({ writing, spec }: { writing: WritingDetail;
           </p>
           <p className="mt-2 text-stone-700">{writing.correctionPriority}</p>
           <p className="mt-2 border-t border-stone-100 pt-2 text-stone-600">
-            <strong className="font-semibold text-stone-800">Revise and retry:</strong> {[writing.reviseAndRetryFocus].flat().join(' ')}
+            <strong className="font-semibold text-stone-800">Questions before draft 2:</strong> {writing.reviseAndRetryFocus.join(' ')}
           </p>
         </div>
         <div className="rounded-xl border border-stone-200 bg-white p-4">

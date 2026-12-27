@@ -93,6 +93,7 @@ test('Week 5: the finders for the pronunciation and speaking phrases leave corre
   for (const text of [
     'The email was strange because it came at night. It was strange because I had not ordered anything.',
     'My friend told me that it was a scam. She said that he was right. The story was told to me that night.',
+    'I remember the story she told to me that night.',
     'It turned out to be a joke. As it turned out, being careful was a good idea.',
     "I've saved every video on my new device.",
     'Every video was deleted. All the videos were new.',

@@ -106,7 +106,7 @@ export type LearnerWeek = {
   writingInputEmail: WritingInputEmail | null;
   writingCallForArticles: WritingCallForArticles | null;
   writingSafetyNote: string | null;
-  /** Shown before Draft 2. Empty when the week has only a note for teachers. */
+  /** The week's questions, shown before Draft 2. */
   writingRevisionQuestions: string[];
   reading: Input;
   listening: Input;
@@ -157,7 +157,7 @@ export async function loadLearnerWeek(number: number): Promise<LearnerWeek | nul
     inputEmail?: WritingInputEmail;
     callForArticles?: WritingCallForArticles;
     safetyNote?: string;
-    reviseAndRetryFocus?: string | string[];
+    reviseAndRetryFocus?: string[];
   };
   const rawWeekSpeaking = week.speaking as typeof week.speaking & {
     parts?: SpeakingParts;
@@ -191,7 +191,7 @@ export async function loadLearnerWeek(number: number): Promise<LearnerWeek | nul
     writingInputEmail: rawWeekWriting.inputEmail ?? null,
     writingCallForArticles: rawWeekWriting.callForArticles ?? null,
     writingSafetyNote: rawWeekWriting.safetyNote ?? null,
-    writingRevisionQuestions: Array.isArray(rawWeekWriting.reviseAndRetryFocus) ? [...rawWeekWriting.reviseAndRetryFocus] : [],
+    writingRevisionQuestions: [...(rawWeekWriting.reviseAndRetryFocus ?? [])],
     reading: { title: reading.title, text: reading.text, questions: readingQuestions },
     listening: { title: listening.title, audioUrl: (listening as { audioUrl?: string }).audioUrl, questions: listeningQuestions },
     readingSupport,
