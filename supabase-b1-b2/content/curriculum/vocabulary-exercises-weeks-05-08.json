@@ -145,35 +145,35 @@
           "question": "If you don't know who sent the email, don't ___ on any links.",
           "options": [
             "enter",
+            "join",
             "open",
-            "click",
-            "join"
+            "click"
           ],
-          "answer_index": 2,
+          "answer_index": 3,
           "reason": "We say click on a link. Open has no \"on\": open a link."
         },
         {
           "id": "V5-C2",
           "question": "My phone has ___ out of battery, so I can't call you.",
           "options": [
-            "run",
-            "finished",
             "gone",
-            "ended"
+            "run",
+            "ended",
+            "finished"
           ],
-          "answer_index": 0,
+          "answer_index": 1,
           "reason": "We say run out of battery: there is no more battery left."
         },
         {
           "id": "V5-C3",
           "question": "I've ___ the timetable to this email so that you can print it.",
           "options": [
+            "attached",
             "joined",
             "put",
-            "installed",
-            "attached"
+            "installed"
           ],
-          "answer_index": 3,
+          "answer_index": 0,
           "reason": "We say attach something to an email: you send the file with the message."
         }
       ],
@@ -182,24 +182,24 @@
           "id": "V5-F1",
           "question": "My computer shows a ___ before I open an unknown file.",
           "options": [
-            "warned",
             "warning",
             "warns",
+            "warned",
             "warn"
           ],
-          "answer_index": 1,
+          "answer_index": 0,
           "reason": "After \"a\" we need a noun here: a warning tells you about danger."
         },
         {
           "id": "V5-F2",
           "question": "His story was so ___ that we all believed him.",
           "options": [
+            "convince",
             "convinced",
             "convincingly",
-            "convincing",
-            "convince"
+            "convincing"
           ],
-          "answer_index": 2,
+          "answer_index": 3,
           "reason": "A story is convincing (easy to believe). A person feels convinced."
         }
       ],

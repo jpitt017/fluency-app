@@ -9,8 +9,8 @@
       "prompt": "I've forgotten my ___, so I can't open my account.",
       "options": [
         "virus",
-        "attachment",
-        "password"
+        "password",
+        "attachment"
       ],
       "key": "password",
       "accepted": [],
@@ -34,8 +34,8 @@
       "term": "delete",
       "prompt": "Be careful: if you ___ that file, you can't get it back.",
       "options": [
-        "delete",
         "install",
+        "delete",
         "attach"
       ],
       "key": "delete",
@@ -59,8 +59,8 @@
       "prompt": "My grandma wants to play chess online, so I'm going to ___ a chess app for her.",
       "options": [
         "attach",
-        "install",
-        "convince"
+        "convince",
+        "install"
       ],
       "key": "install",
       "accepted": [],
@@ -106,8 +106,8 @@
       "term": "attach",
       "prompt": "I forgot to ___ the form to my message, so I'll send it again.",
       "options": [
-        "join",
         "install",
+        "join",
         "attach"
       ],
       "key": "attach",
@@ -130,8 +130,8 @@
       "term": "scam",
       "prompt": "They asked people to pay for a holiday flat that doesn't exist. It was a ___.",
       "options": [
-        "password",
         "scam",
+        "password",
         "virus"
       ],
       "key": "scam",
@@ -154,9 +154,9 @@
       "term": "trick",
       "prompt": "He wasn't from the gas company. It was just a ___ to get into our house.",
       "options": [
-        "password",
         "trick",
-        "virus"
+        "virus",
+        "password"
       ],
       "key": "trick",
       "accepted": [],
@@ -178,9 +178,9 @@
       "term": "warn",
       "prompt": "The sign ___ drivers about animals on the road.",
       "options": [
+        "convinces",
         "warns",
-        "attaches",
-        "convinces"
+        "attaches"
       ],
       "key": "warns",
       "accepted": [],
@@ -205,9 +205,9 @@
       "term": "convince",
       "prompt": "I couldn't ___ my sister that the story was true.",
       "options": [
-        "explain",
         "say",
-        "convince"
+        "convince",
+        "explain"
       ],
       "key": "convince",
       "accepted": [],
@@ -229,9 +229,9 @@
       "term": "log in",
       "prompt": "You must ___ to your account before you can pay.",
       "options": [
-        "log out",
         "log in",
-        "run out"
+        "run out",
+        "log out"
       ],
       "key": "log in",
       "accepted": [],
@@ -241,7 +241,7 @@
       "id": "VR-W5-log-in-2",
       "week": 5,
       "term": "log in",
-      "prompt": "I can't ___ (log) to the school website. (2 words)",
+      "prompt": "I can't ___ (log / 2 words) to the school website.",
       "options": [],
       "key": "log in",
       "accepted": [
@@ -255,9 +255,9 @@
       "term": "click on a link",
       "prompt": "To book a place, ___ on the link at the bottom of the page.",
       "options": [
-        "click",
         "enter",
-        "open"
+        "open",
+        "click"
       ],
       "key": "click",
       "accepted": [],
@@ -285,9 +285,9 @@
       "term": "switch off",
       "prompt": "Please ___ your phone before the film starts.",
       "options": [
+        "switch off",
         "turn out",
-        "log in",
-        "switch off"
+        "log in"
       ],
       "key": "switch off",
       "accepted": [],
@@ -297,7 +297,7 @@
       "id": "VR-W5-switch-off-2",
       "week": 5,
       "term": "switch off",
-      "prompt": "The lights are still on. Please ___ before you go. (switch / them / off)",
+      "prompt": "The lights are still on. Please ___ (switch / them / off) before you go.",
       "options": [],
       "key": "switch them off",
       "accepted": [
@@ -312,9 +312,9 @@
       "term": "run out of",
       "prompt": "We've ___ out of milk, so I'm going to the shop.",
       "options": [
-        "run",
+        "ended",
         "finished",
-        "ended"
+        "run"
       ],
       "key": "run",
       "accepted": [],
@@ -363,8 +363,8 @@
       "term": "turn out",
       "prompt": "The \"broken\" radio ___ to be fine. It only needed new batteries.",
       "options": [
-        "turned off",
         "turned up",
+        "turned off",
         "turned out"
       ],
       "key": "turned out",
