@@ -137,10 +137,10 @@ test('C1: the phrase list falls back to route phrases when the week has no key p
     if (keyPhrases(week).length) assert.deepEqual(list, keyPhrases(week), `week ${week} uses its key phrases`);
     else assert.deepEqual(list, routePhrases(week), `week ${week} uses its route phrases`);
   }
-  // Weeks 1–4 have authored content; later weeks have neither list, and the
+  // Weeks 1–5 have authored content; later weeks have neither list, and the
   // card stays hidden rather than showing an empty "Phrases found".
-  for (const week of [1, 2, 3, 4]) assert.ok(weekPhraseList(week).length >= 1);
-  for (const week of [5, 20, 32]) assert.equal(weekPhraseList(week).length, 0);
+  for (const week of [1, 2, 3, 4, 5]) assert.ok(weekPhraseList(week).length >= 1);
+  for (const week of [6, 20, 32]) assert.equal(weekPhraseList(week).length, 0);
 });
 
 test('C1: matching tolerates contractions, -ing forms and a word inside a slot', () => {

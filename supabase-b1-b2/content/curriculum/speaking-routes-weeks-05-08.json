@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "weeks": [
+    {
+      "week": 5,
+      "prompt": "Tell me about a strange message, or a strange problem with your phone or computer. Talk about what happened, what was strange, what it might be and why, what someone said, and what happened next, with your advice. The story can be true or invented.",
+      "route": [
+        {
+          "step": "What happened",
+          "language": "One day, I got… / My phone suddenly…"
+        },
+        {
+          "step": "What was strange",
+          "language": "It was strange because…"
+        },
+        {
+          "step": "What it might be",
+          "language": "It might be…, because… / It can't be…, because…"
+        },
+        {
+          "step": "What someone said",
+          "language": "My friend told me that…"
+        },
+        {
+          "step": "What happened next, and my advice",
+          "language": "It turned out to be… / If this happens to you,…"
+        }
+      ],
+      "languageNote": "Use at least two Week 5 words, for example: trick, scam, warn, delete, turn out.",
+      "safetyNote": "Don't say real passwords, bank details or other people's full names.",
+      "checklist": [
+        "all five plan points",
+        "at least two guesses, each with a reason",
+        "at least one thing that someone said or told me",
+        "at least two Week 5 words"
+      ]
+    }
+  ]
+}

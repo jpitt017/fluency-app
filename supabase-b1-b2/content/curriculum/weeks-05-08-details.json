@@ -4,6 +4,23 @@
   "weeks": [
     {
       "number": 5,
+      "title": "Technology and digital life",
+      "canDo": "say how sure I am about what is happening, and report what others said",
+      "cefr": {
+        "canDo": "say how sure I am about what is happening, and report what others said",
+        "scale": "Informal discussion",
+        "level": "B1"
+      },
+      "featuredVocabulary": [
+        "scam",
+        "trick",
+        "warn",
+        "delete",
+        "turn out"
+      ],
+      "stretchPhrases": [
+        "log in"
+      ],
       "grammar": {
         "main": "modals of deduction (must, might, may, could, can't).",
         "light": "reported statements (said, told).",
@@ -855,6 +872,249 @@
           }
         ],
         "rememberPlan": "From error cards; otherwise one Week 3 item (mustn't) and one Week 4 item (past passive), in new sentences."
+      },
+      "speaking": {
+        "status": "draft: approved by the teacher; second-teacher review pending",
+        "main": "modals of deduction (must, might, may, could, can't).",
+        "light": "reported statements (said, told).",
+        "featured": [
+          "scam",
+          "trick",
+          "warn",
+          "delete",
+          "turn out"
+        ],
+        "flow": {
+          "shadowingWarmup": "3 min; listen to three short chunks from the model answer at normal and slower speed, repeat each, then compare your recording with the model. Self-check against a short prosody checklist; never scored.",
+          "plan": "2 min; read the cue card, note key words if you like; the model answer is hidden.",
+          "record": "60-90 s; one recording covering every cue point; AI marked against the descriptors.",
+          "feedbackAndRetry": "5 min; a band for each criterion, one strength, one specific correction; then record again, with the model available to compare. AI; a teacher confirms flagged recordings.",
+          "conversation": "Any time in the week (recommended); 15 min; 3-4 learner turns with the AI partner, then feedback and one retried turn; AI.",
+          "unlocking": "The speaking task counts once the first recording is submitted; the retry is encouraged, not required."
+        },
+        "prompt": "Tell me about a strange message, or a strange problem with your phone or computer. Talk about what happened, what was strange, what it might be and why, what someone said, and what happened next, with your advice. The story can be true or invented.",
+        "cueCard": "What happened · What was strange · What it might be · What someone said · What happened next, and my advice",
+        "phraseBank": [
+          "One day, I got...",
+          "My phone suddenly...",
+          "It was strange because...",
+          "It might be..., because...",
+          "It can't be..., because...",
+          "My friend told me that...",
+          "It turned out to be...",
+          "If this happens to you,..."
+        ],
+        "model": "One evening, I got a strange message from a number I didn't know. It said, \"I've got your goat!\" It was strange because I live in a small flat, and I've never had a goat. I thought, \"It can't be from a friend, because I have all my friends' numbers. It might be a trick, because there's no name.\" My brother told me that it was probably a scam, so I deleted the message. The next morning, a new colleague came to my desk with my winter coat. I'd left it in her car, and her phone had changed one letter! So it wasn't a scam. It turned out to be a very kind message with one small mistake. If this happens to you, don't click on any links. Ask someone you trust first. And don't leave your coat in the car!",
+        "onTarget": "covers all five plan points; makes at least two guesses, each with a reason; reports at least one thing that someone said or told the learner; uses at least two Week 5 words.",
+        "correctionPriority": "1) must + base verb, with no \"to\" (must to be); 2) \"can't be\", not \"mustn't be\", for \"I'm almost sure it isn't\"; 3) \"told me\" or \"said to me\", not \"said me\".",
+        "shadowingChunks": [
+          {
+            "chunk": "It can't be from a friend.",
+            "listenFor": "stress on can't and friend; from is weak (\"fruhm\")"
+          },
+          {
+            "chunk": "My brother told me that it was probably a scam.",
+            "listenFor": "that is weak (\"thuht\"); was is weak (\"wuhz\"); stress on scam"
+          },
+          {
+            "chunk": "It turned out to be a very kind message.",
+            "listenFor": "turned_out links together; very starts with a v: top teeth on your bottom lip"
+          }
+        ],
+        "conversation": {
+          "title": "a friend needs help with a phone",
+          "turns": [
+            {
+              "partner": "My phone runs out of battery by lunchtime, and it's only a year old. What could it be?",
+              "learner": "Make a guess and give a reason (It might be… / It could be…, because…)",
+              "followUp": "Why do you think that?"
+            },
+            {
+              "partner": "Hmm. Could it be the charger? I bought it yesterday.",
+              "learner": "Say what it can't be or must be, and why (It can't be… / It must be…, because…)",
+              "followUp": "So what do you think is the most likely problem?"
+            },
+            {
+              "partner": "I'm not sure what to do. Has anyone told you about a problem like this?",
+              "learner": "Report what someone said (My friend told me that… / She said that…)",
+              "followUp": "What did they do about it?"
+            },
+            {
+              "partner": "That's useful. What should I try first?",
+              "learner": "Give advice and a next step (install, delete, switch off; If that doesn't work,…)",
+              "followUp": "What should I do if that doesn't help?"
+            }
+          ],
+          "closingLine": "Great, thanks! I'll try that tonight. I hope it turns out to be something simple.",
+          "naturalRecastExample": "learner \"It must to be the battery.\" Partner: \"Oh, it must be the battery? That's a good idea.\""
+        },
+        "delayedRecall": "You come home and a light is on, but nobody should be there. Say what it might be, what it can't be, and why. Then say what your neighbour told you.",
+        "b2Stretch": "compare two possible explanations and say which is more likely, without the cue card.",
+        "parts": {
+          "questionsAboutYou": [
+            "What do you use your phone for most?",
+            "Do you usually answer calls from numbers you don't know?"
+          ],
+          "discussAndDecide": {
+            "topic": "Helping your aunt to stay safe online",
+            "options": [
+              "use a different password for each account",
+              "block unknown callers",
+              "install a security app from the official app store",
+              "call the family before she pays for anything",
+              "go to a free phone class at the library"
+            ],
+            "decisionTask": "Agree on the best two ideas. Give a reason for each one.",
+            "openingLine": "Your aunt has her first smartphone, and she's worried about online scams. Let's talk about these five ideas and choose the best two. Which idea do you like most?"
+          },
+          "followUpQuestions": [
+            "Why do people believe online scams?",
+            "Do people today find it hard to switch off their phones?",
+            "Should parents check their children's phones?",
+            "Who should warn people about new scams: the banks, the police or the news?"
+          ],
+          "followUpReleaseStage": "beta"
+        }
+      },
+      "writing": {
+        "status": "draft: approved by the teacher; second-teacher review pending",
+        "title": "Can anyone help me?",
+        "durationMinutes": 30,
+        "words": [
+          150,
+          180
+        ],
+        "prompt": "Write a post for an online help forum. Describe a strange message or a technology problem. It can be true or invented. Make two guesses about the problem and give a reason for each. Say what you have tried and what someone told you. End with one clear question. Use \"at first\" or \"apparently\", and three Week 5 words.",
+        "safetyNote": "Don't write real passwords, bank details or other people's full names.",
+        "grammar": "modals of deduction with a reason (must, might, may, could, can't); reported statements (said, told)",
+        "featuredWords": [
+          "virus",
+          "scam",
+          "delete",
+          "install",
+          "password",
+          "switch off"
+        ],
+        "featuredExamples": {
+          "virus": [
+            "a computer virus"
+          ],
+          "scam": [
+            "an online scam"
+          ],
+          "delete": [
+            "delete a message"
+          ],
+          "install": [
+            "install an update"
+          ],
+          "password": [
+            "change your password"
+          ],
+          "switch off": [
+            "switch your phone off"
+          ],
+          "log in": [
+            "log in to your account"
+          ],
+          "at first": [
+            "At first, I thought it was a joke."
+          ],
+          "apparently": [
+            "Apparently, many people have this problem."
+          ]
+        },
+        "stretchWords": [
+          "log in"
+        ],
+        "linkers": [
+          "at first",
+          "apparently"
+        ],
+        "readerAndPurpose": "Friendly people on a help forum. They don't know you or your device. The aim is to explain the problem clearly, so that they can give good advice. The style is friendly and clear, not formal.",
+        "requiredPoints": [
+          "At least two guesses, each with a reason",
+          "At least one thing that someone said or told you",
+          "One clear question",
+          "At first or apparently",
+          "At least three Week 5 words"
+        ],
+        "planFrame": [
+          {
+            "paragraph": "P1",
+            "whatToSay": "The problem: What happened, when, and on which device.",
+            "language": [
+              "Hi everyone. Yesterday I got…"
+            ]
+          },
+          {
+            "paragraph": "P2",
+            "whatToSay": "Your guesses: What it might be, what it can't be, and why.",
+            "language": [
+              "It might be…, because… / It can't be…, because…"
+            ]
+          },
+          {
+            "paragraph": "P3",
+            "whatToSay": "What you tried: What you have tried, and what someone told you.",
+            "language": [
+              "I've already tried… / My friend told me that…"
+            ]
+          },
+          {
+            "paragraph": "P4",
+            "whatToSay": "Your question: Your question, your next step, and thanks.",
+            "language": [
+              "Does anyone know…? / If…, I'll…"
+            ]
+          }
+        ],
+        "usefulLanguage": [
+          {
+            "phrase": "Hi everyone. Yesterday I got…",
+            "paragraph": 1,
+            "example": "Yesterday I got a strange email on my work laptop."
+          },
+          {
+            "phrase": "It might be…, because… / It can't be…, because…",
+            "paragraph": 2,
+            "example": "It might be a joke, because the email is full of silly pictures. It can't be from my boss, because she never writes at night."
+          },
+          {
+            "phrase": "I've already tried… / My friend told me that…",
+            "paragraph": 3,
+            "example": "I've already tried a new password, but I got another email. My friend told me that he got the same email last week."
+          },
+          {
+            "phrase": "Does anyone know…? / If…, I'll…",
+            "paragraph": 4,
+            "example": "Does anyone know how to block this sender? If I get another email, I'll show it to my manager."
+          }
+        ],
+        "onTarget": "makes at least two guesses, each with a reason; reports at least one thing that someone said or told the writer; asks one clear question; uses at first or apparently; uses at least three Week 5 words.",
+        "correctionPriority": "1) must + base verb, with no \"to\" (must to be); 2) \"can't be\", not \"mustn't be\", for \"I'm almost sure it isn't\"; 3) \"told me\" or \"said to me\", not \"said me\".",
+        "reviseAndRetryFocus": [
+          "Does every must, might and can't have a subject? (It must be…, not Must be…)",
+          "Did you write \"told me\" or \"said\", not \"said me\"?"
+        ],
+        "modelAnswer": "Hi everyone. Yesterday evening, I was looking at the photos on my phone when I found ten pictures of a beach. I didn't take them, and I've never been to that beach!\n\nAt first, I thought my phone had a virus. But it can't be a virus, because the phone works well and I haven't installed anything new. It might be a problem with my account, because I'm still logged in on my old tablet. I gave that tablet to my cousin last month.\n\nI've deleted the photos twice, but they always come back. I've also switched my phone off and on again. My flatmate told me that she had the same problem last year. Apparently, it's quite common.\n\nDoes anyone know how I can log out of the tablet from my phone? My cousin lives in another city, so I can't use it myself. I'm going to change my password tonight. If the photos come back after that, I'll take my phone to a repair shop. Thanks for your help!",
+        "delayedRecall": "You come home and a light is on, but nobody should be there. Say what it might be, what it can't be, and why. Then say what your neighbour told you.",
+        "pairedReading": "\"Is this parcel message real?\" (help forum); the model is about photos, to avoid repeating the parcel story"
+      },
+      "conversation": {
+        "scenario": "Helping your aunt to stay safe online: use a different password for each account · block unknown callers · install a security app from the official app store · call the family before she pays for anything · go to a free phone class at the library — Agree on the best two ideas. Give a reason for each one.",
+        "openingLine": "Your aunt has her first smartphone, and she's worried about online scams. Let's talk about these five ideas and choose the best two. Which idea do you like most?",
+        "learnerMoves": "Compare the five ideas, answer your partner, and agree on the best two. Give a reason for each one.",
+        "targetLanguage": "Guesses with a reason (must, might, could, can't), said and told; password, install, scam, warn, switch off",
+        "options": [
+          "use a different password for each account",
+          "block unknown callers",
+          "install a security app from the official app store",
+          "call the family before she pays for anything",
+          "go to a free phone class at the library"
+        ],
+        "decisionTask": "Agree on the best two ideas. Give a reason for each one.",
+        "topic": "Helping your aunt to stay safe online"
       },
       "vocabulary": {
         "core": [

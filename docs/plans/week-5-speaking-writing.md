@@ -117,7 +117,7 @@ Every "on target", "must include", checklist, prompt and model uses these two li
 | My brother told me that it was probably a scam. | that is weak ("thuht"); was is weak ("wuhz"); stress on scam |
 | It turned out to be a very kind message. | turned_out links together; very starts with a v: top teeth on your bottom lip |
 
-**Focus question** (`focusQuestion`). The answer is in place 2. (Weeks 1–4: 3, 1, 2, 3.)
+**Focus question** (`focusQuestion`). The answer is in place 1 (Weeks 1–4: 3, 1, 2, 3). `scripts/mix-answer-order.mjs` chose the place.
 
 Why did the colleague send the message?
 
@@ -275,7 +275,7 @@ So the reading is the paired reading, as in Week 4, and there is a new model pos
 | Field | Text |
 | --- | --- |
 | `title` | Technology and digital life |
-| `canDo` | say how sure I am about what is happening or has happened, and report what others said (the same text as in the syllabus) |
+| `canDo` | say how sure I am about what is happening, and report what others said |
 | `cefr` | the same can-do; Informal discussion; B1 |
 | `featuredVocabulary` | scam, trick, warn, delete, turn out |
 | `stretchPhrases` | log in |

@@ -110,9 +110,10 @@ function planStepWords(routesJson, labTopicsJson) {
   return [...new Set(labels.flatMap(wordsOf).filter((w) => !FUNCTION_WORDS.has(w) && w.length > 2))];
 }
 
-export function planPhrases() {
+export function planPhrases(routes = speakingRoutes) {
   const topics = read('lab-topics.json');
-  return { chunks: planChunks(speakingRoutes, topics, read('writing-lab-bank-draft.json')), stepWords: planStepWords(speakingRoutes, topics) };
+  const plans = publishedSpeakingRoutes(routes);
+  return { chunks: planChunks(plans, topics, read('writing-lab-bank-draft.json')), stepWords: planStepWords(plans, topics) };
 }
 
 export function publishedSpeakingRoutes(routes = speakingRoutes) {
