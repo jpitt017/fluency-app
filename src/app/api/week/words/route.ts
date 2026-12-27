@@ -3,10 +3,10 @@ import { z } from 'zod';
 import { createServerSupabase } from '@/utils/supabase/server';
 import { createAdminSupabase } from '@/utils/supabase/admin';
 import { LEARNER_MESSAGES } from '@/lib/curriculum/learner-messages.mjs';
-import { readStoredCurrentWeek } from '@/lib/curriculum/stored-current-week';
+import { checkWeekOpen } from '@/lib/curriculum/week-access';
 import { loadLearnerWeek } from '@/lib/curriculum/learner-week';
 import { addWordsToKnow, setWordKept } from '@/lib/curriculum/extra-words.mjs';
-import details from '@/supabase-b1-b2/content/curriculum/weeks-01-04-details.json';
+import { weekDetails as details } from '@/lib/curriculum/content/week-details.mjs';
 
 /**
  * "These words go into Review" (task 49 · 5.1–5.4).
@@ -31,9 +31,8 @@ export async function POST(request: Request) {
   if (!parsed.success) return NextResponse.json({ error: LEARNER_MESSAGES.saveFailed }, { status: 400 });
   const { week, skill, id, kept } = parsed.data;
 
-  const current = await readStoredCurrentWeek(client, user.id);
-  if (current === null) return NextResponse.json({ error: LEARNER_MESSAGES.saveFailed }, { status: 503 });
-  if (week > current) return NextResponse.json({ error: 'This week is not open yet.' }, { status: 403 });
+  const access = await checkWeekOpen({ client, userId: user.id, week });
+  if (!access.ok) return NextResponse.json({ error: access.status === 403 ? access.error : LEARNER_MESSAGES.saveFailed }, { status: access.status });
 
   // The same gates that open the word meanings and the transcript: every
   // question has a saved, final answer.

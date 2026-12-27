@@ -1,5 +1,5 @@
 import 'server-only';
-import details from '../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json';
+import { weekDetails as details } from './content/week-details.mjs';
 import vocabularyMeanings from './vocabulary-meanings.json';
 import { VOCABULARY_STRESS } from './vocabulary-stress.mjs';
 import { wordClipUrl } from './word-clips.mjs';
@@ -15,7 +15,8 @@ export type LearnerVocabularyCard = { word: string; type: string; meaning: strin
 /** Explicit learner-safe vocabulary projection. Missing authoring meanings fail closed. */
 export function learnerVocabulary(weekNumber: number): LearnerVocabularyCard[] | null {
   const week = details.weeks.find(entry => entry.number === weekNumber);
-  if (!week) return null;
+  // A week in preparation can have its grammar before its words.
+  if (!week?.vocabulary) return null;
   const definitions = vocabularyMeanings.weeks.find(entry => entry.week === weekNumber)?.definitions;
   const entries: { target: string; example: string; type?: string; use?: string; ipa?: string; audioUrl?: string }[] = [
     ...week.vocabulary.core, ...week.vocabulary.collocations, ...week.vocabulary.optional,

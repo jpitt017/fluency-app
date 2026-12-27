@@ -1,12 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
-import { createRequire } from 'node:module';
+import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { browserComponents, imports } from '../helpers/browser-imports.mjs';
 import { BROWSER_CONTENT } from '../../scripts/build-browser-content.mjs';
 
-const ts = createRequire(import.meta.url)('typescript');
 const root = fileURLToPath(new URL('../..', import.meta.url));
 const read = (file) => readFileSync(file, 'utf8');
 const CONTENT = path.join(root, 'supabase-b1-b2/content/curriculum');
@@ -30,30 +29,6 @@ function fieldsOf(file) {
   return jsonFields.get(file);
 }
 
-function resolveImport(from, name) {
-  const base = name.startsWith('@/') ? path.join(root, name.slice(2)) : name.startsWith('.') ? path.resolve(path.dirname(from), name) : null;
-  return base && ['', '.ts', '.tsx', '.mjs', '.js', '/index.ts', '/index.tsx'].map((end) => base + end).find((file) => existsSync(file) && statSync(file).isFile());
-}
-
-/** What a file loads at run time: type-only imports are erased. */
-const loaded = new Map();
-function imports(file) {
-  if (file.endsWith('.json')) return [];
-  if (!loaded.has(file)) {
-    const source = ts.createSourceFile(file, read(file), ts.ScriptTarget.Latest, false, file.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
-    // import('…') loads a file too, only later.
-    const later = [...read(file).matchAll(/\bimport\(\s*['"]([^'"]+)['"]\s*\)/g)].map((match) => resolveImport(file, match[1])).filter(Boolean);
-    loaded.set(file, [...later, ...source.statements.flatMap((statement) => {
-      if (!statement.moduleSpecifier) return [];
-      const clause = statement.importClause;
-      const named = clause?.namedBindings?.elements;
-      if (statement.isTypeOnly || clause?.isTypeOnly || (clause && !clause.name && named?.length && named.every((item) => item.isTypeOnly))) return [];
-      return resolveImport(file, statement.moduleSpecifier.text) ?? [];
-    })]);
-  }
-  return loaded.get(file);
-}
-
 test('the answer and model fields of the course files are recognised', () => {
   const files = readdirSync(CONTENT).filter((file) => file.endsWith('.json'));
   const holding = files.filter((file) => fieldsOf(path.join(CONTENT, file)).length);
@@ -65,8 +40,7 @@ test('the answer and model fields of the course files are recognised', () => {
 });
 
 test('no browser component loads a content file with an answer or model field', () => {
-  const files = ['components', 'src', 'lib'].flatMap((dir) => readdirSync(path.join(root, dir), { recursive: true }).map((file) => path.join(root, dir, file)));
-  const browser = files.filter((file) => /\.tsx?$/.test(file) && /^\s*(?:\/\*[\s\S]*?\*\/\s*)?['"]use client['"]/.test(read(file)));
+  const browser = browserComponents();
   assert.ok(browser.length > 20, 'the browser components were found');
   for (const start of browser) {
     const queue = [[start]];

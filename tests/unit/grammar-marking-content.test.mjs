@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { grammarAnswerSentence, gapPrefixWords, grammarGapHint, markFixedGrammarAnswer, stripRepeatedGapSubjects } from '../../lib/curriculum/grammar-marking.mjs';
 import { fullSentenceFor } from '../../lib/curriculum/answer-feedback.mjs';
 import { learnerGrammarPraise } from '../../lib/curriculum/learner-grammar-reasons.mjs';
+import { usesOtherForm } from '../../lib/curriculum/open-answer.mjs';
 import { nearlyRightGrammarFeedback } from '../../lib/curriculum/learner-grammar-marking.mjs';
 import { GENERIC_GRAMMAR_HINT, grammarKeyVariants, typedGrammarContentIssues } from '../../lib/curriculum/grammar-marking-content.mjs';
 
@@ -188,4 +189,48 @@ test('correct answers of Weeks 1–4 that used to be rejected are accepted; near
   };
   for (const [id, answers] of Object.entries(right)) for (const answer of answers) assert.equal(markFixedGrammarAnswer(by.get(id), answer), true, `${id}: ${answer}`);
   for (const [id, answers] of Object.entries(wrong)) for (const answer of answers) assert.equal(markFixedGrammarAnswer(by.get(id), answer), false, `${id}: ${answer}`);
+});
+
+test('pilot: five more correct answers are accepted, in the short and the full form', () => {
+  for (const [id, answers] of Object.entries({
+    'W2-VF1': ["won't ever tell", 'will not ever tell', "I won't ever tell"],
+    'W4-VF1': ['are both spoken'],
+    'W4-VF3': ['are still being made'],
+    'W4-G1': ['is still held', "'s still held"],
+    'W4-G3': ['were all taken'],
+  })) {
+    for (const answer of answers) assert.equal(markFixedGrammarAnswer(item(id), answer), true, `${id}: ${answer}`);
+    assert.match(learnerGrammarPraise(item(id), answers[0]), /is also correct/, id);
+  }
+  assert.equal(markFixedGrammarAnswer(item('W4-G1'), 'is still hold'), false);
+});
+
+test('pilot: another correct form is not right and not a mistake; a real mistake still is', () => {
+  const other = {
+    'W1-G2': ['were going'], 'W2-G2': ['would enjoy', "'d enjoy", "you'd enjoy"], 'W3-VF1': ['used to have to'],
+    'W3-VF2': ['has got to', "'s got to"], 'W3-G1': ["'ve got to work", 'have got to work', "I've got to work"],
+    'W3-G2': ["needn't bring", 'need not bring', "don't need to bring", 'do not need to bring', "You needn't bring anything. We've got plenty of food."],
+    'W3-G4': ['ought to talk'], 'W4-VF2': ['got stolen'], 'W4-G2': ['got delivered'],
+  };
+  for (const [id, answers] of Object.entries(other)) for (const answer of answers) {
+    assert.equal(markFixedGrammarAnswer(item(id), answer), false, `${id}: ${answer}`);
+    assert.equal(usesOtherForm(item(id), answer), true, `${id}: ${answer}`);
+  }
+  for (const [id, answer] of [['W1-G2', 'was going'], ['W3-G1', "'ve got work"], ['W3-G4', 'ought talk'], ['W4-VF2', 'got stole'], ['W4-G3', 'got taken'], ['W3-G2', "don't need bring"], ['W3-G2', "needn't to bring"]]) {
+    assert.equal(usesOtherForm(item(id), answer), false, `${id}: ${answer}`);
+  }
+});
+
+test('pilot: the W2-G3 hint says that before is about the future here', () => {
+  assert.equal(grammarGapHint(item('W2-G3')), 'This is about the future, but it comes after before. Which tense do we use?');
+});
+
+test('pilot: the W1-C5 question has an answer that needs the present perfect, and no line calls "Did you ever live" wrong English', () => {
+  const question = item('W1-C5');
+  assert.equal(question.prompt, '"___ you ever ___ in another country?" "No, not yet."');
+  assert.equal(fullSentenceFor(question.prompt, question.key), '"Have you ever lived in another country?" "No, not yet."');
+  for (const line of [question.reason, question.whyNot['Did ... live'], learnerGrammarPraise(question, 'Have ... lived'), nearlyRightGrammarFeedback(question, 'Did ... live')]) {
+    assert.match(line, /not yet/i);
+    assert.doesNotMatch(line, /"ever"/i);
+  }
 });

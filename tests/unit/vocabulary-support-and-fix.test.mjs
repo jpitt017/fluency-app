@@ -1,3 +1,4 @@
+import { weekAccess } from '../helpers/week-access.mjs';
 import * as feedbackLines from '../../lib/curriculum/feedback-lines.mjs';
 import * as noticeForms from '../../lib/curriculum/notice-forms.mjs';
 import * as sayIt from '../../lib/curriculum/say-it.ts';
@@ -32,6 +33,8 @@ import * as vocabularyMarking from '../../lib/curriculum/vocabulary-marking.mjs'
 import * as vocabularyProjection from '../../lib/curriculum/vocabulary-exercise-projection.mjs';
 import * as vocabularyLinks from '../../lib/curriculum/vocabulary-review-link.mjs';
 import * as answerFeedback from '../../lib/curriculum/answer-feedback.mjs';
+import * as openAnswer from '../../lib/curriculum/open-answer.mjs';
+import { AI_RIGHT, fakeOpenAnswerCheck } from '../helpers/fake-rewrite-check.mjs';
 import * as rules from '../../lib/curriculum/week-practice.mjs';
 
 const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
@@ -122,11 +125,11 @@ test('missed-question notes, missing-items lists, and Review mistake tails forma
 
   assert.match(
     summarySentence({ answered: 10, correct: 5, total: 10, skill: 'grammar' }),
-    /Your 5 mistakes are now in Review\. You'll see them again in a few days\.$/,
+    /Your 5 mistakes are now in Review\. You can practise them from today\.$/,
   );
   assert.match(
     summarySentence({ answered: 10, correct: 9, total: 10, skill: 'vocabulary' }),
-    /Your 1 mistake is now in Review\. You'll see it again in a few days\.$/,
+    /Your 1 mistake is now in Review\. You can practise it from today\.$/,
   );
 });
 
@@ -155,25 +158,30 @@ test('fixPracticeAttempt marks deterministically without AI and records fix:<id>
           attempts[table].push(row);
           return { error: null };
         },
+        select() { return this; },
+        eq() { return this; },
+        in(_field, ids) { this.ids = ids; return this; },
+        order() { return this; },
+        then(resolve) { resolve({ data: attempts[table].filter((row) => this.ids.includes(row.item_id)), error: null }); },
       };
     },
   };
   const grammar = loadTs('lib/curriculum/learner-grammar.ts', {
     'server-only': {},
-    '../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json': details,
+    './content/week-details.mjs': { weekDetails: details },
     './grammar-marking.mjs': grammarMarking,
     './week-sentence-support': { grammarUseItSupport: (w) => grammarSupport.weeks.find((e) => e.week === w) ?? null },
   });
   const vocabulary = loadTs('lib/curriculum/learner-vocabulary-exercises.ts', {
     'server-only': {},
-    '../../supabase-b1-b2/content/curriculum/vocabulary-exercises-weeks-01-04-v2.json': bank,
-    '../../supabase-b1-b2/content/curriculum/vocab-sentence-support-weeks-01-04.json': vocabSupport,
+    './content/vocabulary-exercises.mjs': { vocabularyExercises: bank },
+    './content/vocabulary-sentences.mjs': { vocabularySentences: vocabSupport },
     './vocabulary-exercise-projection.mjs': vocabularyProjection,
   });
   const plan = loadTs('lib/curriculum/week-practice-plan.ts', {
     'server-only': {},
-    '../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json': details,
-    '../../supabase-b1-b2/content/curriculum/vocabulary-exercises-weeks-01-04-v2.json': bank,
+    './content/week-details.mjs': { weekDetails: details },
+    './content/vocabulary-exercises.mjs': { vocabularyExercises: bank },
     './learner-grammar': grammar,
     './learner-vocabulary-exercises': vocabulary,
     './vocabulary-review-link.mjs': vocabularyLinks,
@@ -182,8 +190,8 @@ test('fixPracticeAttempt marks deterministically without AI and records fix:<id>
   const learnerReasons = { learnerGrammarReason: (item) => item.reason ?? null };
   const fixedFeedback = loadTs('lib/curriculum/fixed-answer-feedback.ts', {
     'server-only': {},
-    '../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json': details,
-    '../../supabase-b1-b2/content/curriculum/vocabulary-exercises-weeks-01-04-v2.json': bank,
+    './content/week-details.mjs': { weekDetails: details },
+    './content/vocabulary-exercises.mjs': { vocabularyExercises: bank },
     './vocabulary-meanings.json': JSON.parse(read('lib/curriculum/vocabulary-meanings.json')),
     './learner-grammar-reasons.mjs': learnerReasons,
     './grammar-marking.mjs': grammarMarking,
@@ -191,16 +199,21 @@ test('fixPracticeAttempt marks deterministically without AI and records fix:<id>
     './answer-feedback.mjs': answerFeedback,
     './vocabulary-hint.mjs': { extractSentenceMask, fillTypeWordSentence, matchingTargetForSentence, revealOneLetterHint },
   });
+  const aiOptions = { verdict: () => aiOptions.next(), next: () => AI_RIGHT };
+  const ai = fakeOpenAnswerCheck(aiOptions);
+  let currentWeek = 1;
   const fixMod = loadTs('lib/curriculum/week-practice-fix.ts', {
     'server-only': {},
-    '../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json': details,
-    '../../supabase-b1-b2/content/curriculum/vocabulary-exercises-weeks-01-04-v2.json': bank,
+    './content/week-details.mjs': { weekDetails: details },
+    './content/vocabulary-exercises.mjs': { vocabularyExercises: bank },
     './learner-grammar-marking.mjs': learnerGrammarMarking,
     './learner-grammar-reasons.mjs': learnerReasons,
     './vocabulary-marking.mjs': vocabularyMarking,
     './fixed-answer-feedback': fixedFeedback,
+    './open-answer.mjs': openAnswer,
+    './open-answer-check': ai.module,
     './week-practice-plan': plan,
-    './stored-current-week': { readStoredCurrentWeek: async () => 1 },
+    './week-access': weekAccess(() => ({ currentWeek, role: 'learner' })),
     './grammar-marking.mjs': grammarMarking,
     './week-grammar-saved-mark': { effectiveGrammarMark: (_week, _id, _answer, stored) => stored },
     './week-practice-attempts': { readPracticeAttempts: async (_admin, table) => { return saved.fails ? { rows: [], error: { message: 'offline' } } : { rows: saved[table], error: null }; } },
@@ -243,6 +256,40 @@ test('fixPracticeAttempt marks deterministically without AI and records fix:<id>
   assert.equal(wrongVocab.result.correct, false);
   assert.match(wrongVocab.result.correctSentence, /take up/);
   assert.equal(attempts.week_vocabulary_attempts[0].item_id, 'fix:V1-R1');
+  assert.equal(ai.calls.charged, 0, 'choices, gaps and words never use the AI');
+
+  // A whole sentence has more than one right answer, here too.
+  saved.week_grammar_attempts.push({ item_id: 'W1-F1', answer: 'nonsense', correct: false });
+  const fixSentence = async (answer) => (await fixMod.fixPracticeAttempt({
+    admin, client: {}, userId: 'u1', week: 1, skill: 'grammar', id: 'W1-F1', answer,
+  })).result;
+  const own = 'I went to live in Leeds in 2023.';
+  const accepted = await fixSentence(own);
+  assert.deepEqual([accepted.correct, accepted.correctSentence, accepted.correctAnswer], [true, own, null]);
+  assert.equal((await fixSentence('I have moved to Leeds in 2023.')).correct, false);
+  assert.equal(ai.calls.charged, 1, 'a proven mistake needs no AI');
+
+  aiOptions.next = () => { throw new Error('down'); };
+  const before = attempts.week_grammar_attempts.length;
+  const unchecked = await fixSentence('I changed my home to Leeds in 2023.');
+  assert.equal('correct' in unchecked, false, 'never a mark');
+  assert.equal(unchecked.notice.message, "We couldn't check your answer.");
+  assert.equal(unchecked.notice.correctSentence, 'I moved to Leeds in 2023.');
+  assert.deepEqual(attempts.week_grammar_attempts.slice(before).map((row) => [row.item_id, row.correct]), [['unchecked:fix:W1-F1', true]]);
+
+  // The other modal in a two-gap question: correct English, not checked off, no AI.
+  currentWeek = 3;
+  saved.week_grammar_attempts.push(...[1, 2].map(() => ({ item_id: 'W3-G5', answer: ['Must', 'borrow'], correct: false })));
+  const charged = ai.calls.charged;
+  const fixGaps = async (answer) => (await fixMod.fixPracticeAttempt({
+    admin, client: {}, userId: 'u1', week: 3, skill: 'grammar', id: 'W3-G5', answer,
+  })).result;
+  const other = await fixGaps(['Could', 'borrow']);
+  assert.equal('correct' in other, false);
+  assert.deepEqual([other.notice.message, other.notice.done], ['This is correct English, but use the words in brackets.', false]);
+  assert.equal((await fixGaps(['Must', 'borrow'])).correct, false);
+  assert.equal((await fixGaps(['Can', 'borrow'])).correct, true);
+  assert.equal(ai.calls.charged, charged);
 });
 
 test('Type the word uses one instruction across all weeks and removes week unlocking copy', () => {

@@ -144,7 +144,8 @@ test.describe('recordings older than 12 months', () => {
       await signInExistingLearner(page, teacher);
       for (const [mode, origin] of Object.entries(origins)) {
         await page.goto(`${origin}/teacher`);
-        const row = page.locator('aside button').filter({ hasText: learner.email.split('@')[0] }).first();
+        // The exact name: beside "0d streak", "e2e-pool-1" also reads as "e2e-pool-10".
+        const row = page.locator('aside button').filter({ has: page.getByText(learner.email.split('@')[0], { exact: true }) });
         await waitUntilLive(row);
         await row.click();
         const snapshot = page.getByText('Learner Snapshot', { exact: true }).locator('xpath=../..');

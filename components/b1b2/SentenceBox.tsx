@@ -9,6 +9,8 @@ import { useFeedbackScrollAfterCheck } from './useFeedbackScroll';
 import type { PerfectFormBox } from '@/lib/curriculum/form-box';
 import { DiffSentence, FormBox, NextItemButton, TryLabel } from './FeedbackBits';
 import { verdictTextClass } from '@/lib/curriculum/learner-messages.mjs';
+import type { OpenAnswerNotice } from '@/lib/curriculum/open-answer.mjs';
+import OpenAnswerPanel from './OpenAnswerPanel';
 import { VerdictLabel } from './LearnerFeedback';
 
 type Feedback = {
@@ -48,6 +50,8 @@ export default function SentenceBox({
   signedIn,
   rows = 2,
   onChecked,
+  onNotice,
+  initialNotice = null,
   initialAnswer,
   initialTries = 0,
   freezeWhileChecking = false,
@@ -59,6 +63,10 @@ export default function SentenceBox({
   signedIn: boolean;
   rows?: number;
   onChecked?: (onTarget: boolean, answer: string, feedback?: Feedback) => void;
+  /** The answer has no mark: it was not checked, or it is good English for another task. */
+  onNotice?: (notice: OpenAnswerNotice) => void;
+  /** The same, restored from the server after a reload. */
+  initialNotice?: OpenAnswerNotice | null;
   /** Prevent a result for an older draft appearing beside an edited sentence. */
   freezeWhileChecking?: boolean;
   /**
@@ -76,10 +84,11 @@ export default function SentenceBox({
   // desktop box keeps its authored `rows`.
   useAutoGrowTextarea(boxRef, answer, { minRows: Math.max(rows, 3) });
   const [feedback, setFeedback] = useState<Feedback | null>(null);
+  const [notice, setNotice] = useState<OpenAnswerNotice | null>(initialNotice);
   const [tries, setTries] = useState(initialTries);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const { feedbackRef, requestFeedbackScroll } = useFeedbackScrollAfterCheck(feedback);
+  const { feedbackRef, requestFeedbackScroll } = useFeedbackScrollAfterCheck(notice ?? feedback);
   const ready = usePageReady();
 
   async function check() {
@@ -91,13 +100,18 @@ export default function SentenceBox({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ week, id, answer }),
       });
-      const data = (await response.json()) as Feedback & { error?: string };
+      const data = (await response.json()) as Feedback & { notice?: OpenAnswerNotice; error?: string };
       if (!response.ok) {
         console.error('[sentence] check failed:', data.error ?? response.status);
         setError(data.error || 'We could not check your answer. Please try again.');
         return;
       }
       requestFeedbackScroll();
+      setNotice(data.notice ?? null);
+      if (data.notice) {
+        onNotice?.(data.notice);
+        return;
+      }
       setFeedback(data);
       setTries(data.tries ?? 1);
       if (!data.retry) onChecked?.(data.onTarget, answer, data);
@@ -129,6 +143,7 @@ export default function SentenceBox({
           onChange={(event) => {
             setAnswer(event.target.value);
             setFeedback(null);
+            setNotice(null);
           }}
           aria-describedby={`${inputId}-help`}
           className="w-full rounded-lg border border-stone-300 bg-white p-2 text-base leading-6 sm:text-sm"
@@ -149,7 +164,12 @@ export default function SentenceBox({
         </button>
         {showTry && <TryLabel tries={tries + 1} />}
       </div>
-      {feedback && (
+      {notice && (
+        <div ref={feedbackRef} role="status">
+          <OpenAnswerPanel notice={notice} />
+        </div>
+      )}
+      {feedback && !notice && (
         <div
           ref={feedbackRef}
           role="status"

@@ -11,16 +11,18 @@ for the clips that teach pronunciation.
    model answers, shadowing chunks, listening tracks, the improved answer, and
    conversation replies. If the file is missing or fails to load, the learner sees
    **“Audio coming soon.”** — never a substitute voice.
-2. **British voice or text only** for the few short TTS controls that remain
-   (“Say it”, a vocabulary card, a single word in speaking feedback). They set
-   `lang = 'en-GB'`, use a device voice that is actually `en-GB`, and if the device
-   has no British voice the control is not shown: the learner keeps the written
-   form and the IPA.
+2. **British server audio or text only** for the few short TTS controls that remain,
+   such as a single word in speaking feedback. If the server audio is off, the control
+   is not shown: the learner keeps the written form. A device voice is never used, not
+   even a British one.
+3. **Recorded clip or no Listen button** for “Say it” in Learn it and for word cards.
 
 There is no `en-US` fallback, no “any English voice” fallback and no default
 voice anywhere in `lib/b1b2/speech.ts`.
 
 ## Every TTS site, before and after
+
+This table is history: “Now” means before Task 32. Task 32 below removed every device voice.
 
 | Site | Before | Now |
 | ---- | ------ | --- |
@@ -47,7 +49,8 @@ sentence) stays on screen, so the step is still usable.
 - `tests/unit/learner-audio.test.mjs` — a fake browser records every
   `speechSynthesis.speak` call. With a missing clip there are zero calls and
   “Audio coming soon.” renders; with only an American voice `speakPhrase`
-  returns `no-british-voice`; with `en-GB` it speaks with `lang = 'en-GB'`.
+  returns `no-british-voice`; with an `en-GB` device voice the result is the same, because
+  a device voice is never used.
 - `tests/unit/learner-week-ui.test.mjs`, `say-it`, `vocabulary-word-groups`,
   `cambridge-writing-speaking` — assert the labels and the British-voice gate.
 - `tests/e2e/core-loop.spec.mjs` — the free-practice lab shows the coming-soon
@@ -76,7 +79,8 @@ use of the browser synthesis API fails the test.
 | Practise these sounds: Listen to word | British device synthesis | Enabled server British TTS, else word/tip only |
 | Record this sentence again: Listen | No model audio control; erroneous original was shown | Corrected sentence with server British audio if enabled; original below in small text |
 | Part 3 partner: Listen again | British device synthesis via speakPhrase | Same shared helper now fetches server British audio; hidden when disabled; partner/layout files untouched |
-| Say it / vocabulary / free conversation | British device synthesis | Same shared server-file helper; no device fallback |
+| Say it / vocabulary | British device synthesis | Now recorded clips only; no clip means no Listen button |
+| Free conversation | British device synthesis | Same shared server-file helper; no device fallback |
 
 Server files use the approved British ElevenLabs voice and the existing
 commercial-licence feature flag, authentication, deletion-generation fence,

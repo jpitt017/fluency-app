@@ -244,7 +244,7 @@ test('the start screen explains the test, and a learner can stop and come back (
   await page.setViewportSize({ width: 375, height: 667 });
   await page.goto('/onboarding');
   await expect(page).toHaveURL(/\/onboarding\/placement$/);
-  await expect(page.getByText('Placement · about 30 minutes · 24 questions and a short piece of writing.')).toBeVisible();
+  await expect(page.getByText('Level test · about 30 minutes · 24 questions and a short piece of writing.')).toBeVisible();
   await expect(page.getByText("Please don't use a dictionary or a translator.")).toBeVisible();
   await expect(page.getByTestId('placement-start').getByText('This course is for adults (18+).')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Problem? Tell us' })).toBeVisible();

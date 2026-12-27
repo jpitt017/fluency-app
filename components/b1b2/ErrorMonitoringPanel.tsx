@@ -7,7 +7,8 @@ const LABELS: Record<OperationalErrorDailyRow['event_kind'], string> = {
   ai_failure: 'AI failures',
 };
 
-const DATE = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeZone: 'UTC' });
+// The database counts these errors by UTC day, so the day has no time and is not moved.
+const DATE = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'UTC' });
 
 export default function ErrorMonitoringPanel({
   rows,

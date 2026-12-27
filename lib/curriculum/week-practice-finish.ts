@@ -2,18 +2,19 @@ import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { practicePlan, type PracticePlan } from './week-practice-plan';
 import { readPracticeAttempts, type PracticeAttemptTable } from './week-practice-attempts';
-import { readStoredCurrentWeek } from './stored-current-week';
+import { checkWeekOpen } from './week-access';
 import { effectiveGrammarMark } from './week-grammar-saved-mark';
 import { finalTypedVocabularyAttempts } from './vocabulary-marking.mjs';
 import { finalRewriteAttempts } from './rewrite-feedback.mjs';
 import { isTwoTryGrammarItem } from './grammar-marking.mjs';
 import { LEARNER_MESSAGES } from './learner-messages.mjs';
-import vocabularyBank from '../../supabase-b1-b2/content/curriculum/vocabulary-exercises-weeks-01-04-v2.json';
+import { vocabularyExercises as vocabularyBank } from './content/vocabulary-exercises.mjs';
 import { updateReviewFromWeeklyPractice } from '@/lib/b1b2/week-vocab-review';
 import { practiceErrorCard } from './week-practice-review.mjs';
 import { participleMistakeEntry } from './participle-practice.mjs';
 import { ensureParticipleReviewCard } from './participle-review-card.mjs';
-import { canFinish, practiceCounts, summarySentence, unmarkedRequired } from './week-practice.mjs';
+import { answeredWithoutMark } from './open-answer.mjs';
+import { UNSCORED, canFinish, practiceCounts, summarySentence, unmarkedRequired } from './week-practice.mjs';
 
 /**
  * Finish from saved server marks, never from numbers supplied by the browser.
@@ -69,7 +70,7 @@ async function addMistakesToReview({
   userId: string;
   skill: FinishSkill;
   plan: PracticePlan;
-  results: Record<string, boolean>;
+  results: Record<string, boolean | typeof UNSCORED>;
   answers: Record<string, unknown>;
   /** First wrong answer for items that were later correct with help. */
   reviewAnswers: Record<string, unknown>;
@@ -145,20 +146,19 @@ export async function finishPractice({
   /** The learner's own client, used only to check the week is open. */
   client: SupabaseClient;
 }): Promise<FinishResult> {
+  const access = await checkWeekOpen({ client, userId, week });
+  if (!access.ok) return { ok: false, status: access.status, error: access.error };
+
   const plan = practicePlan(skill, week);
   if (!plan || !plan.items.length) {
     return { ok: false, status: 404, error: 'This practice is not available.' };
   }
 
-  const current = await readStoredCurrentWeek(client, userId);
-  if (current === null) return { ok: false, status: 503, error: 'Could not check your progress.' };
-  if (week > current) return { ok: false, status: 403, error: 'This week is not open yet.' };
-
   const { rows, error } = await readPracticeAttempts(admin, TABLES[skill], userId, week);
   if (error) return { ok: false, status: 503, error: 'Could not read your answers.' };
 
   const known = new Set(plan.items.map((item) => item.id));
-  const results: Record<string, boolean> = {};
+  const results: Record<string, boolean | typeof UNSCORED> = {};
   const answers: Record<string, unknown> = {};
   const reviewAnswers: Record<string, unknown> = {};
   const helped = new Set<string>();
@@ -220,6 +220,11 @@ export async function finishPractice({
       helped.add(id);
       reviewAnswers[id] = first.answer;
     }
+  }
+
+  // Done without a mark: it never blocks the week, and it is not a mistake.
+  for (const id of answeredWithoutMark(rows)) {
+    if (known.has(id) && results[id] === undefined) results[id] = UNSCORED;
   }
 
   if (!canFinish(plan.items, results)) {

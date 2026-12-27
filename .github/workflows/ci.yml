@@ -83,6 +83,15 @@ jobs:
       - run: node --test tests/unit/migration-compatibility-contract.test.mjs tests/unit/deletion-cors.test.mjs tests/unit/retryable-deletion-rollout.test.mjs tests/unit/search-path-pin-0103.test.mjs tests/unit/anon-privilege-reduction-0104.test.mjs tests/unit/live-drift-0105.test.mjs tests/unit/authenticated-revoke-0106.test.mjs tests/unit/week-input-reflections-0107-compat.test.mjs tests/unit/extra-words-0109-compat.test.mjs tests/unit/recording-retention-0110-compat.test.mjs tests/unit/recording-retention.test.mjs tests/unit/extra-words.test.mjs tests/unit/extra-practice.test.mjs tests/unit/saved-words.test.mjs
       - run: npm run validate:syllabus
       - run: node --test tests/unit/week-content-status.test.mjs
+      # One loader for each kind of course content: the same text as the files, a
+      # second week group, a week in two files, and a draft week that stays closed.
+      - run: node --test tests/unit/content-loader.test.mjs
+      # The Week 5 reading and listening: complete, still a draft, not in the browser.
+      - run: node --test tests/unit/week-5-reading-listening.test.mjs
+      - run: node --experimental-strip-types --test tests/unit/week-5-grammar.test.mjs
+      # Every route that takes a week: closed, unpublished and open. A new weekly
+      # route without the shared check fails here. Review shows published weeks only.
+      - run: node --test tests/unit/week-access-routes.test.mjs tests/unit/review-published-weeks.test.mjs
       # Task 18b: the dashboard shows the current week plus every earlier week
       # the learner has opened (never a week that has not opened yet), and
       # `?week=` is honoured only backwards.
@@ -143,7 +152,7 @@ jobs:
       - run: node --test tests/unit/week-speaking-recordings.test.mjs
       # Spoken Part 3: reserved keys, language prompts, recasts, exact agreement
       # summaries, and the shared partner rules across all 32 weeks.
-      - run: node --test tests/unit/speaking-part3.test.mjs tests/unit/part3-turn-route.test.mjs tests/unit/part3-partner-behaviour.test.mjs tests/unit/part3-quality.test.mjs tests/unit/part3-option-phrase.test.mjs tests/unit/part3-try-next-time.test.mjs tests/unit/part3-partner-reply.test.mjs tests/unit/part3-feedback-task41.test.mjs tests/unit/hotfix41c-part3-partner.test.mjs
+      - run: node --test tests/unit/speaking-part3.test.mjs tests/unit/part3-turn-route.test.mjs tests/unit/part3-feedback-layout.test.mjs tests/unit/part3-partner-behaviour.test.mjs tests/unit/part3-quality.test.mjs tests/unit/part3-honest-numbers.test.mjs tests/unit/part3-option-phrase.test.mjs tests/unit/part3-try-next-time.test.mjs tests/unit/part3-partner-reply.test.mjs tests/unit/part3-feedback-task41.test.mjs tests/unit/hotfix41c-part3-partner.test.mjs
       # 0100 guard: fail if any other migration changes the four functions
       # 0100 rewrites in full, so 0100 must be rebased on it first.
       - run: node --test tests/unit/part3-function-baseline.test.mjs
@@ -160,11 +169,11 @@ jobs:
       - run: node --experimental-strip-types --test tests/unit/pilot-app-fixes-b.test.mjs
       # Short speaking feedback, fixed sound rules, saved-check quotas and
       # privacy-safe deletion. Provider and Storage calls are faked here.
-      - run: node --test tests/unit/speaking-feedback.test.mjs tests/unit/speaking-recorder.test.mjs tests/unit/week-speaking-server.test.mjs tests/unit/week-speaking-delete.test.mjs tests/unit/week-speaking-projection.test.mjs tests/unit/week-speaking-rollout.test.mjs tests/unit/database-load-boundaries.test.mjs tests/unit/delete-user-storage.test.mjs tests/unit/deletion-safety-sweep.test.mjs tests/unit/issue-deletion-generation.test.mjs tests/unit/recording-key.test.mjs tests/unit/deletion-epoch.test.mjs tests/unit/partitioned-auth-cookies.test.mjs tests/unit/data-deleted-elsewhere.test.mjs tests/unit/eval-cache-deletion.test.mjs tests/unit/teacher-deletion-generation.test.mjs
+      - run: node --test tests/unit/speaking-feedback.test.mjs tests/unit/speaking-recorder.test.mjs tests/unit/groq-client.test.mjs tests/unit/week-speaking-server.test.mjs tests/unit/week-speaking-delete.test.mjs tests/unit/week-speaking-projection.test.mjs tests/unit/week-speaking-rollout.test.mjs tests/unit/database-load-boundaries.test.mjs tests/unit/delete-user-storage.test.mjs tests/unit/deletion-safety-sweep.test.mjs tests/unit/issue-deletion-generation.test.mjs tests/unit/recording-key.test.mjs tests/unit/deletion-epoch.test.mjs tests/unit/partitioned-auth-cookies.test.mjs tests/unit/data-deleted-elsewhere.test.mjs tests/unit/eval-cache-deletion.test.mjs tests/unit/teacher-deletion-generation.test.mjs
       # Task 20: the speaking plan card (goal, structure, phrases, skippable
       # 60-second timer, notes), the Part 3 report prompt, the self-check and
       # the positive-first interaction facts in the Part 3 feedback.
-      - run: node --test tests/unit/speaking-plan.test.mjs
+      - run: node --test tests/unit/speaking-plan.test.mjs tests/unit/talk-timer.test.mjs
       # Task 49 (1.18): the support level fades the same way in speaking and writing.
       - run: node --test tests/unit/support-level.test.mjs
       - run: node --test tests/unit/input-answer-key.test.mjs
@@ -202,6 +211,9 @@ jobs:
       # Task 50: the small model test, offline: budget stop, spend-limit message,
       # broken-JSON reasons and every change to correct English.
       - run: node --conditions=react-server --experimental-strip-types --experimental-loader ./scripts/real-model-eval/loader.mjs --test tests/unit/task50-small-model-test.test.mjs
+      # Week 5: guesses and reported statements, and a fixed copy of what the
+      # checker says and does in Weeks 1–4.
+      - run: node --conditions=react-server --experimental-strip-types --experimental-loader ./scripts/real-model-eval/loader.mjs --test tests/unit/week5-*.test.mjs
       # The actual speaking/writing route and recording helper: weekly work
       # counts only when saved, while feedback survives a progress-save error.
       - run: node --test tests/unit/week-output-counting.test.mjs
@@ -307,8 +319,11 @@ jobs:
       # Listen shows on every word card once the clips are switched on, so all of
       # them must be online first. Switched off, this asks for nothing.
       - run: node scripts/check-word-clips.mjs
+      - run: node --test tests/unit/vocabulary-listen-line.test.mjs
       # Say it clips: neutral names, no symbols voiced, artifact only, approved-only release.
       - run: node --test tests/unit/say-it-audio.test.mjs tests/unit/say-it-level.test.mjs tests/unit/vocab-audio.test.mjs tests/unit/vocab-level.test.mjs tests/unit/vocab-release.test.mjs tests/unit/week-4-talk-release.test.mjs tests/unit/review-word-audio.test.mjs tests/unit/answer-bundle.test.mjs
+      # Background sound in a recording: the limits, each speaker, and the stop before an upload.
+      - run: node --test tests/unit/background-check.test.mjs tests/unit/public-background.test.mjs tests/unit/clean-audio.test.mjs tests/unit/clean-release.test.mjs
       - run: node --test tests/unit/listening-audio-delete.test.mjs
       # The player's controls: progress bar, ±5 s, keyboard, touch targets, and
       # that the two-play limit stays gone.
@@ -329,7 +344,8 @@ jobs:
           NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
           NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder-anon-key
       # The scripts a browser downloads hold no known answer or model sentence.
-      - run: node --test tests/unit/answer-bundle.test.mjs
+      # Nor any text of a week in preparation.
+      - run: node --test tests/unit/answer-bundle.test.mjs tests/unit/draft-week-bundle.test.mjs
         env:
           CHECK_BUILT_SCRIPTS: '1'
       # Run last so the report is still produced after every test/build, even

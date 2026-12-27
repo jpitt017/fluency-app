@@ -53,7 +53,7 @@ export default async function Home() {
               className="inline-flex items-center gap-2 rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-sm font-semibold text-stone-800 shadow-2xs transition hover:border-stone-400 hover:bg-stone-50"
             >
               <Compass className="h-4 w-4 text-indigo-700" />
-              <span>Placement Check</span>
+              <span>Level test</span>
             </Link>
             <Link
               href={`/week/${week}`}

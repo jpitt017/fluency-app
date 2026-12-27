@@ -1,4 +1,6 @@
+import { weekAccess } from '../helpers/week-access.mjs';
 import * as modelMarks from '../../lib/b1b2/model-marks.mjs';
+import { groqClientModules } from '../helpers/groq-client-modules.mjs';
 import * as placementWriting from '../../lib/b1b2/placement-writing.mjs';
 import * as writingEdits from '../../lib/b1b2/writing-edits.mjs';
 import * as writingLabTasks from '../../lib/curriculum/writing-lab-tasks.mjs';
@@ -11,6 +13,7 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
 import { validSupportNotes } from '../../lib/curriculum/speaking-support.mjs';
+import * as talkLength from '../../lib/b1b2/talk-length.mjs';
 import { cueChecklistFromEvidence, fluencyFromWhisper, soundTips } from '../../lib/b1b2/speaking-feedback.mjs';
 import * as speakingPart3 from '../../lib/b1b2/speaking-part3.mjs';
 import * as part3Feedback from '../../lib/b1b2/part3-feedback.mjs';
@@ -18,6 +21,7 @@ import { submissionSaveTarget } from '../../lib/b1b2/writing-save-target.mjs';
 import * as verbatimTranscription from '../../lib/b1b2/verbatim-transcription.mjs';
 import * as learnerTranscription from '../../lib/b1b2/learner-transcription.mjs';
 import * as pronunciationFlags from '../../lib/b1b2/pronunciation-flags.mjs';
+import * as weekDone from '../../lib/curriculum/week-done.mjs';
 import * as pronunciationSupport from '../../lib/curriculum/pronunciation-support.mjs';
 
 const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
@@ -40,6 +44,7 @@ function load(path, modules, logs) {
     require: (name) => {
       if (name === '@/lib/b1b2/placement-writing.mjs') return placementWriting;
       if (name === '@/lib/curriculum/learner-messages.mjs' || name === './learner-messages.mjs') return learnerMessages;
+      if (name === './week-done.mjs') return weekDone;
       if (!(name in modules)) throw new Error(`Unexpected dependency: ${name}`);
       return modules[name];
     },
@@ -51,7 +56,8 @@ function load(path, modules, logs) {
 
 function setup({ noAdmin = false, failWrite = false, throwWrite = false, failRefresh = false, duration = null,
   failSave = false, failSpeakingSave = false, part3Turn = null, part3User = 'learner-1',
-  writingModelAnswer = 'A fresh Labs model with clear paragraphs and linking words.', role = 'learner' } = {}) {
+  writingModelAnswer = 'A fresh Labs model with clear paragraphs and linking words.', role = 'learner', marked = false, failRead = false, currentWeek = 32, signedIn = true } = {}) {
+  const charges = [];
   const rows = [];
   const supportRows = [];
   // 0090: weekly writing and Labs speaking are saved to the account now. This
@@ -64,6 +70,7 @@ function setup({ noAdmin = false, failWrite = false, throwWrite = false, failRef
   const logs = [];
   let refreshes = 0;
   const client = {
+    auth: { getUser: async () => ({ data: { user: signedIn ? { id: part3User } : null } }) },
     from(table) {
       if (table === 'writing_submissions') {
         return { insert(row) {
@@ -110,7 +117,15 @@ function setup({ noAdmin = false, failWrite = false, throwWrite = false, failRef
       };
     } },
     from(table) {
-      if (table === 'week_output_submissions') return { async upsert(row, options) {
+      // The server reads the saved texts and the marker back before it counts.
+      const reads = (data) => {
+        const query = {};
+        for (const step of ['select', 'eq', 'order']) query[step] = () => query;
+        query.limit = async () => (failRead ? { data: null, error: { message: 'private read failure' } } : { data: data(), error: null });
+        return query;
+      };
+      if (table === 'writing_submissions') return reads(() => saved.filter((entry) => entry.table === table).map((entry) => entry.row));
+      if (table === 'week_output_submissions') return { ...reads(() => (marked || rows.length ? [{ skill: 'writing' }] : [])), async upsert(row, options) {
         assert.equal(options.onConflict, 'user_id,week_number,skill');
         if (throwWrite) throw new Error('private write exception');
         if (failWrite) return { error: { message: 'private write failure' } };
@@ -133,7 +148,7 @@ function setup({ noAdmin = false, failWrite = false, throwWrite = false, failRef
   const server = { createServerSupabase: async () => client };
   const recording = load('lib/curriculum/week-models.ts', {
     'server-only': {},
-    '../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json': testDetails,
+    './content/week-details.mjs': { weekDetails: testDetails },
     '@/utils/supabase/server': server,
     '@/utils/supabase/admin': { createAdminSupabase: () => admin },
   }, logs);
@@ -173,8 +188,8 @@ function setup({ noAdmin = false, failWrite = false, throwWrite = false, failRef
   };
   const modules = {
     'next/server': { NextResponse: { json: (body, init = {}) => ({ body, status: init.status ?? 200 }) } },
-    'groq-sdk': FakeGroq,
-    '@/supabase-b1-b2/content/curriculum/weeks-01-04-details.json': testDetails,
+    ...groqClientModules(FakeGroq),
+    '@/lib/curriculum/content/week-details.mjs': { weekDetails: testDetails },
     '@/utils/supabase/server': server,
     '@/utils/supabase/admin': { createAdminSupabase: () => admin },
     '@/lib/b1b2/deletion-generation.mjs': { requireUploadEpochForFencedRequest: async () => {} },
@@ -186,7 +201,15 @@ function setup({ noAdmin = false, failWrite = false, throwWrite = false, failRef
         `${userId}/week-speaking/${weekNumber}/${attemptId}/take-${takeNumber}.webm`,
       recordingContentTypeFromPath: () => 'audio/webm',
     },
-    '@/lib/b1b2/ai-guard': { enforceAiUsage: async () => ({ allowed: true, headers: {}, userId: part3User }) },
+    '@/lib/b1b2/ai-guard': { enforceAiUsage: async () => {
+      if (!signedIn) return { allowed: false, headers: {}, response: { body: { error: 'Sign in to use AI learning features.' }, status: 401 } };
+      charges.push(1);
+      return { allowed: true, headers: {}, userId: part3User };
+    } },
+    '@/lib/curriculum/week-access': weekAccess((_client, id) => {
+      assert.equal(id, part3User);
+      return currentWeek === null ? null : { currentWeek, role };
+    }),
     '@/lib/b1b2/eval-cache': { buildEvalCacheKey: () => 'fake', readEvalCache: async () => validated, writeEvalCache: async () => {} },
     '@/lib/b1b2/feedback-schema': {
       buildWritingSystemPrompt: () => '', buildSpeakingSystemPrompt: () => '',
@@ -200,6 +223,7 @@ function setup({ noAdmin = false, failWrite = false, throwWrite = false, failRef
     '@/lib/b1b2/writing-edits.mjs': writingEdits,
     '@/lib/b1b2/groq-json': { createGroqJsonCompletion: async () => { throw new Error('The fake cached feedback must be used'); } },
     '@/lib/b1b2/speaking-evaluation': { evaluateSpeakingTranscript: async () => ({ validated, structure: null, cuePoints: [], cacheHit: true, promptTokens: 0, completionTokens: 0 }) },
+    '@/lib/b1b2/talk-length.mjs': talkLength,
     '@/lib/b1b2/speaking-feedback.mjs': { cueChecklistFromEvidence, fluencyFromWhisper, soundTips },
     '@/lib/b1b2/speaking-part3.mjs': speakingPart3,
     '@/lib/b1b2/part3-feedback.mjs': part3Feedback,
@@ -228,7 +252,7 @@ function setup({ noAdmin = false, failWrite = false, throwWrite = false, failRef
       loadRecordings: async () => [],
       workSupport: async () => ({ drafts: true, weekColumns: true }),
     },
-    '@/lib/curriculum/week-done.mjs': { isSyllabusWeek: (value) => Number.isInteger(value) && value >= 1 && value <= 32 },
+    '@/lib/curriculum/week-done.mjs': weekDone,
     '@/lib/b1b2/verbatim-transcription.mjs': verbatimTranscription,
     '@/lib/b1b2/learner-transcription.mjs': learnerTranscription,
     '@/lib/b1b2/writing-feedback-quality.mjs': { targetWordFeedback: () => null },
@@ -252,11 +276,13 @@ function setup({ noAdmin = false, failWrite = false, throwWrite = false, failRef
   };
   const writing = load('src/app/api/writing/correct/route.ts', modules, logs).POST;
   const speaking = load('src/app/api/speaking/evaluate/route.ts', modules, logs).POST;
-  return { rows, supportRows, attempts, part3Queries, uploads, saved, logs, writing, speaking, refreshes: () => refreshes };
+  return { charges, rows, supportRows, attempts, part3Queries, uploads, saved, logs, writing, speaking, refreshes: () => refreshes };
 }
 
-function writingRequest(prompt = week1.writing.prompt, weekNumber = 1) {
-  return { json: async () => ({ text: 'I wrote about a change in my life.', prompt, weekNumber }) };
+const words = (count) => Array.from({ length: count }, (_, index) => `word${index}`).join(' ');
+
+function writingRequest(prompt = week1.writing.prompt, weekNumber = 1, text = words(60)) {
+  return { json: async () => ({ text, prompt, weekNumber }) };
 }
 
 function speakingRequest(prompt = week1.speaking.prompt, weekNumber = 1, isAudio = true, support = null, taskId = '') {
@@ -305,8 +331,9 @@ test('a forged legacy first or second take cannot bypass the weekly ledger', asy
   assert.equal(fixture.uploads.length, 0);
 });
 
-test('a published week without dedicated support keeps its lab completion and model', async () => {
-  const fixture = setup();
+test('a week without dedicated support keeps its lab completion and model', async () => {
+  // Week 5 is a draft, so only staff can use it today.
+  const fixture = setup({ role: 'teacher' });
   const result = await fixture.speaking(speakingRequest(laterWeek.speaking.prompt, 5));
   assert.equal(result.status, 200);
   assert.equal(result.body.weekRecorded, true);
@@ -314,7 +341,7 @@ test('a published week without dedicated support keeps its lab completion and mo
   assert.equal(JSON.stringify(fixture.rows), JSON.stringify([{ user_id: 'learner-1', week_number: 5, skill: 'speaking' }]));
   assert.equal(fixture.refreshes(), 0);
   for (const failure of [{ noAdmin: true }, { failWrite: true }, { throwWrite: true }]) {
-    const failed = setup(failure);
+    const failed = setup({ ...failure, role: 'teacher' });
     const response = await failed.speaking(speakingRequest(laterWeek.speaking.prompt, 5));
     assert.equal(response.status, 200);
     assert.equal(response.body.weekRecorded, false);
@@ -370,13 +397,14 @@ test('a lab task uses the week for feedback without counting for that week', asy
   assert.equal(failed.rows.length, 0);
 });
 
-test('draft-week extra models are not released to a learner, but are available to staff after a check', async () => {
+test('a draft week is closed to a learner who has reached it, but are available to staff after a check', async () => {
   const task = writingLabTasks.writingLabTasksForWeek(5)[0];
   const request = { json: async () => ({ text: 'A short response to the task.', prompt: task.prompt,
     weekNumber: 5, source: 'labs', labTaskId: task.id }) };
-  const learner = await setup().writing(request);
-  assert.equal(learner.status, 200);
-  assert.equal(learner.body.modelAnswer, null);
+  const closed = setup();
+  const learner = await closed.writing(request);
+  assert.equal(JSON.stringify([learner.status, learner.body]), '[403,{"error":"This week is not open yet."}]');
+  assert.equal(closed.charges.length + closed.saved.length, 0);
   const teacher = await setup({ role: 'teacher' }).writing(request);
   assert.equal(teacher.status, 200);
   assert.equal(teacher.body.modelAnswer, writingLabTasks.writingLabModel(task.id, 5));
@@ -405,7 +433,7 @@ test('free Labs falls back to the checked no-invention B2 text when its generate
 });
 
 test('other prompts, missing weeks and typed speaking do not count as a weekly task', async () => {
-  const fixture = setup();
+  const fixture = setup({ role: 'teacher' });
   for (const [result, expected] of [
     [await fixture.writing(writingRequest('An unrelated task')), false],
     [await fixture.writing(writingRequest('An unrelated task', 9)), null],
@@ -418,6 +446,37 @@ test('other prompts, missing weeks and typed speaking do not count as a weekly t
   }
   assert.equal(fixture.rows.length, 0);
   assert.equal(fixture.refreshes(), 0);
+});
+
+test('a weekly text counts only from half of the minimum, and the server checks it', async () => {
+  const fixture = setup();
+  for (const text of ['I like my city.', words(59)]) {
+    const short = await fixture.writing(writingRequest(undefined, 1, text));
+    assert.equal(short.status, 200);
+    assert.equal(short.body.corrected, 'A clearer sentence.', 'the learner still gets feedback');
+    assert.equal(short.body.weekRecorded, false);
+    assert.equal(short.body.modelAnswer, null, 'the example answer stays locked');
+  }
+  assert.equal(fixture.rows.length, 0);
+  assert.equal(fixture.saved.length, 2, 'the short texts are kept');
+
+  const enough = await fixture.writing(writingRequest(undefined, 1, words(60)));
+  assert.equal(enough.body.weekRecorded, true);
+  assert.equal(enough.body.modelAnswer, week1.writing.modelAnswer);
+  assert.equal(fixture.rows.length, 1);
+
+  const shortAgain = await fixture.writing(writingRequest(undefined, 1, 'I like my city.'));
+  assert.equal(shortAgain.body.weekRecorded, true, 'done work stays done');
+});
+
+test('writing that was already done stays done, and a failed read never counts a text', async () => {
+  const old = await setup({ marked: true }).writing(writingRequest(undefined, 1, 'I like my city.'));
+  assert.equal(old.body.weekRecorded, true);
+  const failed = setup({ failRead: true });
+  const response = await failed.writing(writingRequest());
+  assert.equal(response.status, 200);
+  assert.equal(response.body.weekRecorded, false);
+  assert.equal(failed.rows.length, 0);
 });
 
 test('a failed writing progress save preserves feedback and reports that the task did not count', async () => {
@@ -505,4 +564,51 @@ test('a copied writing draft is rejected before feedback, saving or model unlock
   assert.equal(Object.hasOwn(result.body, 'modelAnswer'), false);
   assert.equal(fixture.saved.length, 0);
   assert.equal(fixture.rows.length, 0);
+});
+
+test('writing for a week that is not open is refused before any AI check, and nothing is saved or counted', async () => {
+  const task = writingLabTasks.writingLabTasksForWeek(2)[0];
+  const requests = [
+    { prompt: week1.writing.prompt, weekNumber: 2 },
+    { prompt: 'An unrelated task', weekNumber: 2, source: 'week' },
+    { prompt: task.prompt, weekNumber: 2, source: 'labs', labTaskId: task.id },
+    // Extra fields from the browser cannot open the week.
+    { prompt: 'An unrelated task', weekNumber: 4, currentWeek: 4, taskId: 'a12a4b34-46c2-4a49-8f72-123456789abc' },
+  ];
+  for (const role of ['learner', 'teacher']) {
+    for (const request of requests) {
+      const fixture = setup({ currentWeek: 1, role });
+      const reply = await fixture.writing({ json: async () => ({ text: words(60), ...request }) });
+      assert.equal(JSON.stringify([reply.status, reply.body]), '[403,{"error":"This week is not open yet."}]');
+      assert.deepEqual([fixture.charges.length, fixture.saved.length, fixture.rows.length], [0, 0, 0]);
+    }
+  }
+});
+
+test('writing for an open week, and free writing, are still checked and saved', async () => {
+  const weekly = setup({ currentWeek: 1 });
+  const counted = await weekly.writing(writingRequest());
+  assert.deepEqual([counted.status, counted.body.weekRecorded, weekly.charges.length], [200, true, 1]);
+
+  const task = writingLabTasks.writingLabTasksForWeek(1)[0];
+  for (const request of [
+    { prompt: task.prompt, weekNumber: 1, source: 'labs', labTaskId: task.id },
+    { prompt: 'Write a review of a place you know.', source: 'labs' },
+  ]) {
+    const fixture = setup({ currentWeek: 1 });
+    const reply = await fixture.writing({ json: async () => ({ text: words(60), ...request }) });
+    assert.deepEqual([reply.status, reply.body.saved, fixture.saved.length, fixture.rows.length], [200, true, 1, 0]);
+  }
+});
+
+test('writing is not checked when the week cannot be read, and free writing does not need the week', async () => {
+  const fixture = setup({ currentWeek: null });
+  const reply = await fixture.writing(writingRequest());
+  assert.equal(JSON.stringify([reply.status, reply.body]), '[503,{"error":"Could not check your progress."}]');
+  assert.deepEqual([fixture.charges.length, fixture.saved.length, fixture.rows.length], [0, 0, 0]);
+  const free = await fixture.writing({ json: async () => ({ text: words(60), prompt: 'Write a review.', source: 'labs' }) });
+  assert.equal(free.status, 200);
+  const visitor = setup({ signedIn: false });
+  assert.equal((await visitor.writing(writingRequest())).status, 401);
+  assert.equal(visitor.saved.length, 0);
 });

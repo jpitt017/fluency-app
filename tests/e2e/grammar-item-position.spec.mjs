@@ -167,7 +167,7 @@ for (const width of [375, 1280]) {
       const summary = grammar.getByRole('status').filter({ hasText: 'You answered' });
       // The wrong 'made' mark is final, so 8 of 9 answered questions are right
       // and the one mistake goes to Review.
-      const afterWrongChoice = "You answered 9 of 25. 8 were right. Great work! You know this grammar well. You can come back and finish the other questions. Your 1 mistake is now in Review. You'll see it again in a few days.";
+      const afterWrongChoice = "You answered 9 of 25. 8 were right. Great work! You know this grammar well. You can come back and finish the other questions. Your 1 mistake is now in Review. You can practise it from today.";
       await expect(summary).toHaveText(afterWrongChoice);
       await page.reload();
       await expect(grammar.getByRole('heading', { name: 'Step 6 of 6 · Remember' })).toBeVisible();

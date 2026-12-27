@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import Groq from 'groq-sdk';
+import { createGroqClient } from '@/lib/b1b2/groq-client';
 import { createServerSupabase } from '@/utils/supabase/server';
 import { createAdminSupabase } from '@/utils/supabase/admin';
 import { requireUploadEpochForFencedRequest } from '@/lib/b1b2/deletion-generation.mjs';
@@ -14,9 +14,11 @@ import { logAiRequest, logTranscriptionBackup } from '@/lib/b1b2/observability';
 import { providerFailureResponse } from '@/lib/b1b2/provider-failure-response';
 import { loadLearnerWeek } from '@/lib/curriculum/learner-week';
 import { getWeek } from '@/lib/curriculum/syllabus';
+import { checkWeekOpen } from '@/lib/curriculum/week-access';
 import { speakingSupportConfig } from '@/lib/curriculum/week-speaking-support';
 import { recordWeekSubmission } from '@/lib/curriculum/week-models';
 import { sanitizeLearnerText } from '@/lib/b1b2/prompt-guard';
+import { talkPartLabel } from '@/lib/b1b2/talk-length.mjs';
 import { parsePart3TurnPath, part3ContentTypeFromPath } from '@/lib/b1b2/speaking-part3.mjs';
 import { isUnusableTranscript, stripLeadingCountdown } from '@/lib/b1b2/verbatim-transcription.mjs';
 import { transcribeLearnerAudio } from '@/lib/b1b2/learner-transcription.mjs';
@@ -48,9 +50,8 @@ function normalizePartType(raw: unknown): SpeakingPartType {
   return '';
 }
 
-const PART_LABELS: Record<Exclude<SpeakingPartType, ''>, string> = {
+const PART_LABELS: Record<Exclude<SpeakingPartType, '' | 'long_turn'>, string> = {
   questions_about_you: 'Part 1: Questions about you (~1 min)',
-  long_turn: 'Part 2: Long turn (60–90 seconds)',
   discuss_and_decide: 'Part 3: Discuss and decide (~3 min)',
   follow_up: 'Part 4: Follow-up questions (~2 min)',
 };
@@ -84,6 +85,8 @@ export async function POST(req: NextRequest) {
     }
     let weekNumber: number | null = null;
     let grammarWeek: number | null = null;
+    // A topic from Practice, which is open for every published week.
+    let practice = false;
     let transcript = '';
     let targetPhrase = '';
     let promptContext = '';
@@ -112,6 +115,7 @@ export async function POST(req: NextRequest) {
       if (Number.isInteger(rawGrammarWeek) && rawGrammarWeek >= 1 && rawGrammarWeek <= 32) {
         grammarWeek = rawGrammarWeek;
       }
+      practice = form.get('source') === 'labs';
       targetPhrase = sanitizeLearnerText(form.get('targetPhrase'), 400).text;
       promptContext = sanitizeLearnerText(form.get('prompt'), 500).text;
       taskId = String(form.get('taskId') || '').trim();
@@ -164,6 +168,7 @@ export async function POST(req: NextRequest) {
           }))
           .filter((entry) => entry.content);
       }
+      practice = body.source === 'labs';
       targetPhrase = sanitizeLearnerText(body.targetPhrase, 400).text;
       promptContext = sanitizeLearnerText(body.prompt, 500).text;
       taskId = typeof body.taskId === 'string' ? body.taskId.trim() : '';
@@ -189,6 +194,19 @@ export async function POST(req: NextRequest) {
           .map((c) => sanitizeLearnerText(c, 80).text)
           .filter(Boolean)
           .slice(0, 8);
+      }
+    }
+
+    // Before the guard, so a closed week costs no AI check and saves nothing;
+    // the page keeps the recording. The guard answers a signed-out request.
+    const weeks = [...new Set([weekNumber, grammarWeek])].filter((week) => week !== null);
+    const user = supabase && weeks.length ? (await supabase.auth.getUser()).data.user : null;
+    for (const week of user ? weeks : []) {
+      isSignedIn = true;
+      const access = await checkWeekOpen({ client: supabase, userId: user?.id, week, practice });
+      if (!access.ok) {
+        statusCode = access.status;
+        return NextResponse.json({ error: access.error }, { status: statusCode });
       }
     }
 
@@ -227,7 +245,7 @@ export async function POST(req: NextRequest) {
     if (!process.env.GROQ_API_KEY) {
       throw Object.assign(new Error('Speech service is not configured'), { status: 401 });
     }
-    const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
+    const groq = createGroqClient({ apiKey: process.env.GROQ_API_KEY });
 
     let transcriptionVar: { text?: string; words?: unknown; segments?: unknown } | null = null;
     if (audioFile) {
@@ -268,7 +286,7 @@ export async function POST(req: NextRequest) {
       weekGrammar: getWeek(effectiveWeek ?? 0)?.mainGrammar ?? null,
       cueLabels,
       includeInteractive,
-      partLabel: partType ? PART_LABELS[partType] : undefined,
+      partLabel: partType === 'long_turn' ? talkPartLabel(effectiveWeek) : partType ? PART_LABELS[partType] : undefined,
       optionsList: optionsList.length > 0 ? optionsList : undefined,
       decisionTask: decisionTask || undefined,
       conversation: includeInteractive && conversation.length ? conversation : null,

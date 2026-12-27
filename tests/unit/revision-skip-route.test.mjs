@@ -1,3 +1,4 @@
+import { weekAccessFor } from '../helpers/week-access.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -60,6 +61,7 @@ function loadRoute({ user = { id: OWNER }, authError = null, serverClient = true
     if (name === '@/utils/supabase/admin') {
       return { createAdminSupabase: () => (admin ? adminSupabase : null) };
     }
+    if (name === '@/lib/curriculum/week-access') return weekAccessFor(4);
     if (name === '@/lib/b1b2/writing-revision.mjs') {
       return require('../../lib/b1b2/writing-revision.mjs');
     }

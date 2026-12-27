@@ -178,7 +178,7 @@ export default function ShadowingLab({
             </p>
             {pronunciationFocus && (
               <p className="mt-1 text-[11px] font-semibold text-emerald-800">
-                Pronunciation tip: {pronunciationFocus}
+                This week&apos;s pronunciation focus: {pronunciationFocus}
               </p>
             )}
           </div>
@@ -190,7 +190,7 @@ export default function ShadowingLab({
               key={s}
               type="button"
               onClick={() => setRate(s)}
-              className={`rounded-md px-2 py-0.5 ${rate === s ? 'bg-indigo-700 text-white' : 'text-stone-600'}`}
+              className={`min-h-11 rounded-md px-3 ${rate === s ? 'bg-indigo-700 text-white' : 'text-stone-600'}`}
             >
               {s === 1 ? '1× Normal' : '0.8× Slow'}
             </button>
@@ -210,7 +210,7 @@ export default function ShadowingLab({
                 setModelAudioFailed(false);
                 setRecordedAudioFailed(false);
               }}
-              className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
+              className={`min-h-11 rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
                 idx === selectedIdx
                   ? 'bg-stone-900 text-white'
                   : 'border border-stone-200 bg-white text-stone-700 hover:bg-stone-100'
@@ -247,7 +247,7 @@ export default function ShadowingLab({
             <button
               type="button"
               onClick={startShadowing}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-semibold text-stone-800 hover:bg-stone-50"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-semibold text-stone-800 hover:bg-stone-50"
             >
               <Mic className="h-3.5 w-3.5 text-rose-700" />
               <span>{recordedUrl ? 'Record again' : 'Record yourself'}</span>
@@ -256,7 +256,7 @@ export default function ShadowingLab({
             <button
               type="button"
               onClick={stopShadowing}
-              className="inline-flex animate-pulse items-center gap-1.5 rounded-lg bg-rose-700 px-3 py-1.5 text-xs font-semibold text-white"
+              className="inline-flex min-h-11 animate-pulse items-center gap-1.5 rounded-lg bg-rose-700 px-3 py-1.5 text-xs font-semibold text-white"
             >
               <Square className="h-3 w-3 fill-current" />
               <span>Stop ({seconds}s)</span>
@@ -267,7 +267,7 @@ export default function ShadowingLab({
             <button
               type="button"
               onClick={() => clearRecording()}
-              className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-stone-500 hover:text-stone-800"
+              className="inline-flex min-h-11 items-center gap-1 rounded-lg px-3 py-1 text-xs font-medium text-stone-500 hover:text-stone-800"
             >
               <RotateCcw className="h-3 w-3" />
               <span>Clear</span>
@@ -342,13 +342,13 @@ export default function ShadowingLab({
             {checklist.map((item) => (
               <label
                 key={item.id}
-                className="flex cursor-pointer items-start gap-2 rounded-lg bg-stone-50 px-2.5 py-1.5 text-xs text-stone-700 hover:bg-stone-100"
+                className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg bg-stone-50 px-2.5 py-1.5 text-xs text-stone-700 hover:bg-stone-100"
               >
                 <input
                   type="checkbox"
                   checked={Boolean(checkedItems[item.id])}
                   onChange={() => toggleChecklist(item.id)}
-                  className="mt-0.5 accent-indigo-700"
+                  className="shrink-0 accent-indigo-700"
                 />
                 <span>{item.label}</span>
               </label>

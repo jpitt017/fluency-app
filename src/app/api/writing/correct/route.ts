@@ -1,8 +1,8 @@
 import { draftMostlyCopiesExamples } from '@/lib/curriculum/week-writing-support.mjs';
 import { WRITING_OWN_WORDS } from '@/lib/curriculum/learner-messages.mjs';
 import { NextRequest, NextResponse } from 'next/server';
-import Groq from 'groq-sdk';
-import weeks01To04 from '@/supabase-b1-b2/content/curriculum/weeks-01-04-details.json';
+import { createGroqClient, type GroqClient } from '@/lib/b1b2/groq-client';
+import { weekDetails } from '@/lib/curriculum/content/week-details.mjs';
 import { createServerSupabase } from '@/utils/supabase/server';
 import { enforceAiUsage } from '@/lib/b1b2/ai-guard';
 import { buildEvalCacheKey, readEvalCache, writeEvalCache } from '@/lib/b1b2/eval-cache';
@@ -24,6 +24,7 @@ import { modelFor, recordWeekSubmission } from '@/lib/curriculum/week-models';
 import { writingLabModel, writingLabWordRange } from '@/lib/curriculum/writing-lab-tasks.mjs';
 import { getViewer } from '@/lib/b1b2/data';
 import { canViewWeek } from '@/lib/curriculum/week-content-status.mjs';
+import { checkWeekOpen } from '@/lib/curriculum/week-access';
 import { saveDraft } from '@/lib/curriculum/work-storage';
 import { isSyllabusWeek } from '@/lib/curriculum/week-done.mjs';
 import { sanitizeLearnerText } from '@/lib/b1b2/prompt-guard';
@@ -38,17 +39,17 @@ const ENDPOINT = '/api/writing/correct';
 const MODEL_ID = 'openai/gpt-oss-120b';
 const MAX_WRITING_CHARS = 3000;
 
-function getGroqClient(): Groq {
+function getGroqClient(): GroqClient {
   const apiKey = process.env.GROQ_API_KEY;
   if (!apiKey) {
     throw new Error('GROQ_API_KEY is not configured');
   }
-  return new Groq({ apiKey });
+  return createGroqClient({ apiKey });
 }
 
 function buildWeekWritingGoals(weekNumber: number | null, weekTask: LearnerWeek | null): WritingWeekGoals | undefined {
   if (!weekNumber || !weekTask) return undefined;
-  const staticWeek = weeks01To04.weeks.find((w) => w.number === weekNumber);
+  const staticWeek = weekDetails.weeks.find((w) => w.number === weekNumber);
   const inputParts: string[] = [];
   if (weekTask.writingInputEmail) {
     inputParts.push(
@@ -131,6 +132,23 @@ export async function POST(req: NextRequest) {
   let isSignedIn = false;
 
   try {
+    const body = (await req.json().catch(() => ({}))) as WritingCorrectBody;
+    const weekNumber = Number.isInteger(body.weekNumber) ? body.weekNumber! : null;
+
+    // Writing for a week is checked, saved and counted only when that week is
+    // open: the same rule as the weekly exercises. This comes first, so a refusal
+    // costs no AI check. The learner's working draft is not touched. A text with
+    // no week is free writing. The guard below answers a signed-out request.
+    const user = supabase && weekNumber !== null ? (await supabase.auth.getUser()).data.user : null;
+    if (supabase && user && weekNumber !== null) {
+      isSignedIn = true;
+      const access = await checkWeekOpen({ client: supabase, userId: user.id, week: weekNumber });
+      if (!access.ok) {
+        statusCode = access.status;
+        return NextResponse.json({ error: access.error }, { status: statusCode });
+      }
+    }
+
     // One request, one unit (task 34c · E2).
     const guard = await enforceAiUsage(supabase, ENDPOINT, 1);
     isSignedIn = Boolean(guard.userId);
@@ -139,7 +157,6 @@ export async function POST(req: NextRequest) {
       return guard.response;
     }
 
-    const body = (await req.json().catch(() => ({}))) as WritingCorrectBody;
     const rawLength = String(body.text ?? '').trim().length;
     if (rawLength > MAX_WRITING_CHARS) {
       statusCode = 400;
@@ -172,7 +189,6 @@ export async function POST(req: NextRequest) {
     const revisedFrom = typeof body.revisedFrom === 'string' ? body.revisedFrom.trim() : '';
     const variety = body.variety ?? 'British';
 
-    const weekNumber = Number.isInteger(body.weekNumber) ? body.weekNumber! : null;
     const weekTask = weekNumber ? await loadLearnerWeek(weekNumber) : null;
     const weeklyTask = Boolean(
       weekTask && prompt.startsWith(sanitizeLearnerText(weekTask.writingPrompt, 500).text),
@@ -181,7 +197,7 @@ export async function POST(req: NextRequest) {
       statusCode = 422;
       return NextResponse.json({ error: WRITING_OWN_WORDS }, { status: statusCode, headers: guard.headers });
     }
-    let groq: Groq;
+    let groq: GroqClient;
     try {
       groq = getGroqClient();
     } catch {

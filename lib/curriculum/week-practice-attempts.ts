@@ -1,6 +1,6 @@
 import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import vocabularyBank from '../../supabase-b1-b2/content/curriculum/vocabulary-exercises-weeks-01-04-v2.json';
+import { vocabularyExercises as vocabularyBank } from './content/vocabulary-exercises.mjs';
 import { effectiveVocabularyMark } from './vocabulary-marking.mjs';
 
 export type PracticeAttempt = { item_id: string; answer: unknown; correct: boolean; created_at: string };

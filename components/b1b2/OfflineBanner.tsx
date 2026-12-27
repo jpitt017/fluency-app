@@ -63,7 +63,7 @@ export default function OfflineBanner() {
         }}>Reload</button>
       </div>}
       {!online && <div role="status" className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-center text-xs font-medium text-amber-900">
-        You are offline — previously opened lessons, curriculum pages, and reading inputs remain available; AI scoring and syncing will resume when reconnected.
+        You are offline. Lessons and AI feedback will work again when you are back online.
       </div>}
     </>
   );

@@ -203,8 +203,8 @@ test('model Improve it copies Draft 1, scrolls and focuses; completion has truth
   await expect(box).toHaveValue(FIRST);
   await expect(box).toBeFocused();
   await expect(box).toBeInViewport();
-  await expect(writing.getByText('Your Draft 1 is in the box. Change it, then press Check improved draft.', { exact: true })).toBeVisible();
-  await expect(writing.getByText('The button is called “Check and save Draft 2”.', { exact: true })).toBeVisible();
+  await expect(writing.getByText('Your Draft 1 is in the box. Change it, then press Check and save Draft 2.', { exact: true })).toBeVisible();
+  await expect(writing.getByText(/Check improved draft/)).toHaveCount(0);
   await expect(model.getByRole('button', { name: 'Improve it', exact: true })).toHaveCount(0);
 
   // Draft 2 has exactly three task-derived self-check ticks. Unticked items
@@ -257,7 +257,7 @@ test('confirming replacement explicitly restores Draft 1', async ({ page }) => {
   page.once('dialog', (dialog) => dialog.accept());
   await writing.getByRole('region', { name: 'Model answer' }).getByRole('button', { name: 'Improve it' }).click();
   await expect(box).toHaveValue(FIRST);
-  await expect(writing.getByText('Your Draft 1 is in the box. Change it, then press Check improved draft.', { exact: true })).toBeVisible();
+  await expect(writing.getByText('Your Draft 1 is in the box. Change it, then press Check and save Draft 2.', { exact: true })).toBeVisible();
 });
 
 test('a failed save stays on Draft 1 and does not show the saved completion message', async ({ page }) => {

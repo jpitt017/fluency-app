@@ -147,7 +147,12 @@ export default function PersonalSentenceBox({
     try {
       const params = new URLSearchParams({ week: String(week), id, number: String(examples.length + 1) });
       const response = await fetch(`/api/week/sentence/example?${params}`);
-      const data = await response.json() as { example?: string };
+      const data = await response.json() as { example?: string; error?: string };
+      // A closed week stays closed, so "try again" would be the wrong advice.
+      if (response.status === 403 && data.error) {
+        setExampleError(data.error);
+        return;
+      }
       if (!response.ok || typeof data.example !== 'string') throw new Error('Example unavailable');
       setExamples((previous) => [...previous, data.example!]);
     } catch {

@@ -2,6 +2,9 @@
 
 import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { teacherDateTime } from '@/lib/b1b2/teacher-date.mjs';
+import Part3Recordings from './Part3Recordings';
+import type { Part3Recording } from '@/lib/b1b2/teacher-part3.mjs';
 import {
   FEEDBACK_ERROR_CATEGORIES,
   FEEDBACK_ERROR_CATEGORY_LABELS,
@@ -24,6 +27,7 @@ export type FeedbackTargetItem = {
   }[];
   reviewState: 'not_reviewed' | 'reviewed';
   feedback: { comment: string; teacherName: string; createdAt: string } | null;
+  recordings?: Part3Recording[];
 };
 
 /**
@@ -179,7 +183,7 @@ function FeedbackRow({ item, supported }: { item: FeedbackTargetItem; supported:
           <p className="text-xs font-semibold text-indigo-700">
             {item.learnerName} · {item.title}
           </p>
-          <p className="text-[11px] text-stone-500">{new Date(item.createdAt).toLocaleString()}</p>
+          <p className="text-[11px] text-stone-500">{teacherDateTime(item.createdAt)}</p>
         </div>
         <span
           className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
@@ -190,6 +194,8 @@ function FeedbackRow({ item, supported }: { item: FeedbackTargetItem; supported:
         </span>
       </div>
 
+      <Part3Recordings recordings={item.recordings ?? []} />
+
       {item.preview && (
         <p className="max-h-40 overflow-y-auto whitespace-pre-line rounded-xl bg-stone-50 p-3 text-sm leading-6 text-stone-700">
           {item.preview}
@@ -199,7 +205,7 @@ function FeedbackRow({ item, supported }: { item: FeedbackTargetItem; supported:
       {item.feedback && (
         <div className="rounded-xl border-l-4 border-emerald-400 bg-emerald-50/50 p-3 text-sm">
           <p className="text-xs font-bold uppercase tracking-wide text-emerald-900">
-            Last comment · {new Date(item.feedback.createdAt).toLocaleDateString('en-GB')}
+            Last comment · {teacherDateTime(item.feedback.createdAt)}
           </p>
           <p className="mt-1 whitespace-pre-line leading-6 text-stone-800">{item.feedback.comment}</p>
         </div>

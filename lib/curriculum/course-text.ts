@@ -1,8 +1,8 @@
 import 'server-only';
-import details from '../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json';
-import listeningSupport from '../../supabase-b1-b2/content/curriculum/listening-support-weeks-01-04.json';
-import readingSupport from '../../supabase-b1-b2/content/curriculum/reading-support-weeks-01-04.json';
-import vocabularyBank from '../../supabase-b1-b2/content/curriculum/vocabulary-exercises-weeks-01-04-v2.json';
+import { weekDetails as details } from './content/week-details.mjs';
+import { listeningSupport } from './content/listening-support.mjs';
+import { readingSupport } from './content/reading-support.mjs';
+import { vocabularyExercises as vocabularyBank } from './content/vocabulary-exercises.mjs';
 import vocabularyMeanings from './vocabulary-meanings.json';
 import { extraWordKey } from './extra-words.mjs';
 import { authoredPhrases, type CourseText } from './saved-words.mjs';

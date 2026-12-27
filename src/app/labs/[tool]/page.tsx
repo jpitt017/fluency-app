@@ -11,18 +11,20 @@ import ParticipleLabs from '@/components/b1b2/ParticipleLabs';
 import RefreshCurrentWeekOnVisit from '@/components/b1b2/RefreshCurrentWeekOnVisit';
 import { loadDraft, loadWritings } from '@/lib/curriculum/work-storage';
 import { restorableWeeklyDrafts } from '@/lib/b1b2/writing-revision.mjs';
+import { weeklyWritingDraft } from '@/lib/curriculum/week-done.mjs';
 import { createServerSupabase } from '@/utils/supabase/server';
 import { loadUnlockedModels } from '@/lib/curriculum/week-models';
 import { loadWeekSpeakingSupport, speakingSupportConfig } from '@/lib/curriculum/week-speaking-support';
 import { loadPart3LabState } from '@/lib/curriculum/part3-conversation';
 import { loadLearnerWeek } from '@/lib/curriculum/learner-week';
 import { pronunciationWeek as pronunciationEntry } from '@/lib/curriculum/pronunciation-support.mjs';
-import { phaseForWeek } from '@/lib/curriculum/syllabus';
+import { pronunciationFocusForWeek } from '@/lib/curriculum/pronunciation-support.mjs';
 import { discussAndDecidePool } from '@/lib/curriculum/discuss-decide.mjs';
 import { buildLabTopics } from '@/lib/curriculum/lab-topics.mjs';
 import { canViewWeek } from '@/lib/curriculum/week-content-status';
 import { grammarWritingIdeas, loadWeekSentencePractice } from '@/lib/curriculum/week-sentence-practice';
 import { loadPracticeWeek } from '@/lib/curriculum/practice-week';
+import { talkLength } from '@/lib/b1b2/talk-length.mjs';
 import { practiceToolByKey, practiceToolHref } from '@/lib/curriculum/practice-tools.mjs';
 import {
   plainGrammarTargetsForWeek,
@@ -84,7 +86,9 @@ async function writingTool({ viewer, weekNumber, fromWeek }: PracticeWeek) {
       countsForWeek={Boolean(selectedWeek)}
       signedIn={viewer.signedIn}
       weeklyProps={pronunciationWeek ? {
-        initialDraft: labWork.draft,
+        initialDraft: selectedWeek ? weeklyWritingDraft(labWork.draft, labWork.writings, weekNumber, {
+          minWords: selectedWeek.writingWords[0], marked: Boolean(unlockedModels?.writing),
+        }) : labWork.draft,
         savedDrafts: selectedWeek ? restorableWeeklyDrafts(labWork.writings, weekNumber, Boolean(unlockedModels?.writing)) : [],
         signedIn: viewer.signedIn,
         unlockedModel: unlockedModels?.writing,
@@ -141,7 +145,8 @@ async function speakingTool({ viewer, weekNumber, fromWeek }: PracticeWeek) {
 
 async function pronunciationTool({ weekNumber }: PracticeWeek) {
   const pronunciationWeek = await loadLearnerWeek(weekNumber);
-  const pronunciationFocus = phaseForWeek(weekNumber)?.pronunciationFocus;
+  // The same focus as the weekly speaking task, never the four-week phase.
+  const pronunciationFocus = pronunciationFocusForWeek(weekNumber)?.focus;
   return (
     <ShadowingLab
       title="Pronunciation practice"
@@ -257,7 +262,7 @@ export default async function PracticeToolPage({ params, searchParams }: ToolPag
           <h1 id="practice-tool-title" tabIndex={-1} data-route-heading className="font-serif text-heading font-semibold">{tool.title}</h1>
           <p className="mt-1 text-small text-ink-soft">
             {tool.key === 'speaking'
-              ? 'Speak for 60–90 seconds. The app writes down what you said and gives you feedback.'
+              ? `Speak for ${talkLength(weekNumber).text}. The app writes down what you said and gives you feedback.`
               : tool.text}
           </p>
         </div>

@@ -143,10 +143,12 @@ test('try 2 with no speech: record again at once, it is still try 2, and no chec
   });
 });
 
-test('an AI failure gives the weekly check back once for each recording', async ({ page }) => {
+test('an AI failure never uses a weekly check, and the learner can finish later', async ({ page }) => {
   await withLearner(page, 'fair-ai-down', async (admin, learner) => {
     await fakeMicrophone(page);
-    await fakeChecks(page, admin, learner.id, ['ai-failed', 'ai-failed']);
+    // More failures than the five weekly checks, then the AI is back.
+    const failures = 6;
+    await fakeChecks(page, admin, learner.id, [...Array(failures).fill('ai-failed'), 'ok']);
     await page.goto('/week/1/speaking');
     await openWeekTask(page, 'speaking-practice');
     const flow = page.locator('[data-step-flow="week-1-speaking"]');
@@ -154,12 +156,21 @@ test('an AI failure gives the weekly check back once for each recording', async 
     const try1 = flow.locator('[data-step-key="try1"]');
     await record(try1, 'Record try 1');
     const check = try1.getByRole('button', { name: 'Keep and check this recording', exact: true });
+    for (let failure = 1; failure <= failures; failure += 1) {
+      const answered = page.waitForResponse('**/api/week/speaking/check');
+      await check.click();
+      expect((await answered).status()).toBe(503);
+      await expect(page.getByRole('alert').filter({ hasText: 'We can’t check your work right now.' })).toBeVisible();
+      await expect.poll(async () => (await used(admin, learner.id)).checks).toBe(0);
+      await expect(check).toBeEnabled();
+    }
+    // Later, on a new visit: the same recording is still there to check.
+    await page.reload();
+    await openWeekTask(page, 'speaking-practice');
+    await openStep(flow, 'try1');
     await check.click();
-    await expect(page.getByRole('alert').filter({ hasText: 'We can’t check your work right now.' })).toBeVisible();
-    await expect.poll(async () => (await used(admin, learner.id)).checks).toBe(0);
-    // The same recording again: a second failure is not free.
-    await check.click();
-    await expect.poll(async () => (await used(admin, learner.id)).checks).toBe(1);
+    await expect.poll(() => openStepKey(flow)).toBe('feedback');
+    expect(await used(admin, learner.id)).toEqual({ checks: 1, laterTries: 0 });
   });
 });
 

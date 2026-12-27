@@ -105,7 +105,7 @@ test('speaking and writing use the shared stepper and task bar, on a phone and o
   assert.doesNotMatch(flow, /sm:hidden|sm:block/);
   assert.match(flow, /\{steps\.map\(\(step\) => \([\s\S]*?hidden=\{step\.key !== open\.key\}[\s\S]*?\{step\.content\}/);
   // An optional step has no number and does not count.
-  assert.match(flow, /counted = steps\.filter\(\(step\) => !step\.optional\)/);
+  assert.match(flow, /counted = allSteps\.filter\(\(step\) => !step\.optional\)/);
   assert.match(stepper, /counted = steps\.filter\(\(step\) => !step\.optional\)/);
   assert.match(stepper, /'Optional' : `Step \$\{position\} of \$\{total\}`/);
   assert.match(stepper, /role="progressbar"/);
@@ -114,7 +114,7 @@ test('speaking and writing use the shared stepper and task bar, on a phone and o
   assert.match(flow, /`Next: \$\{following\.label\}`/);
   assert.match(flow, /href: nextTask\.href/);
   // Any step opens from the stepper.
-  assert.match(flow, /onSelect=\{\(index\) => goTo\(steps\[index\]\.key\)\}/);
+  assert.match(flow, /onSelect=\{\(index\) => goTo\(allSteps\[index\]\.key\)\}/);
   // Saved work can advance the flow without a Next tap. It is recorded before
   // navigation, and the pure transition rule is tested above.
   assert.match(flow, /completedStepTransition\(/);
@@ -177,7 +177,7 @@ test('the writing steps keep two drafts, and the box lives in the step that appl
   // box is rendered at a time.
   assert.match(lab, /if \(editable && improving\) \{\n    writingSteps\.push\(\{\n      key: 'draft2'/);
   assert.equal((lab.match(/data-testid="writing-box"/g) ?? []).length, 2);
-  assert.match(lab, /content: improving \? draftOneSavedBlock : draftOneBlock/);
+  assert.match(lab, /content: draftOneFinished \? draftOneReadingBlock : improving \? draftOneSavedBlock : draftOneBlock/);
 });
 
 test('the writing boxes are big enough to type in on a phone', () => {
@@ -215,7 +215,7 @@ test('the grammar phone test selects the textbox only from the open practice ste
   assert.doesNotMatch(phoneTest, /grammar\.locator\('textarea'\)\.first\(\)/);
 });
 
-test('the signed-out header shows "Placement check" on a phone', () => {
+test('the signed-out header shows "Level test" on a phone', () => {
   const header = read('components/b1b2/AppHeader.tsx');
   const links = [...header.matchAll(/className="([^"]*)"\s+href="\/onboarding\/placement"|href="\/onboarding\/placement"\s+className="([^"]*)"/g)]
     .map((match) => match[1] ?? match[2]);

@@ -1,19 +1,21 @@
 import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import details from '../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json';
-import vocabularyBank from '../../supabase-b1-b2/content/curriculum/vocabulary-exercises-weeks-01-04-v2.json';
+import { weekDetails as details } from './content/week-details.mjs';
+import { vocabularyExercises as vocabularyBank } from './content/vocabulary-exercises.mjs';
 import { isTwoTryGrammarItem } from './grammar-marking.mjs';
 import { effectiveGrammarMark } from './week-grammar-saved-mark';
 import { readPracticeAttempts } from './week-practice-attempts';
 import { markLearnerGrammarAnswer } from './learner-grammar-marking.mjs';
 import { learnerGrammarReason } from './learner-grammar-reasons.mjs';
+import { needsOpenCheck, type OpenAnswerNotice } from './open-answer.mjs';
+import { decideOpenAnswer, readOpenAnswers } from './open-answer-check';
 import { markVocabularyAnswer } from './vocabulary-marking.mjs';
 import { grammarReveal, vocabularyReveal } from './fixed-answer-feedback';
 import { verdictSentence } from './learner-messages.mjs';
 import { LEARNER_MESSAGES } from './learner-messages.mjs';
 import { practicePlan } from './week-practice-plan';
 import type { FinishSkill } from './week-practice-finish';
-import { readStoredCurrentWeek } from './stored-current-week';
+import { checkWeekOpen } from './week-access';
 import type { PerfectFormBox } from './form-box';
 
 export type FixMistakeResponse = {
@@ -34,12 +36,15 @@ export type FixMistakeResponse = {
 };
 
 export type FixMistakeResult =
-  | { ok: true; result: FixMistakeResponse }
-  | { ok: false; status: number; error: string };
+  | { ok: true; result: FixMistakeResponse | { notice: OpenAnswerNotice } }
+  | { ok: false; status: number; error: string }
+  /** Too many checks in one minute: send this as it is. */
+  | { ok: false; response: Response };
 
 /**
- * Deterministic one-more-try check inside "Fix your mistakes".
- * No AI is used (choice and typed fixed items alike). Records a `fix:<id>`
+ * One-more-try check inside "Fix your mistakes". Choices, gaps and words are
+ * marked with no AI; a whole sentence that is not proven right or wrong goes to
+ * the same shared AI check as the exercise itself. Records a `fix:<id>`
  * attempt so original score and Review cards remain intact while completion (✓)
  * knows every mistake has been through "Fix your mistakes".
  */
@@ -60,15 +65,14 @@ export async function fixPracticeAttempt({
   id: string;
   answer: unknown;
 }): Promise<FixMistakeResult> {
+  const access = await checkWeekOpen({ client, userId, week });
+  if (!access.ok) return { ok: false, status: access.status, error: access.error };
+
   const plan = practicePlan(skill, week);
   const planned = plan?.items.find((entry) => entry.id === id && entry.counted);
   if (!planned) {
     return { ok: false, status: 404, error: 'This question is not available.' };
   }
-
-  const currentWeek = await readStoredCurrentWeek(client, userId);
-  if (currentWeek === null) return { ok: false, status: 503, error: 'Could not check your progress.' };
-  if (week > currentWeek) return { ok: false, status: 403, error: 'This week is not open yet.' };
 
   // This answer shows the key, so the question itself must be finished first:
   // one check for a choice, a correct or a second check for a typed item.
@@ -104,6 +108,23 @@ export async function fixPracticeAttempt({
       return { ok: false, status: 400, error: 'Please check your answer.' };
     }
 
+    const text = Array.isArray(answer) ? answer.join(' ... ') : (answer as string);
+    const matched = correct;
+    let checkReason: string | null = null;
+    if (!correct && needsOpenCheck(item, text)) {
+      const rowId = `fix:${id}`;
+      const saved = await readOpenAnswers(admin, { userId, week, id: rowId });
+      if (!saved) return { ok: false, status: 503, error: LEARNER_MESSAGES.saveFailed };
+      const decision = await decideOpenAnswer({
+        client, admin, endpoint: '/api/week/practice/fix', userId, week, item, answer: text, saved, rowId,
+      });
+      if (decision.kind === 'response') return { ok: false, response: decision.response };
+      if (decision.kind === 'save-failed') return { ok: false, status: 503, error: LEARNER_MESSAGES.saveFailed };
+      if (decision.kind === 'notice') return { ok: true, result: { notice: decision.notice } };
+      correct = decision.kind === 'right';
+      checkReason = decision.kind === 'wrong' ? decision.reason : null;
+    }
+
     const { error } = await admin.from('week_grammar_attempts').insert({
       user_id: userId,
       week_number: week,
@@ -115,7 +136,6 @@ export async function fixPracticeAttempt({
       return { ok: false, status: 503, error: LEARNER_MESSAGES.saveFailed };
     }
 
-    const text = Array.isArray(answer) ? answer.join(' ... ') : (answer as string);
     const reveal = grammarReveal(week, id, text);
     const reason = learnerGrammarReason(item) ?? reveal?.reason ?? null;
 
@@ -126,9 +146,10 @@ export async function fixPracticeAttempt({
           correct: true,
           message: verdictSentence('correct'),
           answer: text,
-          correctAnswer: reveal?.correctAnswer ?? null,
-          correctSentence: reveal?.correctSentence ?? null,
-          reason,
+          // Right in other words: never show our sentence as if it were theirs.
+          correctAnswer: matched ? reveal?.correctAnswer ?? null : null,
+          correctSentence: matched ? reveal?.correctSentence ?? null : text,
+          reason: matched ? reason : null,
           whyNot: null,
           formBox: reveal?.formBox ?? null,
         },
@@ -144,7 +165,7 @@ export async function fixPracticeAttempt({
         correctAnswer: reveal?.correctAnswer ?? null,
         correctSentence: reveal?.correctSentence ?? null,
         reason,
-        whyNot: reveal?.whyNot ?? null,
+        whyNot: reveal?.whyNot ?? checkReason,
         formBox: reveal?.formBox ?? null,
       },
     };

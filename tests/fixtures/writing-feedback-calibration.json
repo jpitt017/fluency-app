@@ -1,5 +1,5 @@
 {
-  "description": "Flat-band regression cases. Before: the candidate provider returned 1/5 everywhere. After: the deterministic B1 calibration safety net and specific Good notes.",
+  "description": "Flat-band regression cases. Before: the candidate provider returned 1/5 everywhere. After: the deterministic B1 calibration safety net and specific Good notes. The Week 2 Marta letter (calibration-week2-advice-letter) is the owner's own test text, not a learner's.",
   "cases": [
     {
       "id": "calibration-week3-email",

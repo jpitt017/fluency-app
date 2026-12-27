@@ -10,7 +10,7 @@ import { PART3_BUCKET, part3TurnHref } from '../../lib/b1b2/speaking-part3.mjs';
 import { PARTICIPLE_GROUP_LABELS, participleFor } from '../../lib/curriculum/past-participles.mjs';
 import { canUseReadingGateFixture } from './helpers/reading-gate.mjs';
 import { advanceStep, openWeekTask, inputTaskBar, itemButton, openInputQuestions, openLastItem, openInputAfter } from './helpers/week-tasks.mjs';
-import { goToStep, openStepKey, stepFlow, stepHeading, stepInList } from './helpers/phone-steps.mjs';
+import { goToStep, openStep, openStepKey, stepFlow, stepHeading, stepInList } from './helpers/phone-steps.mjs';
 
 /**
  * Full phone-sized (375 px) learner pilot journey:
@@ -1473,6 +1473,10 @@ test('full pilot learner journey at 375px persists across sign-out and a new bro
       await expect(freshWeekWriting.getByTestId('revision-complete').getByRole('link', { name: 'My work' })).toHaveAttribute('href', '/portfolio');
       await expect(freshWeekWriting.locator('textarea')).toHaveCount(0);
       await expect(freshWeekWriting.getByRole('region', { name: 'Model answer' }).getByRole('button', { name: 'Improve it' })).toHaveCount(0);
+      // A finished task opens on its last step, on a new device too.
+      const freshWritingFlow = stepFlow(freshWeekWriting);
+      await expect(stepHeading(freshWritingFlow)).toHaveText('Step 6 of 6 · Finish');
+      await openStep(freshWritingFlow, 'feedback');
       await freshWeekWriting.getByRole('tab', { name: 'Draft 1' }).click();
       await expect(freshWeekWriting.getByRole('region', { name: 'Fix these first' })).toContainText('Use past simple for a finished weekly habit here.');
 

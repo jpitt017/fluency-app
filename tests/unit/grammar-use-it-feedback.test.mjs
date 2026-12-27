@@ -1,9 +1,11 @@
 import { test } from 'node:test';
+import { groqClientModules } from '../helpers/groq-client-modules.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
 import { z } from 'zod';
+import * as typedRules from '../../lib/b1b2/week5-typed-answer-rules.mjs';
 import * as levelGuard from '../../lib/b1b2/level-guard.mjs';
 
 const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
@@ -24,7 +26,7 @@ const context = {
 function setup(parsed) {
   const calls = [];
   const feedbackApi = load('lib/b1b2/grammar-use-it-feedback.ts', {
-    'groq-sdk': { __esModule: true, default: class FakeGroq {} },
+    ...groqClientModules(),
     'zod': { z },
     '@/lib/b1b2/groq-json': { createGroqJsonCompletion: async (_client, options) => {
       calls.push(options);
@@ -32,6 +34,7 @@ function setup(parsed) {
     } },
     '@/lib/b1b2/prompt-guard': guard,
     '@/lib/b1b2/level-guard.mjs': levelGuard,
+    '@/lib/b1b2/week5-typed-answer-rules.mjs': typedRules,
     '@/lib/curriculum/week-sentence-copy.mjs': {
       sentenceCountLabel: (range) => !range ? '' : range.min === range.max
         ? `${range.min} ${range.min === 1 ? 'sentence' : 'sentences'}`

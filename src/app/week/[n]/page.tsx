@@ -64,7 +64,7 @@ export default async function LearnerWeekPage({ params }: { params: Promise<{ n:
         week={number}
         progress={progress}
         available={taskKeys}
-        unlockLead={weekUnlockLead({ week: number, currentWeek, nextWeekVisible })}
+        unlockLead={weekUnlockLead({ week: number, currentWeek, nextWeekVisible, progress })}
       />
     </section> : <section id="week-activities-unavailable" className="scroll-mt-20 rounded-card border border-line p-5">
       <h2 tabIndex={-1} className="font-semibold">Week {number} activities are coming soon</h2>

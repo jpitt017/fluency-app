@@ -130,7 +130,7 @@ test('every learner-recording call site goes through transcribeLearnerAudio()', 
     'src/app/api/speaking/evaluate/route.ts': 'transcribeLearnerAudio({ groq, file: audioFile })',
     'src/app/api/week/speaking/check/route.ts': 'transcribeLearnerAudio({ groq, file: audio })',
     'src/app/api/speaking/part3/turn/route.ts': 'transcribeLearnerAudio({ groq, file: audio })',
-    'lib/b1b2/transcription.ts': 'transcribeLearnerAudio({ groq: new Groq({ apiKey }), file: audio })',
+    'lib/b1b2/transcription.ts': 'transcribeLearnerAudio({ groq: createGroqClient({ apiKey, totalMs: AI_TIME_LIMITS.transcriptionMs }), file: audio })',
   };
   for (const [file, call] of Object.entries(sites)) {
     const source = readFileSync(file, 'utf8');

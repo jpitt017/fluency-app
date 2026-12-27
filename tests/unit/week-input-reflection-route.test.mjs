@@ -1,3 +1,4 @@
+import { weekAccessFor } from '../helpers/week-access.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
@@ -17,7 +18,7 @@ function loadRoute({ user = { id: 'learner-1' }, currentWeek = 2, saved = { ok: 
     '@/utils/supabase/server': { createServerSupabase: async () => user === null ? null : {
       auth: { getUser: async () => ({ data: { user } }) },
     } },
-    '@/lib/curriculum/stored-current-week': { readStoredCurrentWeek: async () => currentWeek },
+    '@/lib/curriculum/week-access': weekAccessFor(currentWeek),
     '@/lib/curriculum/work-storage': { saveInputReflection: async (...args) => { calls.push(args); return saved; } },
     '@/lib/curriculum/learner-messages.mjs': { LEARNER_MESSAGES: { saveFailed: 'Sorry, we couldn\'t save — please try again.' } },
   };

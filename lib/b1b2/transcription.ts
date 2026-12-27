@@ -8,8 +8,8 @@
  * `docs/SPEAKING_TRANSCRIPTION.md` documents the provider settings.
  */
 import 'server-only';
-import Groq from 'groq-sdk';
 import { sanitizeLearnerText } from '@/lib/b1b2/prompt-guard';
+import { AI_TIME_LIMITS, createGroqClient } from './groq-client';
 import { TRANSCRIPTION_SETTINGS, isUnusableTranscript } from './verbatim-transcription.mjs';
 import { transcribeLearnerAudio } from './learner-transcription.mjs';
 import { logTranscriptionBackup } from './observability';
@@ -21,7 +21,7 @@ export async function transcribeAudio(audio: File): Promise<string> {
   const apiKey = process.env.GROQ_API_KEY;
   if (!apiKey) throw new Error('Speech service is not configured.');
   // One shared provider path for every recording (TRANSCRIPTION_PROVIDER, task 47).
-  const result = (await transcribeLearnerAudio({ groq: new Groq({ apiKey }), file: audio })) as {
+  const result = (await transcribeLearnerAudio({ groq: createGroqClient({ apiKey, totalMs: AI_TIME_LIMITS.transcriptionMs }), file: audio })) as {
     text?: string;
   };
   await logTranscriptionBackup(null, result);

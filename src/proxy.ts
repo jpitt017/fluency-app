@@ -29,8 +29,9 @@ export async function proxy(request: NextRequest) {
   const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   const pathname = request.nextUrl.pathname.replace(/\/$/, '');
   const isAiProtected = AI_PROTECTED_PATHS.has(pathname);
-  // This endpoint serves only authored teaching examples. It needs neither a
-  // session nor an AI provider, including when Supabase is unavailable.
+  // This endpoint serves only authored teaching examples. Week 1 needs neither a
+  // session nor an AI provider, including when Supabase is unavailable; the
+  // route itself refuses a later week that is not open.
   const isPublicSentenceExample = pathname === '/api/week/sentence/example' && request.method === 'GET';
   // Error reporting is intentionally anonymous, fixed-label only, and separately
   // rate-limited by its server-only RPC; don't let the auth-config guard mask it.

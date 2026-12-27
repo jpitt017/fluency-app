@@ -1,0 +1,1111 @@
+{
+  "version": "weeks-05-08-v1",
+  "status": "draft: approved by the teacher; second-teacher review pending",
+  "weeks": [
+    {
+      "number": 5,
+      "grammar": {
+        "main": "modals of deduction (must, might, may, could, can't).",
+        "light": "reported statements (said, told).",
+        "sampleItems": [],
+        "authoringNote": "Past deduction (must have, might have or can't have + past participle) is recognition only: one note in Learn it, no exercises. After said or told, the present and the past are both right when the fact can still be true. \"You must log in\" is a rule, not a guess, and \"It will be the postman\" is correct English.",
+        "practice": {
+          "status": "draft — for teacher review",
+          "durationMinutes": 20,
+          "notice": {
+            "text": "Maya: My tablet won't turn on, and it was fine yesterday!\nLeo: It might need more time on the charger.\nMaya: It's been charging for five hours.\nLeo: Then there must be a problem with the cable.\nMaya: It can't be the cable. It works with my phone.\nLeo: Did you call the repair shop?\nMaya: Yes, but nobody answered.\nLeo: They could be helping a customer. My brother told me that they were very good.\nMaya: My neighbour said that they were expensive, but I may not have a choice!",
+            "targetForms": "seven",
+            "markedBy": "App",
+            "forms": [
+              {
+                "text": "might need",
+                "form": "might / may / could"
+              },
+              {
+                "text": "must be",
+                "form": "must"
+              },
+              {
+                "text": "can't be",
+                "form": "can't"
+              },
+              {
+                "text": "could be helping",
+                "form": "must / might / can't be + -ing"
+              },
+              {
+                "text": "told me that they were",
+                "form": "said / told (Light)"
+              },
+              {
+                "text": "said that they were",
+                "form": "said / told (Light)"
+              },
+              {
+                "text": "may not have",
+                "form": "might / may / could"
+              }
+            ]
+          },
+          "steps": [
+            {
+              "step": 1,
+              "exercise": "Notice: listen to and read a short text, tap the target forms",
+              "items": "1 text",
+              "time": "2 min",
+              "markedBy": "App"
+            },
+            {
+              "step": 2,
+              "exercise": "Check the meaning: short questions about what the form means",
+              "items": 3,
+              "time": "2 min",
+              "markedBy": "App"
+            },
+            {
+              "step": 3,
+              "exercise": "Verb forms (3), then choose in context: two options",
+              "items": 9,
+              "time": "3 min",
+              "markedBy": "App"
+            },
+            {
+              "step": 4,
+              "exercise": "Complete: verb or prompt in brackets",
+              "items": 5,
+              "time": "3 min",
+              "markedBy": "App"
+            },
+            {
+              "step": 5,
+              "exercise": "Find and fix the mistake",
+              "items": 3,
+              "time": "2 min",
+              "markedBy": "App"
+            },
+            {
+              "step": 6,
+              "exercise": "Rewrite with the target form",
+              "items": 3,
+              "time": "2 min",
+              "markedBy": "App, with AI checking other correct answers"
+            },
+            {
+              "step": 7,
+              "exercise": "Light point: choose, change the verb or reorder",
+              "items": 3,
+              "time": "2 min",
+              "markedBy": "App"
+            },
+            {
+              "step": 8,
+              "exercise": "Use it yourself: a guess with a reason, and something a friend told you, spoken or typed",
+              "items": 2,
+              "time": "3 min",
+              "markedBy": "AI, instant feedback and one retry"
+            },
+            {
+              "step": 9,
+              "exercise": "Spaced review: one Week 3 item and one Week 4 item",
+              "items": 2,
+              "time": "1 min",
+              "markedBy": "App"
+            }
+          ],
+          "extraPractice": "Each week has 3 extra items. A learner who scores below 60% on steps 3-4 gets them before moving on; a learner who scores 90% or more on steps 3-4 skips step 6.",
+          "feedback": "Every item has a one-line reason, shown straight after the answer. Wrong answers become review cards. In steps 6 and 8 the AI accepts any correct answer that uses the target form, not only the key.",
+          "itemFormat": "Each item has an id, a step, a target (Main, Light or Review), the prompt, the options where there are any, the key, accepted variants, and the reason.",
+          "items": [
+            {
+              "id": "W5-M1",
+              "step": "Meaning",
+              "target": "Main",
+              "prompt": "\"It can't be the cable.\" What does Maya think?",
+              "options": [
+                "She's almost sure that it isn't the cable.",
+                "She's almost sure that it is the cable.",
+                "It's possible that it's the cable."
+              ],
+              "key": "She's almost sure that it isn't the cable.",
+              "accepted": [],
+              "reason": "Maya has a reason: the cable works with her phone. Can't be means \"I'm almost sure it isn't true\".",
+              "whyNot": {
+                "She's almost sure that it is the cable.": "For that meaning, use \"must be\". \"Can't be\" is the opposite.",
+                "It's possible that it's the cable.": "For something possible, use \"might be\", \"may be\" or \"could be\"."
+              }
+            },
+            {
+              "id": "W5-M2",
+              "step": "Meaning",
+              "target": "Main",
+              "prompt": "\"They could be helping a customer.\" What does could mean here?",
+              "options": [
+                "They were able to do this in the past.",
+                "It's possible that they're doing this now."
+              ],
+              "key": "It's possible that they're doing this now.",
+              "accepted": [],
+              "reason": "Could be + -ing is a guess about now. Leo doesn't know what the people in the shop are doing.",
+              "whyNot": {
+                "They were able to do this in the past.": "Could can show past ability, but \"could be helping\" is about now."
+              }
+            },
+            {
+              "id": "W5-M3",
+              "step": "Meaning",
+              "target": "Main",
+              "prompt": "Which sentence is a guess, not a rule?",
+              "options": [
+                "You must be hungry. You haven't eaten all day.",
+                "You must show your passport here."
+              ],
+              "key": "You must be hungry. You haven't eaten all day.",
+              "accepted": [],
+              "reason": "The speaker sees a reason and guesses how the other person feels. Nobody can order you to be hungry.",
+              "whyNot": {
+                "You must show your passport here.": "This tells someone what is necessary, so it's a rule."
+              }
+            },
+            {
+              "id": "W5-VF1",
+              "step": "Complete",
+              "target": "Main",
+              "prompt": "I've rung the bell three times. They ___ (must / be) out.",
+              "options": [],
+              "key": "must be",
+              "accepted": [],
+              "reason": "After must, use the base verb, with no to: must + be.",
+              "rule": "deduction-must",
+              "hint": "Which form of be comes after must? Do not add to.",
+              "group": "Verb forms"
+            },
+            {
+              "id": "W5-VF2",
+              "step": "Complete",
+              "target": "Main",
+              "prompt": "Ask Rosa about the printer. She ___ (might / know) how to fix it.",
+              "options": [],
+              "key": "might know",
+              "accepted": [
+                "may know",
+                "could know"
+              ],
+              "reason": "After might, use the base verb, with no -s, even after she.",
+              "rule": "deduction-might",
+              "hint": "The verb comes after might. Does it need -s?",
+              "group": "Verb forms",
+              "acceptedWhy": {
+                "may know": "May also shows that something is possible.",
+                "could know": "Could also shows that something is possible."
+              }
+            },
+            {
+              "id": "W5-VF3",
+              "step": "Complete",
+              "target": "Main",
+              "prompt": "Dani isn't at his desk. He ___ (could / be / wait) for us downstairs.",
+              "options": [],
+              "key": "could be waiting",
+              "accepted": [
+                "might be waiting",
+                "may be waiting"
+              ],
+              "reason": "For a guess about something happening now, use could + be + -ing.",
+              "rule": "deduction-continuous",
+              "hint": "This is happening now. After could be, which form of wait do you need?",
+              "group": "Verb forms",
+              "acceptedWhy": {
+                "might be waiting": "Might also shows that something is possible.",
+                "may be waiting": "May also shows that something is possible."
+              }
+            },
+            {
+              "id": "W5-C1",
+              "step": "Choose",
+              "target": "Main",
+              "prompt": "That ___ be Marta at the door. She's in Canada this week.",
+              "options": [
+                "might",
+                "can't",
+                "must"
+              ],
+              "key": "can't",
+              "accepted": [],
+              "reason": "Marta is in another country, so we're almost sure that it isn't her.",
+              "rule": "deduction-cant",
+              "whyNot": {
+                "must": "\"Must\" means you're almost sure that it is Marta, but she's in Canada.",
+                "might": "\"Might\" means it's possible, but Marta is too far away."
+              }
+            },
+            {
+              "id": "W5-C2",
+              "step": "Choose",
+              "target": "Main",
+              "prompt": "The TV is on, and I can hear people talking. Someone ___ be at home.",
+              "options": [
+                "must",
+                "can't"
+              ],
+              "key": "must",
+              "accepted": [],
+              "reason": "The TV and the voices are strong reasons, so we're almost sure that it's true.",
+              "rule": "deduction-must",
+              "whyNot": {
+                "can't": "\"Can't\" means you're almost sure that nobody is there, but you can hear people."
+              }
+            },
+            {
+              "id": "W5-C3",
+              "step": "Choose",
+              "target": "Main",
+              "prompt": "Where are my keys? They ___ be in my coat, or perhaps I left them in the car.",
+              "options": [
+                "must",
+                "might"
+              ],
+              "key": "might",
+              "accepted": [],
+              "reason": "The speaker gives two possible places, so this is only a possibility.",
+              "rule": "deduction-might",
+              "whyNot": {
+                "must": "\"Must\" means you're almost sure, but the speaker thinks of a second place too."
+              }
+            },
+            {
+              "id": "W5-C4",
+              "step": "Choose",
+              "target": "Main",
+              "prompt": "Sam ___ be hungry. He's just eaten two pizzas.",
+              "options": [
+                "mustn't",
+                "can't"
+              ],
+              "key": "can't",
+              "accepted": [],
+              "reason": "We're almost sure that it isn't true. The opposite of must be is can't be.",
+              "rule": "deduction-cant",
+              "whyNot": {
+                "mustn't": "\"Mustn't\" is for something that is not allowed. This is a guess, not a rule."
+              }
+            },
+            {
+              "id": "W5-C5",
+              "step": "Choose",
+              "target": "Main",
+              "prompt": "Take an umbrella. It ___ rain this afternoon.",
+              "options": [
+                "might",
+                "can"
+              ],
+              "key": "might",
+              "accepted": [],
+              "reason": "Rain this afternoon is possible, but not sure. For one possible event, use might, may or could.",
+              "rule": "deduction-might",
+              "whyNot": {
+                "can": "\"Can\" is for things that are possible in general. For one afternoon, use \"might\"."
+              }
+            },
+            {
+              "id": "W5-C6",
+              "step": "Choose",
+              "target": "Main",
+              "prompt": "The baby is very quiet. She ___ in her room.",
+              "options": [
+                "must be sleeping",
+                "must sleeping"
+              ],
+              "key": "must be sleeping",
+              "accepted": [],
+              "reason": "For a guess about something happening now, use must + be + -ing.",
+              "rule": "deduction-continuous",
+              "whyNot": {
+                "must sleeping": "The word \"be\" is missing: must + be + -ing."
+              }
+            },
+            {
+              "id": "W5-G1",
+              "step": "Complete",
+              "target": "Main",
+              "prompt": "There are three of us and three coats. This one is mine and that one is yours, so the blue one ___ (must, might or can't + be) Carla's.",
+              "options": [],
+              "key": "must be",
+              "accepted": [],
+              "reason": "Only one coat and one person are left, so the speaker is almost sure.",
+              "rule": "deduction-must",
+              "hint": "How many coats and people are left? Is this only possible, or are you almost sure?"
+            },
+            {
+              "id": "W5-G2",
+              "step": "Complete",
+              "target": "Main",
+              "prompt": "Lucas ___ (must, might or can't + know) my new address. I haven't told anyone yet.",
+              "options": [],
+              "key": "can't know",
+              "accepted": [],
+              "reason": "Nobody has the address, so the speaker is almost sure that Lucas doesn't have it either.",
+              "rule": "deduction-cant",
+              "hint": "Has the speaker told Lucas? Choose the modal for \"I'm almost sure it isn't true\"."
+            },
+            {
+              "id": "W5-G3",
+              "step": "Complete",
+              "target": "Main",
+              "prompt": "Don't buy Eva a ticket yet. She ___ (must, might or can't + want) to come, but I really don't know.",
+              "options": [],
+              "key": "might want",
+              "accepted": [
+                "may want",
+                "could want"
+              ],
+              "reason": "\"I really don't know\" shows that this is only possible, so use might + base verb.",
+              "rule": "deduction-might",
+              "hint": "The speaker says \"I really don't know\". Which modal shows that something is only possible?",
+              "acceptedWhy": {
+                "may want": "May also shows that something is possible.",
+                "could want": "Could also shows that something is possible."
+              }
+            },
+            {
+              "id": "W5-G4",
+              "step": "Complete",
+              "target": "Main",
+              "prompt": "There's a lovely smell from next door. They ___ (must / be / cook) dinner.",
+              "options": [],
+              "key": "must be cooking",
+              "accepted": [],
+              "reason": "The smell is a good reason, and the action is happening now: must + be + -ing.",
+              "rule": "deduction-continuous",
+              "hint": "The action is happening now. After must be, which form of cook do you need?"
+            },
+            {
+              "id": "W5-G5",
+              "step": "Complete",
+              "target": "Main",
+              "prompt": "Julia ___ (can't / be / work) today. It's Sunday, and her office is closed.",
+              "options": [],
+              "key": "can't be working",
+              "accepted": [],
+              "reason": "The office is closed, so we're almost sure that it isn't happening: can't + be + -ing.",
+              "rule": "deduction-continuous",
+              "hint": "After can't be, which form of work do you need?"
+            },
+            {
+              "id": "W5-F1",
+              "step": "Fix",
+              "target": "Main",
+              "prompt": "Your grandmother must to be very proud of you.",
+              "options": [],
+              "key": "Your grandmother must be very proud of you.",
+              "accepted": [
+                "Your grandmother has to be very proud of you."
+              ],
+              "reason": "After a modal such as must, use the base verb without to.",
+              "rule": "deduction-must",
+              "hint": "Look at the words after must. Which word do you need to remove?",
+              "acceptedWhy": {
+                "Your grandmother has to be very proud of you.": "Has to be can also show that you are almost sure."
+              }
+            },
+            {
+              "id": "W5-F2",
+              "step": "Fix",
+              "target": "Main",
+              "prompt": "This mustn't be the right street. The map says Mill Road, but the sign says Hill Road.",
+              "options": [],
+              "key": "This can't be the right street. The map says Mill Road, but the sign says Hill Road.",
+              "accepted": [
+                "can't be",
+                "This can't be",
+                "This can't be the right street.",
+                "couldn't be",
+                "This couldn't be",
+                "This couldn't be the right street.",
+                "This couldn't be the right street. The map says Mill Road, but the sign says Hill Road.",
+                "might not be",
+                "This might not be",
+                "This might not be the right street.",
+                "This might not be the right street. The map says Mill Road, but the sign says Hill Road.",
+                "may not be",
+                "This may not be",
+                "This may not be the right street.",
+                "This may not be the right street. The map says Mill Road, but the sign says Hill Road."
+              ],
+              "reason": "This is a guess: the speaker is almost sure that it isn't true. Mustn't is for rules.",
+              "rule": "deduction-cant",
+              "hint": "This is a guess, not a rule. Which modal is the opposite of must for a guess?",
+              "acceptedWhy": {
+                "couldn't be": "Couldn't be can also show that you are almost sure something isn't true.",
+                "This couldn't be": "Couldn't be can also show that you are almost sure something isn't true.",
+                "This couldn't be the right street.": "Couldn't be can also show that you are almost sure something isn't true.",
+                "This couldn't be the right street. The map says Mill Road, but the sign says Hill Road.": "Couldn't be can also show that you are almost sure something isn't true.",
+                "might not be": "Might not is less sure than can't, but it is a good guess here.",
+                "This might not be": "Might not is less sure than can't, but it is a good guess here.",
+                "This might not be the right street.": "Might not is less sure than can't, but it is a good guess here.",
+                "This might not be the right street. The map says Mill Road, but the sign says Hill Road.": "Might not is less sure than can't, but it is a good guess here.",
+                "may not be": "May not is less sure than can't, but it is a good guess here.",
+                "This may not be": "May not is less sure than can't, but it is a good guess here.",
+                "This may not be the right street.": "May not is less sure than can't, but it is a good guess here.",
+                "This may not be the right street. The map says Mill Road, but the sign says Hill Road.": "May not is less sure than can't, but it is a good guess here."
+              }
+            },
+            {
+              "id": "W5-F3",
+              "step": "Fix",
+              "target": "Main",
+              "prompt": "My umbrella isn't here. I think must be in the car.",
+              "options": [],
+              "key": "My umbrella isn't here. I think it must be in the car.",
+              "accepted": [
+                "it must be",
+                "it must be in the car.",
+                "I think it must be",
+                "I think it must be in the car.",
+                "I think that it must be in the car.",
+                "My umbrella isn't here. I think that it must be in the car.",
+                "my umbrella must be",
+                "my umbrella must be in the car.",
+                "I think my umbrella must be",
+                "I think my umbrella must be in the car.",
+                "I think that my umbrella must be in the car.",
+                "My umbrella isn't here. I think my umbrella must be in the car.",
+                "My umbrella isn't here. I think that my umbrella must be in the car."
+              ],
+              "reason": "English needs a subject before must. Here, it means the umbrella.",
+              "rule": "deduction-subject",
+              "hint": "What must be in the car? One small word is missing before must.",
+              "acceptedWhy": {
+                "it must be": "The subject it is now before must, so the sentence is complete.",
+                "it must be in the car.": "The subject it is now before must, so the sentence is complete.",
+                "I think it must be": "The subject it is now before must, so the sentence is complete.",
+                "I think it must be in the car.": "The subject it is now before must, so the sentence is complete.",
+                "I think that it must be in the car.": "The subject it is now before must, so the sentence is complete.",
+                "My umbrella isn't here. I think that it must be in the car.": "The subject it is now before must, so the sentence is complete.",
+                "my umbrella must be": "My umbrella is the subject of must, so the sentence is complete.",
+                "my umbrella must be in the car.": "My umbrella is the subject of must, so the sentence is complete.",
+                "I think my umbrella must be": "My umbrella is the subject of must, so the sentence is complete.",
+                "I think my umbrella must be in the car.": "My umbrella is the subject of must, so the sentence is complete.",
+                "I think that my umbrella must be in the car.": "My umbrella is the subject of must, so the sentence is complete.",
+                "My umbrella isn't here. I think my umbrella must be in the car.": "My umbrella is the subject of must, so the sentence is complete.",
+                "My umbrella isn't here. I think that my umbrella must be in the car.": "My umbrella is the subject of must, so the sentence is complete."
+              }
+            },
+            {
+              "id": "W5-R1",
+              "step": "Rewrite",
+              "target": "Main",
+              "prompt": "I'm almost sure this soup isn't vegetarian. (can't)",
+              "options": [],
+              "key": "This soup can't be vegetarian.",
+              "accepted": [
+                "It can't be vegetarian."
+              ],
+              "reason": "\"I'm almost sure it isn't\" = can't be.",
+              "rule": "deduction-cant",
+              "hint": "Start with this soup. Use the given modal and the base form of is."
+            },
+            {
+              "id": "W5-R2",
+              "step": "Rewrite",
+              "target": "Main",
+              "prompt": "I'm almost sure they live near the beach. (must)",
+              "options": [],
+              "key": "They must live near the beach.",
+              "accepted": [],
+              "reason": "\"I'm almost sure\" = must, and then the base verb with no to.",
+              "rule": "deduction-must",
+              "hint": "Start with they. Use the given modal and the base verb."
+            },
+            {
+              "id": "W5-R3",
+              "step": "Rewrite",
+              "target": "Main",
+              "prompt": "Perhaps Elena is studying in her room. (might)",
+              "options": [],
+              "key": "Elena might be studying in her room.",
+              "accepted": [
+                "She might be studying in her room."
+              ],
+              "reason": "\"Perhaps\" shows that it's possible. Is studying becomes might be studying.",
+              "rule": "deduction-continuous",
+              "hint": "Start with Elena. After the given modal, what is the base form of is? Keep studying."
+            },
+            {
+              "id": "W5-L1",
+              "step": "Light",
+              "target": "Light",
+              "prompt": "My cousin ___ me that the museum was free on Sundays.",
+              "options": [
+                "told",
+                "said"
+              ],
+              "key": "told",
+              "accepted": [],
+              "reason": "Me is a person, and tell needs a person after it: told me.",
+              "rule": "reported-say-tell",
+              "whyNot": {
+                "said": "\"Said\" does not go straight before a person. Use \"said that\" or \"told me that\"."
+              }
+            },
+            {
+              "id": "W5-L2",
+              "step": "Light",
+              "target": "Light",
+              "prompt": "Ivan: \"I have a new job.\" → Ivan said that he ___ (have) a new job.",
+              "options": [],
+              "key": "had",
+              "accepted": [
+                "has"
+              ],
+              "reason": "After said, the verb usually goes one step back: have becomes had.",
+              "rule": "reported-tense",
+              "hint": "After said, the verb usually goes one step back. What is the past of have?",
+              "acceptedWhy": {
+                "has": "The present is correct too, because Ivan probably still has the job."
+              }
+            },
+            {
+              "id": "W5-L3",
+              "step": "Light",
+              "target": "Light",
+              "prompt": "Put the words in order: She / me / told / that / late / the bus / was.",
+              "options": [],
+              "key": "She told me that the bus was late.",
+              "accepted": [],
+              "reason": "Use told + person + that + the information.",
+              "rule": "reported-say-tell",
+              "hint": "Who did she tell? Put the person straight after told, and then that."
+            },
+            {
+              "id": "W5-U1",
+              "step": "Use it",
+              "target": "Main",
+              "prompt": "There is a van outside your building, and there are big boxes on the stairs. Write 2 sentences. Guess what is happening, and give your reason. Use must, might or can't.",
+              "options": [],
+              "key": "A correct guess with must, might, may, could or can't, and a reason",
+              "accepted": [],
+              "reason": "AI checks the form and gives one correction."
+            },
+            {
+              "id": "W5-U2",
+              "step": "Use it",
+              "target": "Light",
+              "prompt": "Write 2 sentences about something a friend or a person in your family told you this week. Use said or told.",
+              "options": [],
+              "key": "Correct reported statements with said (that) or told + person",
+              "accepted": [],
+              "reason": "AI checks the form and gives one correction."
+            },
+            {
+              "id": "W5-V1",
+              "step": "Review (Week 3)",
+              "target": "Review",
+              "prompt": "You ___ use your phone in the exam. It's against the rules.",
+              "options": [
+                "don't have to",
+                "mustn't"
+              ],
+              "key": "mustn't",
+              "accepted": [],
+              "reason": "It's against the rules, so it isn't allowed.",
+              "rule": "prohibition-mustnt",
+              "whyNot": {
+                "don't have to": "\"Don't have to\" means it isn't necessary, but you can. Phones aren't allowed in the exam."
+              }
+            },
+            {
+              "id": "W5-V2",
+              "step": "Review (Week 4)",
+              "target": "Review",
+              "prompt": "The invitations ___ (send) to all the guests last week.",
+              "options": [],
+              "key": "were sent",
+              "accepted": [],
+              "reason": "The invitations did not send themselves, so use the past passive: were + past participle.",
+              "rule": "past-simple-passive",
+              "hint": "Someone else did the action last week. Use were and the past participle of send."
+            },
+            {
+              "id": "W5-E1",
+              "step": "Extra",
+              "target": "Extra",
+              "prompt": "That man ___ (must / be) a doctor. He's wearing a white coat, and the nurses are asking him questions.",
+              "options": [],
+              "key": "must be",
+              "accepted": [],
+              "reason": "The coat and the questions are good reasons, so the speaker is almost sure.",
+              "rule": "deduction-must",
+              "hint": "Which form of be comes after must? Do not add to."
+            },
+            {
+              "id": "W5-E2",
+              "step": "Extra",
+              "target": "Extra",
+              "prompt": "This bill ___ (can't / be) right. We only had two coffees, and it says £60.",
+              "options": [],
+              "key": "can't be",
+              "accepted": [],
+              "reason": "£60 is far too much for two coffees, so we're almost sure that it isn't true.",
+              "rule": "deduction-cant",
+              "hint": "Which form of be comes after can't?"
+            },
+            {
+              "id": "W5-E3",
+              "step": "Extra",
+              "target": "Extra",
+              "prompt": "I'm not sure where Nina is. She ___ (might / be) at the gym.",
+              "options": [],
+              "key": "might be",
+              "accepted": [
+                "may be",
+                "could be"
+              ],
+              "reason": "The speaker isn't sure, so it's only possible: might + base verb.",
+              "rule": "deduction-might",
+              "hint": "Which form of be comes after might?",
+              "acceptedWhy": {
+                "may be": "May also shows that something is possible.",
+                "could be": "Could also shows that something is possible."
+              }
+            }
+          ]
+        },
+        "ruleExamples": {
+          "deduction-must": [
+            "He must be tall. Look at those shoes!",
+            "They must have a lot of money."
+          ],
+          "deduction-might": [
+            "We might be late tonight.",
+            "This key could be for the garage."
+          ],
+          "deduction-cant": [
+            "She can't be sixteen. She drives a car.",
+            "This can't be real gold."
+          ],
+          "deduction-continuous": [
+            "He might be having a shower.",
+            "They can't be playing tennis in this snow."
+          ],
+          "deduction-subject": [
+            "It must be cold outside.",
+            "I think it might be too small."
+          ],
+          "reported-say-tell": [
+            "Pau said that the film was boring.",
+            "Pau told us that the film was boring."
+          ],
+          "reported-tense": [
+            "\"I like it.\" → He said that he liked it.",
+            "\"I'll help.\" → She said that she would help."
+          ],
+          "prohibition-mustnt": [
+            "You mustn't feed the animals.",
+            "You mustn't swim here."
+          ],
+          "past-simple-passive": [
+            "The letters were posted on Monday.",
+            "The cake was made by my aunt."
+          ]
+        },
+        "sayIt": [
+          {
+            "written": "It must be late.",
+            "said": "/ɪt ˈmʌs bi ˈleɪt/",
+            "tip": "The t in **must** usually disappears before **be**: \"muss be\". **be** is short."
+          },
+          {
+            "written": "It can't be right.",
+            "said": "/ɪt ˈkɑːnt bi ˈraɪt/",
+            "tip": "Stress **can't**, with a long vowel: \"kahnt\". The final t is often not heard."
+          },
+          {
+            "written": "It might be true.",
+            "said": "/ɪt ˈmaɪt bi ˈtruː/",
+            "tip": "**might** rhymes with night. The t is very short before **be**."
+          },
+          {
+            "written": "She could be sleeping.",
+            "said": "/ʃiː kəd bi ˈsliːpɪŋ/",
+            "tip": "**could** is weak: \"kuhd\". The l is silent. Stress **sleeping**."
+          },
+          {
+            "written": "She said that it was fine.",
+            "said": "/ʃiː ˈsed ðət ɪt wəz ˈfaɪn/",
+            "tip": "**said** rhymes with bed. **that** is weak: \"thuht\". **was** is weak too: \"wuhz\"."
+          },
+          {
+            "written": "He told me he was busy.",
+            "said": "/hiː ˈtəʊld mi hiː wəz ˈbɪzi/",
+            "tip": "Say the d in **told**. **me** is short, and **busy** starts like \"biz\"."
+          }
+        ],
+        "learnIt": [
+          {
+            "form": "must",
+            "use": "You're almost sure that it's true",
+            "example": "Their lights are off. They must be in bed.",
+            "forSpanishSpeakers": [
+              {
+                "wrong": "He must to be at work.",
+                "right": "He must be at work."
+              }
+            ],
+            "pattern": "must + base verb (no to, no -s)",
+            "picture": "almost-sure-yes"
+          },
+          {
+            "form": "might / may / could",
+            "use": "It's possible, but you aren't sure",
+            "example": "Try the kitchen. Your glasses might be there.",
+            "forSpanishSpeakers": [
+              {
+                "wrong": "Look in the garden. The cat can be there.",
+                "right": "Look in the garden. The cat might be there."
+              }
+            ],
+            "pattern": "might / may / could + base verb",
+            "picture": "maybe-true"
+          },
+          {
+            "form": "can't",
+            "use": "You're almost sure that it isn't true",
+            "example": "He can't be the manager. He only started today.",
+            "forSpanishSpeakers": [
+              {
+                "wrong": "That mustn't be the price.",
+                "right": "That can't be the price."
+              }
+            ],
+            "pattern": "can't + base verb. The opposite of must be is can't be.",
+            "picture": "almost-sure-no"
+          },
+          {
+            "form": "must / might / can't be + -ing",
+            "use": "A guess about something happening now. You may also read must have, might have or can't have + past participle, for guesses about the past: She must have left. You don't need to use this yet",
+            "example": "Listen! They must be practising a song.",
+            "forSpanishSpeakers": [
+              {
+                "wrong": "They must practising.",
+                "right": "They must be practising."
+              }
+            ],
+            "pattern": "modal + be + verb + -ing",
+            "picture": "maybe-true"
+          },
+          {
+            "form": "must: a rule or a guess?",
+            "use": "A rule says what is necessary. A guess says what is probably true",
+            "example": "Rule: You must wear a badge. Guess: You must know this city well.",
+            "forSpanishSpeakers": [
+              {
+                "wrong": "Must be cold outside.",
+                "right": "It must be cold outside.",
+                "note": "English needs a subject."
+              }
+            ],
+            "pattern": "Look at the situation: is it an order, or an idea from clues?",
+            "picture": "question"
+          },
+          {
+            "form": "said / told (Light)",
+            "use": "You report another person's words",
+            "example": "Omar said that he was busy. Omar told us that he was busy.",
+            "forSpanishSpeakers": [
+              {
+                "wrong": "He said me that he was busy.",
+                "right": "He told me that he was busy."
+              },
+              {
+                "wrong": "He told that he was busy.",
+                "right": "He said that he was busy."
+              }
+            ],
+            "pattern": "said (that) … / told + person (that) …",
+            "picture": "reported-words"
+          },
+          {
+            "form": "Verbs after said / told (Light)",
+            "use": "The verb usually goes one step back. If the fact is still true, the present is also correct: Ines said that she lives near the park",
+            "example": "\"I can't come.\" → Ines said that she couldn't come.",
+            "pattern": "is → was, don't → didn't, have → had, will → would, can → could. The person changes too: I → he / she.",
+            "picture": "reported-words"
+          }
+        ],
+        "sayItChecks": [
+          {
+            "id": "W5-S1",
+            "question": "Which do you hear?",
+            "options": [
+              "it must be",
+              "it might be"
+            ],
+            "answer": "it might be",
+            "audioText": "It might be true."
+          },
+          {
+            "id": "W5-S2",
+            "question": "Which do you hear?",
+            "options": [
+              "she said it was",
+              "she said it's"
+            ],
+            "answer": "she said it was",
+            "audioText": "She said it was fine."
+          }
+        ],
+        "rememberPlan": "From error cards; otherwise one Week 3 item (mustn't) and one Week 4 item (past passive), in new sentences."
+      }
+    }
+  ],
+  "reading": {
+    "textTypes": [
+      {
+        "week": 5,
+        "type": "Online help forum (one post, three replies and an update)",
+        "theme": "A strange message about a parcel"
+      }
+    ],
+    "weeks": [
+      {
+        "week": 5,
+        "title": "\"Is this parcel message real?\" (help forum)",
+        "description": "",
+        "predict": "Title: \"Is this parcel message real?\" First line: \"This morning I got a strange text on my phone.\" What might be strange about it?",
+        "text": "Is this parcel message real?\n\nNuria (Monday, 5.40 p.m.)\nHi everyone. This morning I got a strange text on my phone. It says that a parcel was sent to me last week, but I have to pay a delivery fee of £1.99 today. To pay, I have to click on a link and give my bank details. There's no sender's name, and the web address is full of numbers. At first, I thought it was a scam. But I'm waiting for some new boots, so it might be real. My flatmate told me that it looked suspicious. Does anyone know what I should do?\n\nCallum (5.52 p.m.)\nDon't pay! It must be a scam. You say the web address is full of numbers, so it can't be a real delivery company. Real companies use their name. Delete the message now.\n\nBeth (6.10 p.m.)\nI'm not so sure, Callum. Nuria is waiting for a parcel, so the message could be real. But don't click on the link, Nuria. First, contact the shop that sold you the boots. Use the phone number in your order email.\n\nGraham (7.25 p.m.)\nI work in a post office, and customers often show me messages like this. Our real messages always give a parcel number, and they never ask for bank details. Be careful with the word \"today\", too. It might be a trick to make you pay quickly, before you have time to think. My manager warned us about these texts last week. She said that five customers had paid the fee.\n\nNuria (Tuesday, 10.05 a.m.)\nThanks, everyone! I phoned the shop this morning. They told me that the parcel had already arrived. It was delivered to my neighbour's flat on Friday! So that text can't be about my boots, and I've deleted it. My neighbour forgot to tell me. He must be feeling a bit embarrassed!",
+        "questions": [
+          {
+            "id": "R5-G1",
+            "step": "Gist",
+            "question": "What is this forum page mainly about?",
+            "options": [
+              "a parcel that was delivered to a neighbour's flat",
+              "customers who paid a fee at a post office",
+              "people helping Nuria to decide what to do about a strange message"
+            ],
+            "key": "people helping Nuria to decide what to do about a strange message"
+          },
+          {
+            "id": "R5-D1",
+            "step": "Detail",
+            "question": "What does the message tell Nuria to do today?",
+            "options": [
+              "contact the shop that sold the boots",
+              "show the message at a post office",
+              "pay £1.99 for a delivery"
+            ],
+            "key": "pay £1.99 for a delivery"
+          },
+          {
+            "id": "R5-D2",
+            "step": "Detail",
+            "question": "Why does Nuria think the message might be real?",
+            "options": [
+              "Her flatmate said it looked fine.",
+              "She's waiting for some new boots.",
+              "It gives the sender's name."
+            ],
+            "key": "She's waiting for some new boots."
+          },
+          {
+            "id": "R5-D3",
+            "step": "Detail",
+            "question": "Why does Callum think the message is a scam?",
+            "options": [
+              "Nuria isn't waiting for a parcel.",
+              "The web address is full of numbers.",
+              "It came from a post office."
+            ],
+            "key": "The web address is full of numbers."
+          },
+          {
+            "id": "R5-D4",
+            "step": "Detail",
+            "question": "What does Beth tell Nuria to do first?",
+            "options": [
+              "contact the shop",
+              "delete the message",
+              "click on the link"
+            ],
+            "key": "contact the shop"
+          },
+          {
+            "id": "R5-D5",
+            "step": "Detail",
+            "question": "Real messages from Graham's post office always give a parcel number.",
+            "options": [
+              "True",
+              "False"
+            ],
+            "key": "True"
+          },
+          {
+            "id": "R5-D6",
+            "step": "Detail",
+            "question": "Where was Nuria's parcel when she phoned the shop?",
+            "options": [
+              "at Graham's post office",
+              "at the shop",
+              "at her neighbour's flat"
+            ],
+            "key": "at her neighbour's flat"
+          },
+          {
+            "id": "R5-I1",
+            "step": "Attitude",
+            "question": "What does Beth think of Callum's opinion?",
+            "options": [
+              "She isn't sure that he's right.",
+              "She completely agrees with him.",
+              "She's sure that he's wrong."
+            ],
+            "key": "She isn't sure that he's right."
+          },
+          {
+            "id": "R5-X1",
+            "step": "Language",
+            "question": "\"It must be a scam.\" What does Callum mean?",
+            "options": [
+              "He's almost sure that it's a scam.",
+              "He thinks it's possible that it's a scam, but he isn't sure.",
+              "He's almost sure that it isn't a scam."
+            ],
+            "key": "He's almost sure that it's a scam."
+          },
+          {
+            "id": "R5-X2",
+            "step": "Language",
+            "question": "Find the word in Graham's message that means \"something you do to make someone believe a lie\".",
+            "options": [],
+            "key": "trick",
+            "accepted": [
+              "a trick"
+            ]
+          }
+        ],
+        "respond": "What would you tell a friend who gets a message like this?"
+      }
+    ]
+  },
+  "listening": {
+    "weeks": [
+      {
+        "week": 5,
+        "title": "\"Switched On\" (radio phone-in)",
+        "description": "",
+        "speakers": "Kirsty, presenter (young, light Scottish accent); Gareth (middle-aged, light Welsh accent); Denise (older, light West Midlands accent). The accents must be light and clear for B1. The teacher chooses the final voices when the audio is made.",
+        "length": "346 spoken words, about 2 minutes 20 seconds.",
+        "predict": "Gareth has a problem with his smart speaker at night. What could it be?",
+        "script": "Kirsty: Welcome back to Switched On, the programme about technology and everyday life. Our next caller is Gareth. Hello, Gareth! What's the problem?\n\nGareth: Hi, Kirsty. It's my smart speaker. Every Friday night, it starts playing loud dance music in the kitchen. At three o'clock in the morning!\n\nKirsty: Oh no! Could it be your children?\n\nGareth: No, it can't be them. They don't live at home now. And it can't be my wife, because she's always asleep next to me.\n\nKirsty: Have you asked anyone for help?\n\nGareth: Yes, I called the helpline. The man told me that the speaker needed an update. So I installed the update, but it didn't help. The next Friday, the music came back.\n\nKirsty: Hmm. It might be a timer. People sometimes set one and then forget about it.\n\nGareth: I thought that too, but I've checked. There aren't any timers on it.\n\nKirsty: Well, let's ask our next caller. Denise, can you help Gareth?\n\nDenise: I think so! I had the same problem last year. At first, I thought my speaker had a virus, so I switched it off every night. Then one day, I was talking to my neighbour, and he said that he couldn't hear the music from his phone. Well, I could! It was playing in my living room! It turned out that his phone was still connected to my speaker. He'd used it once, at my birthday party.\n\nGareth: Wait a minute! My neighbour borrowed my speaker last month. He was having a party too!\n\nKirsty: Really? And does he stay up late?\n\nGareth: Well, he works in a nightclub on Fridays. He gets home at about three in the morning.\n\nKirsty: So he must be playing music on his phone when he gets home...\n\nGareth: ...and it's playing in my kitchen! He must be wondering why he can't hear it.\n\nDenise: It's easy to fix, Gareth. Look at the list of devices on your speaker, and delete his phone from it.\n\nGareth: I'll do it tonight. Thank you, Denise! My wife told me that we had a ghost!\n\nKirsty: No ghosts this time, Gareth. Just a neighbour who loves dance music!",
+        "questions": [
+          {
+            "id": "L5-G1",
+            "step": "Gist",
+            "question": "What are the speakers mainly trying to do?",
+            "options": [
+              "plan the music for a birthday party",
+              "explain how to install an update",
+              "find out why Gareth's speaker plays music at night"
+            ],
+            "key": "find out why Gareth's speaker plays music at night"
+          },
+          {
+            "id": "L5-D1",
+            "step": "Detail",
+            "question": "When does Gareth's speaker start playing music?",
+            "options": [
+              "every night",
+              "every time his neighbour has a party",
+              "every Friday night"
+            ],
+            "key": "every Friday night"
+          },
+          {
+            "id": "L5-D2",
+            "step": "Detail",
+            "question": "Why does Gareth say it can't be his wife?",
+            "options": [
+              "She doesn't live at home now.",
+              "She's asleep at that time.",
+              "She works in a nightclub."
+            ],
+            "key": "She's asleep at that time."
+          },
+          {
+            "id": "L5-D3",
+            "step": "Detail",
+            "question": "The update stopped the music.",
+            "options": [
+              "True",
+              "False"
+            ],
+            "key": "False (the music came back the next Friday)"
+          },
+          {
+            "id": "L5-D4",
+            "step": "Detail",
+            "question": "At first, what did Denise think was wrong with her speaker?",
+            "options": [
+              "It needed an update.",
+              "It had a timer on it.",
+              "It had a virus."
+            ],
+            "key": "It had a virus."
+          },
+          {
+            "id": "L5-D5",
+            "step": "Detail",
+            "question": "Why was there music in Denise's living room?",
+            "options": [
+              "Someone had set a timer on her speaker.",
+              "Her neighbour's phone was connected to her speaker.",
+              "She was having a birthday party."
+            ],
+            "key": "Her neighbour's phone was connected to her speaker."
+          },
+          {
+            "id": "L5-D6",
+            "step": "Detail",
+            "question": "What does Denise tell Gareth to do?",
+            "options": [
+              "delete his neighbour's phone from the speaker",
+              "install the update again",
+              "switch the speaker off every night"
+            ],
+            "key": "delete his neighbour's phone from the speaker"
+          },
+          {
+            "id": "L5-I1",
+            "step": "Attitude",
+            "question": "How does Gareth feel about Denise's advice?",
+            "options": [
+              "worried: he thinks it will be difficult",
+              "pleased: he wants to try it today",
+              "unsure: he wants to call the helpline again"
+            ],
+            "key": "pleased: he wants to try it today"
+          },
+          {
+            "id": "L5-X1",
+            "step": "Language",
+            "question": "\"The man told me that the speaker needed an update.\" What did the man say to Gareth?",
+            "options": [
+              "\"The speaker needs an update.\"",
+              "\"I've updated the speaker.\"",
+              "\"Does the speaker need an update?\""
+            ],
+            "key": "\"The speaker needs an update.\""
+          },
+          {
+            "id": "L5-X2",
+            "step": "Language",
+            "question": "Complete from the clip: \"He must ___ (2 words) why he can't hear it.\"",
+            "options": [],
+            "key": "be wondering"
+          }
+        ],
+        "respond": "What should Gareth say to his neighbour?"
+      }
+    ]
+  }
+}

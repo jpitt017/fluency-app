@@ -1,6 +1,6 @@
 import { LEARNER_MESSAGES } from '@/lib/curriculum/learner-messages.mjs';
 import { NextRequest, NextResponse } from 'next/server';
-import Groq from 'groq-sdk';
+import { createGroqClient } from '@/lib/b1b2/groq-client';
 import { createServerSupabase } from '@/utils/supabase/server';
 import { createAdminSupabase } from '@/utils/supabase/admin';
 import {
@@ -29,6 +29,7 @@ import { transcribeLearnerAudio } from '@/lib/b1b2/learner-transcription.mjs';
 import { logAiRequest, logTranscriptionBackup } from '@/lib/b1b2/observability';
 import { providerFailureResponse } from '@/lib/b1b2/provider-failure-response';
 import { currentLearnerWeek } from '@/lib/curriculum/current-week';
+import { checkWeekOpen } from '@/lib/curriculum/week-access';
 import { validDiscussAndDecide } from '@/lib/curriculum/discuss-decide.mjs';
 import { isAgreementSummary, isLikelyNonEnglishTurn } from '@/lib/b1b2/part3-partner-behaviour.mjs';
 import { composePart3PartnerReply, partnerReplyLogLabel } from '@/lib/b1b2/part3-partner-reply.mjs';
@@ -113,6 +114,13 @@ export async function POST(req: NextRequest) {
     const weekNumber = Number.isInteger(rawWeek) && rawWeek >= 1 && rawWeek <= 32
       ? rawWeek
       : await currentLearnerWeek();
+    // Before any AI check or saved turn; the page keeps the recording. Topics in
+    // Practice ("labs") are open for every published week.
+    const access = await checkWeekOpen({ client: supabase, userId: user.id, week: weekNumber, practice: form.get('source') === 'labs' });
+    if (!access.ok) {
+      statusCode = access.status;
+      return NextResponse.json({ error: access.error }, { status: statusCode, headers: NO_STORE });
+    }
     if (!audio || typeof audio.size !== 'number' || audio.size < 1 || audio.size > MAX_AUDIO_BYTES) {
       statusCode = 400;
       return NextResponse.json({ error: 'Choose a recording under 10 MB.' }, { status: 400, headers: NO_STORE });
@@ -190,7 +198,7 @@ export async function POST(req: NextRequest) {
     if (!process.env.GROQ_API_KEY) {
       throw Object.assign(new Error('Speech service is not configured'), { status: 401 });
     }
-    const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
+    const groq = createGroqClient({ apiKey: process.env.GROQ_API_KEY });
 
     // Allocate the durable key and reserve it before any AI call or upload, so
     // the Storage fence can authorise exactly this object.

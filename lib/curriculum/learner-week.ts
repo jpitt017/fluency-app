@@ -1,8 +1,9 @@
 import 'server-only';
-import details from '../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json';
-import listeningSupport from '../../supabase-b1-b2/content/curriculum/listening-support-weeks-01-04.json';
-import readingSupportContent from '../../supabase-b1-b2/content/curriculum/reading-support-weeks-01-04.json';
+import { weekDetails as details } from './content/week-details.mjs';
+import { listeningSupport } from './content/listening-support.mjs';
+import { readingSupport as readingSupportContent } from './content/reading-support.mjs';
 import vocabularyMeanings from './vocabulary-meanings.json';
+import { playedAudioUrl } from './cleaned-audio.mjs';
 import { projectSupport } from './listening-support.mjs';
 import { projectReadingSupport } from './reading-support.mjs';
 import type {
@@ -134,7 +135,8 @@ export async function loadLearnerWeek(number: number): Promise<LearnerWeek | nul
   const week = details.weeks.find((entry) => entry.number === number);
   const reading = details.reading.weeks.find((entry) => entry.week === number);
   const listening = details.listening.weeks.find((entry) => entry.week === number);
-  if (!week || !reading || !listening) return null;
+  // A week in preparation can have its grammar before its speaking and writing.
+  if (!week?.speaking || !week.writing || !reading || !listening) return null;
   const audio = await loadWeekAudio(number);
   const questionsFor = (fallback: typeof reading.questions): LearnerQuestion[] => {
     // Week 1–4 comprehension items are bundled with the server marking keys.
@@ -157,7 +159,7 @@ export async function loadLearnerWeek(number: number): Promise<LearnerWeek | nul
   };
   return {
     title: week.title, canDo: week.canDo,
-    shadowingChunks: week.speaking.shadowingChunks.map((chunk) => ({ text: chunk.chunk, note: chunk.listenFor, audioUrl: audio.sentenceAudio[chunk.chunk] ?? null })),
+    shadowingChunks: week.speaking.shadowingChunks.map((chunk) => ({ text: chunk.chunk, note: chunk.listenFor, audioUrl: playedAudioUrl(audio.sentenceAudio[chunk.chunk] ?? null) })),
     speakingPrompt: week.speaking.prompt, speakingLength: week.speaking.flow.record.match(/\b\d+[–-]\d+\s*s\b/)?.[0].replace(/\s*s$/, ' seconds') ?? null, cueCard: week.speaking.cueCard,
     speakingParts: rawWeekSpeaking.parts ?? null,
     writingPrompt: week.writing.prompt,

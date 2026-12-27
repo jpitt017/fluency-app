@@ -37,10 +37,11 @@ function load(rows, { cap = Infinity, flowError = false, publishedAudioUrl = nul
   };
   const modules = {
     'server-only': {},
-    '../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json': details,
-    '../../supabase-b1-b2/content/curriculum/speaking-support-weeks-01-04.json': support,
+    './content/week-details.mjs': { weekDetails: details },
+    './content/speaking-support.mjs': { speakingSupport: support },
     '@/utils/supabase/server': { createServerSupabase: async () => client },
     './speaking-support.mjs': { publicSpeakingSupport },
+    './pronunciation-support.mjs': {},
     // The published week row is where the recorded model URL lives; the bundled
     // curriculum JSON has no audio URLs at all.
     './syllabus-cache': {
@@ -166,4 +167,17 @@ test('a recording we did not hear is not one of the tries, and a try left after 
   const none = await load({ week_speaking_flows: [{ ...flow, first_versions: 0 }], week_speaking_attempts: [attempt],
     week_speaking_takes: [{ ...first, status: 'abandoned', feedback: { notHeard: true } }] });
   assert.equal(none.first, null);
+});
+
+test('the page counts only the checks that gave feedback', async () => {
+  const check = (id, status) => ({ id, user_id: USER, week_number: 1, take_id: FIRST, status });
+  const failed = ['a', 'b', 'c', 'd'].map((id) => check(id, 'failed'));
+  const page = async (checks, more = {}) => (await load({
+    week_speaking_flows: [{ ...flow, checks_used: 5, ...more }], week_speaking_attempts: [attempt],
+    week_speaking_takes: [first], week_speaking_checks: checks,
+  })).checksUsed;
+  assert.equal(await page([...failed, check('e', 'failed')]), 0, 'only AI failures: nothing is used');
+  assert.equal(await page([...failed, check('e', 'succeeded')]), 1);
+  const running = { active_check_id: 'e', active_since: new Date().toISOString() };
+  assert.equal(await page([...failed, check('e', 'reserved')], running), 1, 'a running check counts');
 });

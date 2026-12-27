@@ -1,6 +1,6 @@
 /**
  * Task 34e / F19 (W1 Writing retest, 13 Dec 2026) — "A change you got used to".
- * Real draft from the live retest. Same grammar misses as speaking (A1):
+ * From the live retest: the owner's own test text, not a learner's. Same grammar misses as speaking (A1):
  * past perfect order, used to + -ing, present perfect form, past simple in
  * narrative, would + to, collocation, and present continuous used for
  * duration-up-to-now.

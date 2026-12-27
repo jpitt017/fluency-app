@@ -160,7 +160,7 @@ export default function PlacementQuizClient({ questions, texts, learnerId = null
     return (
       <main className="mx-auto max-w-2xl px-4 pb-24 pt-12">
         <div className="rounded-2xl border border-stone-200 bg-white p-8 text-center">
-          <p className="text-sm text-stone-600">Placement questions are currently unavailable.</p>
+          <p className="text-sm text-stone-600">The level test is not available right now. Please try again later.</p>
           <Link href="/labs" className="mt-4 inline-block rounded-xl bg-indigo-700 px-4 py-2 text-xs font-semibold text-white">
             Open Practice →
           </Link>
@@ -371,7 +371,7 @@ export default function PlacementQuizClient({ questions, texts, learnerId = null
             English B1 → B2 · {questions.length} questions and a writing task
           </span>
           {stage === 'start' ? (
-            <h1 className="mt-2 text-2xl font-bold text-stone-900">Placement</h1>
+            <h1 className="mt-2 text-2xl font-bold text-stone-900">Level test</h1>
           ) : stage === 'quiz' ? (
             <div className="mt-2 flex items-center justify-between gap-2">
               <h1 className="text-xl font-bold text-stone-900">
@@ -396,7 +396,7 @@ export default function PlacementQuizClient({ questions, texts, learnerId = null
           <div className="space-y-5" data-testid="placement-start">
             <div className="space-y-2 text-sm leading-6 text-stone-700">
               <p className="font-semibold text-stone-900">
-                Placement · about 30 minutes · {questions.length} questions and a short piece of writing.
+                Level test · about 30 minutes · {questions.length} questions and a short piece of writing.
               </p>
               <p>Please don&apos;t use a dictionary or a translator.</p>
               <p>{ADULT_COURSE_TEXT}</p>

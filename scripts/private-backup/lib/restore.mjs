@@ -9,6 +9,7 @@ import { readRules } from './inspect.mjs';
 import { meter } from './seal.mjs';
 import { connection, programEnv, startProgram } from './programs.mjs';
 import { assertKey, assertTarget, LOCAL } from './restore-target.mjs';
+import { asPlainCommand, withoutCtrlZ } from './windows-text.mjs';
 
 /** Only psql and this function write to the database, and `storage` to the files. */
 async function withDatabase(target, work) {
@@ -59,6 +60,7 @@ export async function assertNewProject(target, key) {
 
 const SAFE_START = `
 begin;
+set local statement_timeout = 0;
 do $$ begin if ${USED} <> 0 then raise exception 'this project is NOT EMPTY, so nothing was changed'; end if; end $$;
 set local session_replication_role = replica;
 alter default privileges for role postgres in schema public revoke all on tables from anon, authenticated, service_role;
@@ -67,11 +69,12 @@ alter default privileges for role postgres in schema public revoke all on functi
 `;
 const name = (value) => `"${value.replaceAll('"', '""')}"`;
 
-/** Lines that only Supabase's own admin may run, or that already exist here. */
+/** Leave out lines that only Supabase's own admin may run, that already exist here, or that only psql knows. */
 export function adaptStructure(sql) {
   return sql.split('\n').map((line) => {
     if (/^CREATE SCHEMA "[a-z0-9_]+";$/.test(line)) return line.replace('CREATE SCHEMA', 'CREATE SCHEMA IF NOT EXISTS');
     if (/^ALTER DEFAULT PRIVILEGES FOR ROLE "supabase_admin" /.test(line)) return '';
+    if (/^\\(un)?restrict [A-Za-z0-9]+$/.test(line)) return '';
     if (/^(ALTER SCHEMA "public" OWNER|COMMENT ON SCHEMA "public")/.test(line)) return '';
     return line;
   }).join('\n');
@@ -91,9 +94,9 @@ async function restoreDatabase({ target, psql, list, open }) {
     }
     const parts = [];
     await open('structure.sql.gz.enc', [new Writable({ write(data, _encoding, done) { parts.push(data); done(); } })]);
-    await send(adaptStructure(Buffer.concat(parts).toString('utf8')));
+    await send(asPlainCommand(adaptStructure(Buffer.concat(parts).toString('utf8'))));
     await send('\nset local session_replication_role = replica;\n');
-    await open('rows.sql.gz.enc', [copy()]);
+    await open('rows.sql.gz.enc', [withoutCtrlZ(), copy()]);
     // Uploading the files changes these rows; the copy puts them back later.
     await send('\ncreate schema restore_work;\ncreate table restore_work.objects as table storage.objects;\n');
     // The commit is sent only now. If anything above stops, nothing is kept.

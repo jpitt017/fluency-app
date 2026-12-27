@@ -147,7 +147,8 @@ test('staff can play back another learner’s weekly recording from the teacher 
 
     const response = await page.goto('/teacher');
     expect(response?.status()).toBe(200);
-    const learnerButton = page.locator('aside button').filter({ hasText: data.learner.email.split('@')[0] }).first();
+    // The exact name: beside "0d streak", "e2e-pool-1" also reads as "e2e-pool-10".
+    const learnerButton = page.locator('aside button').filter({ has: page.getByText(data.learner.email.split('@')[0], { exact: true }) });
     await expect(learnerButton).toBeVisible();
     await learnerButton.click();
     await expect(page.getByRole('heading', { name: /Weekly speaking recordings/i })).toBeVisible();

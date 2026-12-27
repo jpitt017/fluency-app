@@ -24,6 +24,7 @@ import {
   SAY_IT_FILE,
   TRIAL_PREFIX,
   VOCAB_FILE,
+  assertCleanedKey,
   assertDeletableKeys,
   assertProbeObject,
   assertReviewKey,
@@ -99,13 +100,24 @@ export async function deleteReviewFiles(client, week, bucket = DEFAULT_REVIEW_BU
 }
 
 /**
- * Removes a released week's public copies from `course-audio`, so a revoke can
- * take the audio off the public bucket instead of leaving it lying there.
+ * Removes a released week's public LISTENING copies from `course-audio`, so a
+ * revoke can take the audio off the public bucket instead of leaving it lying there.
  */
 export async function deleteReleasedFiles(client, week) {
   const keys = assertDeletableKeys(trialObjectKeys(week), AUDIO_BUCKET);
   const { data, error } = await client.storage.from(AUDIO_BUCKET).remove(keys);
   if (error) throw new Error(`Could not delete week ${week} from ${AUDIO_BUCKET}: ${JSON.stringify(error)}`);
+  return (data ?? []).map((item) => item.name ?? item.path ?? '');
+}
+
+/** Removes one week's public SPEAKING clips, by exact name. Listening files are refused. */
+export async function deleteReleasedSpeakingFiles(client, week) {
+  assertTrialWeek(week);
+  const keys = ['model', 'shadowing-1', 'shadowing-2', 'shadowing-3']
+    .map((clip) => assertSpeakingTrackKey(`${TRIAL_PREFIX}speaking-week-${week}-${clip}.mp3`, AUDIO_BUCKET));
+  if (week === 4) keys.push(assertWeek4TalkKey(`${TRIAL_PREFIX}${WEEK_4_TALK_FILE}`));
+  const { data, error } = await client.storage.from(AUDIO_BUCKET).remove(keys);
+  if (error) throw new Error(`Could not delete the Week ${week} speaking clips from ${AUDIO_BUCKET}: ${JSON.stringify(error)}`);
   return (data ?? []).map((item) => item.name ?? item.path ?? '');
 }
 
@@ -173,7 +185,9 @@ export async function listReviewFiles(client, week, bucket = DEFAULT_REVIEW_BUCK
 export async function uploadToBucket(client, target) {
   const bucket = target.bucket ?? AUDIO_BUCKET;
   if (bucket === AUDIO_BUCKET) {
-    if (/^speaking-week-[1-4]-(?:model|shadowing-[1-3])\.mp3$/.test(target.key.slice(TRIAL_PREFIX.length))) {
+    if (target.key.endsWith('-cleaned.mp3')) {
+      assertCleanedKey(target.key, bucket);
+    } else if (/^speaking-week-[1-4]-(?:model|shadowing-[1-3])\.mp3$/.test(target.key.slice(TRIAL_PREFIX.length))) {
       assertSpeakingTrackKey(target.key, bucket);
     } else if (SAY_IT_FILE.test(target.key.slice(TRIAL_PREFIX.length))) {
       assertSayItKey(target.key, bucket);

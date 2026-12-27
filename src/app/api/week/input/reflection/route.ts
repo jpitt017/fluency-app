@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { LEARNER_MESSAGES } from '@/lib/curriculum/learner-messages.mjs';
 import { createServerSupabase } from '@/utils/supabase/server';
-import { readStoredCurrentWeek } from '@/lib/curriculum/stored-current-week';
+import { checkWeekOpen } from '@/lib/curriculum/week-access';
 import { saveInputReflection, type InputReflectionSkill } from '@/lib/curriculum/work-storage';
 
 type Body = { week?: unknown; skill?: unknown; response?: unknown };
@@ -23,9 +23,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'This reflection is outside the allowed length or week range.' }, { status: 400 });
   }
 
-  const currentWeek = await readStoredCurrentWeek(client, user.id);
-  if (currentWeek === null) return NextResponse.json({ error: 'Could not check your progress.' }, { status: 503 });
-  if (week > currentWeek) return NextResponse.json({ error: 'This week is not open yet.' }, { status: 403 });
+  const access = await checkWeekOpen({ client, userId: user.id, week: week });
+  if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
 
   const saved = await saveInputReflection(client, user.id, { week, skill, response });
   if (!saved.supported) {

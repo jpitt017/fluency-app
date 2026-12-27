@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { PRACTICE_TOOLS, practiceToolByKey, practiceToolHref, practiceToolHrefForHash } from '../../lib/curriculum/practice-tools.mjs';
+import { PRACTICE_TOOLS, practiceToolByKey, practiceToolHref, practiceToolHrefForHash, practiceToolText } from '../../lib/curriculum/practice-tools.mjs';
 import { taskBarNextText, weekEndTitle, weekNeededTasksDone } from '../../lib/curriculum/week-tasks.mjs';
 import { normalizeErrorPage } from '../../lib/observability/error-labels.mjs';
 
@@ -13,6 +13,15 @@ test('Practice has five tools, each with its own page that keeps the week', () =
   assert.equal(practiceToolHref('writing', 3), '/labs/writing?week=3');
   assert.equal(practiceToolByKey('toString'), null);
   assert.equal(practiceToolByKey('unknown'), null);
+});
+
+test('the speaking card gives the talk length of the learner\'s week', () => {
+  const speaking = practiceToolByKey('speaking');
+  for (const week of [1, 2, 3, 4, 5]) assert.equal(practiceToolText(speaking, week), 'Speak for 60–90 seconds and get feedback.');
+  assert.equal(practiceToolText(speaking, 6), 'Speak for 90 seconds and get feedback.');
+  assert.equal(practiceToolText(speaking, 7), 'Speak for 2 minutes and get feedback.');
+  assert.equal(practiceToolText(practiceToolByKey('writing'), 7), 'Choose a task and get feedback on your writing.');
+  assert.match(read('src/app/labs/page.tsx'), /\{practiceToolText\(tool, weekNumber\)\}/);
 });
 
 test('old Practice links open the page the section moved to', () => {

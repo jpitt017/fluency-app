@@ -8,6 +8,11 @@
  *   lib/b1b2/plan-phrase-guard.mjs protects.
  * - lib/curriculum/pronunciation-focus.json: each week's pronunciation focus
  *   and key phrases.
+ * - lib/curriculum/week-grammar-labels.json: the names of each week's grammar.
+ * - lib/curriculum/speaking-routes.json: each week's speaking plan.
+ *
+ * Words, key phrases and speaking plans come from published weeks only. After you change a
+ * week's status, run this again.
  *
  * Reading the course files in the browser put answer keys and model answers into
  * a script anyone can open. These lists give nothing away. Run this again after
@@ -17,6 +22,12 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { C1_BLOCKED_WORDS, tokenizeWords } from '../lib/b1b2/level-guard.mjs';
+import { speakingRoutes } from '../lib/curriculum/content/speaking-routes.mjs';
+import { vocabularyExercises } from '../lib/curriculum/content/vocabulary-exercises.mjs';
+import { weekDetails } from '../lib/curriculum/content/week-details.mjs';
+import { STRUCTURE_PROFILES } from '../lib/curriculum/week-grammar-profiles.mjs';
+import { splitLabels } from '../lib/curriculum/week-grammar-structures.mjs';
+import { isLearnerVisibleWeek } from '../lib/curriculum/week-content-status.mjs';
 import { DISCOURSE_MARKERS, FUNCTION_WORDS, wordsOf } from '../lib/b1b2/plan-phrase-guard.mjs';
 
 const read = (file) => JSON.parse(readFileSync(new URL(`../supabase-b1-b2/content/curriculum/${file}`, import.meta.url), 'utf8'));
@@ -33,12 +44,11 @@ function collectWords(value, into) {
   }
 }
 
-export function weekVocabularyWords() {
-  const exercises = read('vocabulary-exercises-weeks-01-04-v2.json').weeks;
-  return Object.fromEntries(read('weeks-01-04-details.json').weeks.map((week) => {
+export function weekVocabularyWords(details = weekDetails, exercises = vocabularyExercises) {
+  return Object.fromEntries(details.weeks.filter((week) => isLearnerVisibleWeek(week.number)).map((week) => {
     const words = new Set();
     collectWords([week.vocabulary, week.linkers, week.speaking?.usefulPhrases, week.writing?.usefulLanguage], words);
-    collectWords(exercises.find((entry) => entry.week === week.number), words);
+    collectWords(exercises.weeks.find((entry) => entry.week === week.number), words);
     return [week.number, [...words].sort()];
   }));
 }
@@ -101,14 +111,25 @@ function planStepWords(routesJson, labTopicsJson) {
 }
 
 export function planPhrases() {
-  const routes = read('speaking-routes-weeks-01-04.json');
   const topics = read('lab-topics.json');
-  return { chunks: planChunks(routes, topics, read('writing-lab-bank-draft.json')), stepWords: planStepWords(routes, topics) };
+  return { chunks: planChunks(speakingRoutes, topics, read('writing-lab-bank-draft.json')), stepWords: planStepWords(speakingRoutes, topics) };
+}
+
+export function publishedSpeakingRoutes(routes = speakingRoutes) {
+  return { weeks: routes.weeks.filter((week) => isLearnerVisibleWeek(week.week)) };
 }
 
 export function pronunciationFocus() {
   return Object.fromEntries(read('pronunciation-weeks-01-32.json').weeks
+    .filter((week) => isLearnerVisibleWeek(week.week))
     .map((week) => [week.week, { focus: week.focus, keyPhrases: (week.keyPhrases ?? []).map((item) => item.phrase).filter(Boolean) }]));
+}
+
+/** Grammar names only: the full outline has the themes and tasks of every week. */
+export function weekGrammarLabels() {
+  return Object.fromEntries(read('two-stage-syllabus.json').weeks
+    .map((week) => [week.number, { mainGrammar: week.mainGrammar, secondaryGrammar: week.secondaryGrammar,
+      ownProfile: [...splitLabels(week.mainGrammar), ...splitLabels(week.secondaryGrammar)].filter((label) => Object.hasOwn(STRUCTURE_PROFILES, label)) }]));
 }
 
 /** Each generated file, from the repository root, and what belongs in it. */
@@ -116,6 +137,8 @@ export const BROWSER_CONTENT = {
   'lib/b1b2/week-vocabulary-words.json': weekVocabularyWords,
   'lib/b1b2/plan-phrases.json': planPhrases,
   'lib/curriculum/pronunciation-focus.json': pronunciationFocus,
+  'lib/curriculum/week-grammar-labels.json': weekGrammarLabels,
+  'lib/curriculum/speaking-routes.json': publishedSpeakingRoutes,
 };
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

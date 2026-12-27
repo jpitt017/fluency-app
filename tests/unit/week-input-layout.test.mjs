@@ -105,7 +105,7 @@ test('reading and listening questions are one at a time, with a jumpable progres
   assert.match(pager, /role="progressbar"/);
   assert.match(pager, /aria-valuetext=\{`\$\{unit\} \$\{selectedIndex \+ 1\} of \$\{total\}`\}/);
   assert.match(pager, /role="tablist"/);
-  assert.match(pager, /aria-label=\{`Go to \$\{unitLower\} \$\{index \+ 1\} of \$\{total\}\$\{mark === undefined \? '' : mark \? ', right' : ', not right'\}`\}/);
+  assert.match(pager, /aria-label=\{`Go to \$\{unitLower\} \$\{index \+ 1\} of \$\{total\}\$\{mark === undefined \? '' : mark === UNSCORED \? ', done' : mark \? ', right' : ', not right'\}`\}/);
   assert.match(pager, /onTabKeyDown/);
   assert.match(pager, /hidden=\{position < 0 \|\| position !== selectedIndex\}/, 'panels stay mounted, so marks and reasons survive a jump');
   assert.match(pager, /unit = 'Item'/, 'grammar/vocabulary keep their Item wording');

@@ -92,8 +92,8 @@ weeks 5+ will quietly behave like an unscheduled week:
 - `src/app/api/participle/mark/route.ts` — a Participle-check answer is only
   stored for weeks 1–4, so history (and therefore next-session verb choice)
   stops growing outside the pilot weeks.
-- `src/app/api/week/sentence/example/route.ts` — the week query param is
-  matched with `/^[1-4]$/`.
+- `src/app/api/week/sentence/example/route.ts` — done: the week may be 1–32, and
+  the shared check `checkWeekOpen()` decides if it is open.
 - `lib/curriculum/week-sentence-practice.ts` — returns no support for a week
   above 4.
 - `lib/b1b2/week-speaking-recordings.mjs` — the Storage path pattern is
@@ -102,14 +102,16 @@ weeks 5+ will quietly behave like an unscheduled week:
   week 5+ recordings.
 - `lib/curriculum/listening-audio.ts` — play counting and track paths require
   `1 <= week <= 4`.
+- `lib/curriculum/part3-conversation.ts` — `week <= 4` decides which weeks load their
+  Part 3 discussion.
 - `lib/curriculum/learner-grammar.ts` — `weekNumber <= 4` decides whether "Use
   it" needs AI support; review it for 5+ rather than widening blindly.
 - `src/app/curriculum/weeks/[week]/page.tsx` — `weekNumber <= 4` gates the
   listening/reading `inputContent` block, so a week 5+ teacher preview loses
   those panels silently rather than failing.
 - `src/app/api/week/sentence/route.ts` and `.../sentence/example/route.ts` —
-  both read the `weeks-01-04-details.json` content file, so a week 5+ sentence
-  check has no item bank behind it even once the CHECKs are widened.
+  both read the course content loaders, so a week 5+ sentence check has no item
+  bank behind it until that week's content is added.
 - `scripts/lib/course-audio/speaking-trial.mjs` (`[1, 2, 3, 4]`) and
   `scripts/lib/course-audio/delete-guard.mjs` (`speaking-week-[1-4]-…`) — the
   authoring and delete-guard scripts for speaking clips are pinned to the pilot
@@ -129,13 +131,16 @@ run as proof about those, not about the app.
   after section 1–3 are done and the week's content exists: AGENTS.md requires
   `node scripts/check-week-content.mjs` to pass before a week is marked
   `ready`. Teachers and admins can already preview a draft week.
-- The learner content loaders read `weeks-01-04-details.json` and the other
-  `weeks-01-04-*` / `vocabulary-exercises-weeks-01-04-v2` files
-  (`lib/curriculum/details.ts`, `learner-week.ts`, `learner-grammar.ts`,
-  `learner-vocabulary*.ts`, `fixed-answer-feedback.ts`,
-  `lib/b1b2/level-guard.mjs`, the syllabus cache). Weeks 5+ need authored,
-  teacher-reviewed content and a syllabus row before the page stops saying
-  "coming soon".
+- Done: API routes refuse a closed week with `checkWeekOpen()`
+  (`lib/curriculum/week-access.ts`). A new route that takes a week must call it.
+- Done: the content loaders are in `lib/curriculum/content/`, and a new week
+  group is added there (`docs/CONTENT_PIPELINE.md` §4.1a). Weeks 5+ still need
+  authored, teacher-reviewed content and a syllabus row before the page stops
+  saying "coming soon".
+- The speaking plan card reads published weeks only
+  (`lib/curriculum/speaking-routes.json`), because it runs in the browser. A
+  teacher who previews a draft week sees the general plan lines there, until the
+  page sends the week's own plan from the server.
 - The AI level guards say "use only grammar from Weeks 1–4 or the current
   week"; extend that list as each new week is authored.
 - `docs/CONTENT_PIPELINE.md` §4 covers authoring Weeks 1–4; add the Weeks 5+

@@ -14,7 +14,8 @@ import WeekSavedSpeaking from '@/components/b1b2/WeekSavedSpeaking';
 import { weekSavedSpeakingItems } from '@/lib/curriculum/week-saved-speaking.mjs';
 import { getViewer } from '@/lib/b1b2/data';
 import { loadDraft, loadWritings, loadRecordings, loadInputReflections } from '@/lib/curriculum/work-storage';
-import { restorableWeeklyDrafts } from '@/lib/b1b2/writing-revision.mjs';
+import { restorableWeeklyDrafts, skippedWeeklyDraft } from '@/lib/b1b2/writing-revision.mjs';
+import { weeklyWritingDraft } from '@/lib/curriculum/week-done.mjs';
 import { loadTeacherFeedback } from '@/lib/curriculum/teacher-feedback';
 import { createServerSupabase } from '@/utils/supabase/server';
 import { createAdminSupabase } from '@/utils/supabase/admin';
@@ -255,6 +256,7 @@ async function writingTask(number: number, viewer: Viewer, details: WeekDetails,
   const weekGrammarIdeas = viewer.signedIn ? grammarWritingIdeas(sentencePractice, number) : [];
   const feedbackByTarget = feedbackByWork(savedWork.feedback);
   const writingComments = savedWork.writing.flatMap((item) => feedbackByTarget.get(`writing:${item.id}`) ?? []);
+  const skippedDraft = skippedWeeklyDraft(savedWork.writing, number);
   const writingFooter = <>
     {writingComments.length > 0 && <TeacherFeedbackCard items={writingComments.map((item) => ({ id: item.id, comment: item.comment, teacherName: item.teacherName, age: item.age }))} />}
         {!viewer.signedIn && <Link href={`/labs/writing?week=${number}`} className={ACTION_BUTTON_CLASS}>Start writing task</Link>}
@@ -265,9 +267,11 @@ async function writingTask(number: number, viewer: Viewer, details: WeekDetails,
     body: <WritingLab
           key={`${number}:${viewer.user?.id ?? 'guest'}`}
           weekTask={{ next, footer: writingFooter }}
-          initialDraft={writingDraft}
+          initialDraft={weeklyWritingDraft(writingDraft, savedWork.writing, number, {
+            minWords: details.writingWords[0], marked: Boolean(unlockedModels?.writing),
+          })}
           savedCount={savedWork.writing.length}
-          savedDrafts={restorableWeeklyDrafts(savedWork.writing, number, Boolean(unlockedModels?.writing))}
+          savedDrafts={skippedDraft ? [skippedDraft] : restorableWeeklyDrafts(savedWork.writing, number, Boolean(unlockedModels?.writing))}
           signedIn={viewer.signedIn}
           unlockedModel={unlockedModels?.writing ?? null}
           grammarIdeas={weekGrammarIdeas}
@@ -337,10 +341,11 @@ export default async function LearnerWeekTaskPage({ params }: TaskPageProps) {
       <Link href={`/week/${number}`} prefetch={false} className="flex min-h-11 min-w-0 items-center font-semibold text-primary"><span className="truncate">← Week {number}: {week.theme}</span></Link>
       <span className="shrink-0">{weekTaskMinutesText(task.minutes)}</span>
     </p>
+    {/* The scroll margin is the sticky header and the week link above: opening a step shows both in full. */}
     <section
       id={task.anchor}
       aria-label={view.regionLabel}
-      className="flex min-h-[calc(100dvh-8.5rem)] scroll-mt-20 flex-col rounded-card border border-line bg-white p-4 shadow-card sm:min-h-0 sm:p-6"
+      className="flex min-h-[calc(100dvh-8.5rem)] scroll-mt-29 flex-col rounded-card border border-line bg-white p-4 shadow-card sm:min-h-0 sm:p-6"
     >
       <h1 tabIndex={-1} data-route-heading className="text-heading font-semibold">{view.heading}</h1>
       <div id={`${task.anchor}-body`} className="mt-3 flex flex-1 flex-col gap-4">{view.body}</div>

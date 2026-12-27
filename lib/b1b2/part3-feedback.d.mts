@@ -8,7 +8,6 @@ export type Part3Correction = {
 };
 export type Part3Feedback = {
   questionsAsked: number;
-  optionsIntroduced: number;
   mentionedOptions: string[];
   decisionChecked: boolean;
   partnerDisagreed: boolean;
@@ -58,3 +57,4 @@ export function guardPart3Better<T extends { text: string; changes: Array<{ befo
   wordsToBetter: T,
   options?: { unclearWords?: string[] },
 ): { wordsToBetter: T | null; dropped: Array<{ before: string; after: string }> };
+export function decisionChecked(turns: string[], options?: string[]): boolean;

@@ -380,7 +380,8 @@ export interface XpEventRow {
 
 export interface HeaderSummary {
   signedIn: boolean;
-  band: LearnerBand;
+  /** The level test result in the test's own words; null before the test. */
+  level: string | null;
   role?: UserRole;
   /** Task 47: the account has confirmed it is 18 or over (auth metadata). */
   adultConfirmed?: boolean;
@@ -761,6 +762,10 @@ export interface TeacherRosterLearner {
     teacher_notes: string | null;
     teacher_pronunciation_note: string | null;
     created_at: string;
+    /** Read beside the roster RPC; absent if that read failed. */
+    week_number?: number | null;
+    part3?: boolean;
+    recordings?: import('./teacher-part3.mjs').Part3Recording[];
   }[];
   recent_writing: {
     id: string;

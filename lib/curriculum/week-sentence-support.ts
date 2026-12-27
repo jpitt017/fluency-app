@@ -1,6 +1,6 @@
 import 'server-only';
-import grammarSupport from '../../supabase-b1-b2/content/curriculum/grammar-use-it-support-weeks-01-04.json';
-import vocabularySupport from '../../supabase-b1-b2/content/curriculum/vocab-sentence-support-weeks-01-04.json';
+import { grammarSentences as grammarSupport } from './content/grammar-sentences.mjs';
+import { vocabularySentences as vocabularySupport } from './content/vocabulary-sentences.mjs';
 
 /** These are teaching examples, not marking keys. Only send one when requested. */
 export function grammarUseItSupport(week: number) {

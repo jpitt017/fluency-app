@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createServerSupabase } from '@/utils/supabase/server';
 import { isReportablePlay, isTrialWeek } from '@/lib/curriculum/listening-audio';
+import { checkWeekOpen } from '@/lib/curriculum/week-access';
 
 /**
  * Records how many times a learner has played a week's listening track.
@@ -24,11 +25,15 @@ export async function POST(request: Request) {
   if (!client || !user) return new NextResponse(null, { status: 204 });
 
   const body = (await request.json().catch(() => null)) as { week?: unknown; count?: unknown } | null;
-  if (!body || !isReportablePlay(body.week, body.count)) {
+  if (!body || !Number.isInteger(body.week)) {
     return NextResponse.json({ error: 'Please check that request.' }, { status: 400 });
   }
-
   const week = body.week as number;
+  const access = await checkWeekOpen({ client, userId: user.id, week });
+  if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
+  if (!isReportablePlay(week, body.count)) {
+    return NextResponse.json({ error: 'Please check that request.' }, { status: 400 });
+  }
   if (!isTrialWeek(week)) return NextResponse.json({ error: 'This track does not exist.' }, { status: 400 });
 
   // Logged, not stored. A user id and a count, no learner text.

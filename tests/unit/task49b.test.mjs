@@ -43,7 +43,7 @@ test('7.17: the practice checklist gives the real speaking time in every week', 
   const topics = read('supabase-b1-b2/content/curriculum/lab-topics.json') + read('supabase-b1-b2/content/curriculum/speaking-routes-weeks-01-04.json');
   assert.doesNotMatch(topics, /about a minute/);
   assert.match(topics, /60–90 seconds/);
-  assert.match(read('src/app/labs/[tool]/page.tsx'), /Speak for 60–90 seconds\./);
+  assert.match(read('src/app/labs/[tool]/page.tsx'), /`Speak for \$\{talkLength\(weekNumber\)\.text\}\. The app/);
 });
 
 test('7.18: 0.8× and 1×, and a linking example from the week’s own sentence', () => {
@@ -244,7 +244,7 @@ test('7.15, 7.53, 7.69: one home screen, with clear labels', () => {
   const dashboard = read('src/app/dashboard/page.tsx');
   assert.match(dashboard, /`Continue Week \$\{weekNumber\} · \$\{doneTasks\} of \$\{WEEK_TASKS\.length\} done`/);
   assert.match(dashboard, /Latest speaking/);
-  assert.match(dashboard, /oneLineSpeakingFeedback\(latestSpeaking\.feedback\)/);
+  assert.match(dashboard, /oneLineSpeakingFeedback\(latestSpeaking\.feedback, latestSpeaking\.turns\)/);
   assert.match(dashboard, /reviewed today/);
   assert.match(read('src/app/page.tsx'), /redirect\('\/dashboard'\)/);
 });
@@ -302,7 +302,7 @@ test('7.64: one "Done for today", "Practise anyway (5 cards)" and tomorrow\'s co
 
 test('7.20, 7.65: placement has a start screen, saves progress and gives a plain result', () => {
   const quiz = read('components/b1b2/PlacementQuizClient.tsx');
-  assert.match(quiz, /Placement · about 30 minutes · \{questions\.length\} questions and a short piece of writing\./);
+  assert.match(quiz, /Level test · about 30 minutes · \{questions\.length\} questions and a short piece of writing\./);
   assert.match(quiz, /Please don&apos;t use a dictionary or a translator\./);
   assert.match(quiz, /Your level: \{level\.level\}/);
   assert.deepEqual(Object.values(PLACEMENT_LEVELS).map((entry) => entry.level), ['Below B1', 'B1', 'B1+']);

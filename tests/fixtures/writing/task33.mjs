@@ -1,5 +1,6 @@
+// The owner's own test text, not a learner's.
 // Reconstructed from the five verbatim fragments supplied in Task 33.
-// The rest of the learner's original 97-word private draft was not supplied.
+// The rest of the original 97-word draft was not supplied.
 export const text = `Hi Alex,
 
 Welcom to the flat We is very happy that you are coming to live with us. Everyone have a diferent routine here. We have to take the bins out every Thursday and you must not leave bags in the hall.

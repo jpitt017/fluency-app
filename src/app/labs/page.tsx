@@ -5,7 +5,7 @@ import OpenPracticeToolFromHash from '@/components/b1b2/OpenPracticeToolFromHash
 import RefreshCurrentWeekOnVisit from '@/components/b1b2/RefreshCurrentWeekOnVisit';
 import { loadPageDeletionEpoch } from '@/lib/b1b2/page-deletion-epoch';
 import { loadPracticeWeek } from '@/lib/curriculum/practice-week';
-import { PRACTICE_TOOLS, practiceToolHref } from '@/lib/curriculum/practice-tools.mjs';
+import { PRACTICE_TOOLS, practiceToolHref, practiceToolText } from '@/lib/curriculum/practice-tools.mjs';
 
 export const dynamic = 'force-dynamic';
 
@@ -51,7 +51,7 @@ export default async function PracticePage({ searchParams }: { searchParams: Pro
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block text-body font-semibold text-ink">{tool.title}</span>
-                  <span className="mt-1 block text-small text-ink-soft">{tool.text}</span>
+                  <span className="mt-1 block text-small text-ink-soft">{practiceToolText(tool, weekNumber)}</span>
                 </span>
               </Link>
             </li>

@@ -58,15 +58,15 @@ test('the route requires an authenticated learner before invoking either checker
   const post = route.slice(route.indexOf('export async function POST'));
   const authIndex = post.indexOf('await client.auth.getUser()');
   const personalIndex = post.indexOf('return checkPersonalSentence(');
-  const rewriteIndex = post.indexOf('await enforceAiUsage(');
+  const rewriteIndex = post.indexOf('await decideOpenAnswer(');
   assert.ok(authIndex > 0 && personalIndex > authIndex && rewriteIndex > authIndex);
   assert.match(post, /status: 401/);
 });
 
 test('the route refuses a week that is not open yet', () => {
-  assert.match(route, /readStoredCurrentWeek/);
+  // What the shared check answers is tested in week-access-routes.test.mjs.
+  assert.match(route, /await checkWeekOpen\(/);
   assert.doesNotMatch(route, /refresh_current_week/);
-  assert.match(route, /This week is not open yet\./);
 });
 
 test('all three boxes and both personal versions are covered by Delete my data', () => {

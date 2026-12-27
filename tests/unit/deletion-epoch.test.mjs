@@ -1,4 +1,6 @@
+import { weekAccessFor } from '../helpers/week-access.mjs';
 import assert from 'node:assert/strict';
+import { groqClientModules } from '../helpers/groq-client-modules.mjs';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
@@ -167,12 +169,13 @@ test('transient speaking endpoints reject old tabs before reading audio or charg
   } }) }) }) };
   const modules = {
     'next/server': { NextResponse: { json: (body, init = {}) => ({ body, status: init.status ?? 200 }) } },
-    'groq-sdk': class {},
+    ...groqClientModules(),
     '@/utils/supabase/server': { createServerSupabase: async () => ({}) },
     '@/utils/supabase/admin': { createAdminSupabase: () => admin },
     '@/lib/b1b2/deletion-generation.mjs': { requireUploadEpochForFencedRequest },
     '@/lib/b1b2/data-deleted-elsewhere.mjs': deletedElsewhere,
     '@/lib/b1b2/transcription': { transcribeAudio: async () => { throw new Error('provider must not be called'); } },
+    '@/lib/curriculum/week-access': weekAccessFor(1),
     '@/lib/b1b2/ai-guard': { enforceAiUsage: async () => { quota += 1; return { allowed: true, userId: USER, headers: {} }; } },
     '@/lib/b1b2/feedback-schema': {},
     '@/lib/b1b2/speaking-evaluation': {}, '@/lib/b1b2/model-marks.mjs': {},
@@ -184,6 +187,7 @@ test('transient speaking endpoints reject old tabs before reading audio or charg
     '@/lib/curriculum/week-speaking-support': {},
     '@/lib/curriculum/week-models': {},
     '@/lib/b1b2/prompt-guard': { sanitizeLearnerText: () => ({ text: '' }) },
+    '@/lib/b1b2/talk-length.mjs': { talkPartLabel: () => '' },
     '@/lib/b1b2/speaking-part3.mjs': speakingPart3,
     '@/lib/b1b2/part3-feedback.mjs': { buildPart3Feedback: () => ({}) },
     '@/lib/b1b2/verbatim-transcription.mjs': verbatimTranscription,
@@ -284,12 +288,13 @@ test('live bug: a server-side epoch failure is 503 with a logged reason, never "
   let admin = null;
   const modules = {
     'next/server': { NextResponse: { json: (body, init = {}) => ({ body, status: init.status ?? 200 }) } },
-    'groq-sdk': class {},
+    ...groqClientModules(),
     '@/utils/supabase/server': { createServerSupabase: async () => ({}) },
     '@/utils/supabase/admin': { createAdminSupabase: () => admin },
     '@/lib/b1b2/deletion-generation.mjs': { requireUploadEpochForFencedRequest },
     '@/lib/b1b2/data-deleted-elsewhere.mjs': deletedElsewhere,
     '@/lib/b1b2/transcription': { transcribeAudio: async () => { throw new Error('provider must not be called'); } },
+    '@/lib/curriculum/week-access': weekAccessFor(1),
     '@/lib/b1b2/ai-guard': { enforceAiUsage: async () => { throw new Error('quota must not be charged'); } },
     '@/lib/b1b2/feedback-schema': {},
     '@/lib/b1b2/speaking-evaluation': {}, '@/lib/b1b2/model-marks.mjs': {},
@@ -301,6 +306,7 @@ test('live bug: a server-side epoch failure is 503 with a logged reason, never "
     '@/lib/curriculum/week-speaking-support': {},
     '@/lib/curriculum/week-models': {},
     '@/lib/b1b2/prompt-guard': { sanitizeLearnerText: () => ({ text: '' }) },
+    '@/lib/b1b2/talk-length.mjs': { talkPartLabel: () => '' },
     '@/lib/b1b2/speaking-part3.mjs': speakingPart3,
     '@/lib/b1b2/part3-feedback.mjs': { buildPart3Feedback: () => ({}) },
     '@/lib/b1b2/verbatim-transcription.mjs': verbatimTranscription,

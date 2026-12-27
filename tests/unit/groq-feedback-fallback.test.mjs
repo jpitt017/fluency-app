@@ -56,3 +56,46 @@ test('speaking: the routes are told when the marks are not real', async () => {
     assert.match(readFileSync(`src/app/api/${route}/route.ts`, 'utf8'), /if \(evaluation\.marked === false\) throw new NoFeedbackError\(\);/);
   }
 });
+
+const [SMALL, LARGE] = ['openai/gpt-oss-20b', 'openai/gpt-oss-120b'];
+const short = (answers, params = {}) => {
+  const calls = [];
+  const client = { chat: { completions: { create: async (call) => {
+    calls.push(call);
+    const answer = answers[calls.length - 1];
+    if (answer instanceof Error) throw answer;
+    return reply(answer);
+  } } } };
+  return { calls, result: createGroqJsonCompletion(client, { messages: options.messages, ...params }) };
+};
+
+test('short checks: the last backup is the other gpt-oss model, after the same three tries', async () => {
+  for (const [model, main, backup] of [[undefined, SMALL, LARGE], [SMALL, SMALL, LARGE], [LARGE, LARGE, SMALL]]) {
+    const { calls, result } = short(['not JSON', '', '{"ok":true}'], { model, maxCompletionTokens: 512 });
+    const answer = await result;
+    assert.deepEqual(calls.map((call) => call.model), [main, main, backup]);
+    assert.equal(answer.modelUsed, backup);
+    assert.deepEqual(answer.parsed, { ok: true });
+    assert.deepEqual([answer.promptTokens, answer.completionTokens], [6, 9]);
+    const last = calls[2];
+    assert.equal(last.reasoning_effort, 'low');
+    assert.equal(last.include_reasoning, false);
+    assert.equal(last.max_completion_tokens, 4096);
+    assert.deepEqual(last.response_format, { type: 'json_object' });
+  }
+});
+
+test('short checks: a caller that needs more tokens keeps them on the last backup', async () => {
+  const { calls, result } = short(['', '', '{"ok":true}'], { maxCompletionTokens: 6000 });
+  await result;
+  assert.equal(calls[2].max_completion_tokens, 6000);
+});
+
+test('short checks: a good answer needs one call, and there is never a fourth try', async () => {
+  const good = short(['{"ok":true}']);
+  assert.equal((await good.result).modelUsed, SMALL);
+  assert.equal(good.calls.length, 1);
+  const bad = short(['', '', new Error('backup is down'), '{"ok":true}']);
+  await assert.rejects(bad.result, /backup is down/);
+  assert.equal(bad.calls.length, 3);
+});

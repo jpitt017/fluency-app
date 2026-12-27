@@ -13,8 +13,8 @@ export default function OfflinePage() {
       <div className="w-full space-y-4 rounded-2xl border border-stone-200 bg-white p-8 text-center">
         <h1 className="text-xl font-bold text-stone-900">You are offline</h1>
         <p className="text-sm leading-6 text-stone-700">
-          Pages you already opened are still here. New lessons and AI feedback need a
-          connection, so they will work again when you are back online.
+          Lessons and AI feedback need a connection. They will work again when you are
+          back online.
         </p>
         <p className="text-xs text-stone-500">
           Your writing is saved in this browser and sent when you reconnect. Recordings are

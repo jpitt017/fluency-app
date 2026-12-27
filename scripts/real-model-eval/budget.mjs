@@ -11,6 +11,7 @@ export const PRICES = Object.freeze({
 });
 
 export const STOP_MESSAGES = Object.freeze({
+  requests: 'STOPPED: this test reached its limit of requests.',
   budget: 'STOPPED: the next request could pass this test\'s budget, so it was not sent.',
   spend_limit: "STOPPED: Groq's spend limit is reached. The live app uses the same Groq account, so its feedback can fail too. Raise the limit or wait for it to reset in the Groq console, then start the test again.",
   rate_limit: "STOPPED: Groq's rate limit is still reached after several waits. The live app shares this limit. Start the test again later.",

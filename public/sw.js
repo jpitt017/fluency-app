@@ -14,11 +14,11 @@
  *    static assets and the public offline page are cached, and network-first is
  *    used for navigations so a deploy is picked up immediately.
  *
- * Bump CACHE_NAME whenever the precache list or the caching rules change: the
+ * Bump CACHE_NAME whenever the precache list, the offline page's text or the caching rules change: the
  * activate handler deletes every cache whose name is not the current one.
  */
 
-const CACHE_NAME = 'fluency-studio-v3';
+const CACHE_NAME = 'fluency-studio-v4';
 
 /** Public, static, and safe to serve from cache. Every entry must return 200. */
 const PRECACHE_URLS = [

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { UPDATE_PASSWORD_PATH } from '../../lib/auth/email-links.mjs';
+import { weeklyWritingState } from '../../lib/curriculum/week-done.mjs';
 import { addTeacherActivity, finishedWeeks, lastActiveText, weeksFinishedText } from '../../lib/b1b2/teacher-activity.mjs';
 
 const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
@@ -94,6 +95,9 @@ test('4: a week is finished with speaking, writing, and reading or listening, in
   assert.deepEqual(finishedWeeks({ speaking: [33], writing: [33], input: [33] }), []);
 });
 
+const minimum = () => 120;
+const LONG_ENOUGH = 'word '.repeat(60);
+
 test('4: the teacher page gets the newest day and the finished weeks of each learner', async () => {
   const admin = fakeAdmin({
     // 23:30 in London on 23 December is already 24 December in Madrid.
@@ -103,8 +107,8 @@ test('4: the teacher page gets the newest day and the finished weeks of each lea
       { user_id: 'b', week_number: 1, skill: 'speaking' }, { user_id: 'b', week_number: 1, skill: 'writing' },
     ],
     writing_submissions: [
-      { id: '1', user_id: 'a', week_number: 1, status: 'evaluated', created_at: '2026-12-02T10:00:00Z' },
-      { id: '2', user_id: 'a', week_number: 17, status: 'evaluated', created_at: '2026-12-03T10:00:00Z' },
+      { id: '1', user_id: 'a', week_number: 1, body: LONG_ENOUGH, status: 'evaluated', created_at: '2026-12-02T10:00:00Z' },
+      { id: '2', user_id: 'a', week_number: 17, body: LONG_ENOUGH, status: 'evaluated', created_at: '2026-12-03T10:00:00Z' },
       { id: '3', user_id: 'b', week_number: 1, status: 'draft', created_at: '2026-12-04T10:00:00Z' },
     ],
     week_input_submissions: [
@@ -114,7 +118,7 @@ test('4: the teacher page gets the newest day and the finished weeks of each lea
   });
   const [a, b, c] = await addTeacherActivity(admin, [
     { user_id: 'a', last_active_on: '2026-12-20' }, { user_id: 'b', last_active_on: '2026-12-22' }, { user_id: 'c', last_active_on: null },
-  ]);
+  ], minimum);
   assert.equal(a.last_active_day, '2026-12-24');
   assert.deepEqual(a.weeks_finished, [1, 17]);
   assert.equal(b.last_active_day, '2026-12-22', 'the profile date still counts');
@@ -122,10 +126,42 @@ test('4: the teacher page gets the newest day and the finished weeks of each lea
   assert.equal(c.last_active_day, null);
 });
 
+test('4: a weekly text counts for the teacher exactly when it counts for the learner, in all 32 weeks', async () => {
+  const all = Array.from({ length: 32 }, (_, index) => index + 1);
+  // Every week has its own minimum here, so a fixed number would fail.
+  const minWordsFor = (week) => 100 + week;
+  const needed = (week) => Math.ceil(minWordsFor(week) / 2);
+  const text = (user_id, week, words) => ({ id: `${user_id}${week}`, user_id, week_number: week, body: 'word '.repeat(words), status: 'evaluated', created_at: '2026-12-25T10:00:00Z' });
+  const users = ['enough', 'short', 'before', 'marker'];
+  const writing_submissions = all.flatMap((week) => [text('enough', week, needed(week)), text('short', week, needed(week) - 1), text('before', week, 5)]);
+  const marks = all.flatMap((week) => ['before', 'marker'].map((user_id) => ({ user_id, week_number: week, skill: 'writing' })));
+  const admin = fakeAdmin({
+    writing_submissions,
+    week_output_submissions: [...marks, ...users.flatMap((user_id) => all.map((week) => ({ user_id, week_number: week, skill: 'speaking' })))],
+    week_input_submissions: users.flatMap((user_id) => all.map((week) => ({ user_id, week_number: week, skill: 'reading' }))),
+  });
+  const seen = Object.fromEntries((await addTeacherActivity(admin, users.map((user_id) => ({ user_id })), minWordsFor))
+    .map((learner) => [learner.user_id, learner]));
+  assert.deepEqual(seen.enough.weeks_finished, all, 'half of the minimum counts');
+  assert.deepEqual(seen.short.weeks_finished, [], 'one word fewer does not');
+  assert.deepEqual(seen.before.weeks_finished, all, 'a short text marked done before the rule stays done');
+  assert.deepEqual(seen.marker.weeks_finished, [], 'a marker with no text is still not work');
+  // The same answers as the learner's own page.
+  for (const user_id of users) for (const week of all) {
+    const learnerSees = weeklyWritingState(writing_submissions.filter((row) => row.user_id === user_id), week, {
+      minWords: minWordsFor(week), marked: marks.some((row) => row.user_id === user_id && row.week_number === week),
+    }).done;
+    assert.equal(seen[user_id].weeks_finished.includes(week), learnerSees, `${user_id}, week ${week}`);
+  }
+  assert.doesNotMatch(JSON.stringify(seen), /word/, 'the text itself never reaches the page');
+  assert.match(read('src/app/teacher/page.tsx'), /addTeacherActivity\(createAdminSupabase\(\), learners, weeklyWritingMinimum\)/);
+  assert.match(read('lib/curriculum/week-progress.ts'), /weeklyWritingState\(writingRows, week, \{\s*minWords: weeklyWritingMinimum\(week\)/);
+});
+
 test('4: a quiet learner is found even when others have hundreds of newer rows', async () => {
   const busy = Array.from({ length: 600 }, () => ({ user_id: 'busy', created_at: '2026-12-24T10:00:00Z' }));
   const admin = fakeAdmin({ week_grammar_attempts: [...busy, { user_id: 'quiet', created_at: '2026-12-05T10:00:00Z' }] });
-  const [, quiet] = await addTeacherActivity(admin, [{ user_id: 'busy' }, { user_id: 'quiet' }]);
+  const [, quiet] = await addTeacherActivity(admin, [{ user_id: 'busy' }, { user_id: 'quiet' }], minimum);
   assert.equal(quiet.last_active_day, '2026-12-05');
 });
 
@@ -133,10 +169,10 @@ test('4: rows after the first 1,000 count too', async () => {
   const filler = Array.from({ length: 1000 }, () => ({ user_id: 'a', week_number: 2, skill: 'reading' }));
   const admin = fakeAdmin({
     week_output_submissions: [{ user_id: 'b', week_number: 1, skill: 'speaking' }],
-    writing_submissions: [{ id: '1', user_id: 'b', week_number: 1, status: 'evaluated', created_at: '2026-12-02T10:00:00Z' }],
+    writing_submissions: [{ id: '1', user_id: 'b', week_number: 1, body: LONG_ENOUGH, status: 'evaluated', created_at: '2026-12-02T10:00:00Z' }],
     week_input_submissions: [...filler, { user_id: 'b', week_number: 1, skill: 'reading' }],
   });
-  const [, b] = await addTeacherActivity(admin, [{ user_id: 'a' }, { user_id: 'b' }]);
+  const [, b] = await addTeacherActivity(admin, [{ user_id: 'a' }, { user_id: 'b' }], minimum);
   assert.deepEqual(b.weeks_finished, [1]);
 });
 
@@ -144,10 +180,10 @@ test('4: a failed read says "Not available", never "None yet"', async () => {
   const quietConsole = console.error;
   console.error = () => {};
   try {
-    const [learner] = await addTeacherActivity(fakeAdmin({}, ['week_speaking_takes', 'week_input_submissions']), [{ user_id: 'a', last_active_on: '2026-12-20' }]);
+    const [learner] = await addTeacherActivity(fakeAdmin({}, ['week_speaking_takes', 'week_input_submissions']), [{ user_id: 'a', last_active_on: '2026-12-20' }], minimum);
     assert.equal(lastActiveText(learner.last_active_day), 'Not available');
     assert.equal(weeksFinishedText(learner.weeks_finished), 'Not available');
-    const [noKey] = await addTeacherActivity(null, [{ user_id: 'a' }]);
+    const [noKey] = await addTeacherActivity(null, [{ user_id: 'a' }], minimum);
     assert.equal(weeksFinishedText(noKey.weeks_finished), 'Not available');
   } finally { console.error = quietConsole; }
   assert.equal(lastActiveText('2026-12-24'), '24 December 2026');

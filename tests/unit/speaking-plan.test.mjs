@@ -17,12 +17,14 @@ import {
   PART2_LISTEN_COPY,
   PART2_PLAN_COPY,
   PART2_HEADER,
+  PART2_RECORD_HEADER,
   PART3_INTERACTION_NOTES,
   PART3_REPORT_PROMPT,
   PLAN_GOALS,
   PLAN_STRUCTURES,
   SELF_CHECK_ITEMS,
   SELF_CHECK_RATINGS,
+  part2PlanGoal,
   part3InteractionNote,
   part3PlanGoal,
   planKeyPhrases,
@@ -41,7 +43,9 @@ test('the plan card structure and goal lines are fixed and never repeat the task
   assert.equal(planStructureLine('part3'), 'suggest, react, decide');
   assert.equal(planStructureLine('nope'), null);
 
-  assert.match(PLAN_GOALS.part2, /60–90 second long turn/);
+  for (const week of [1, 2, 3, 4, 5]) assert.equal(part2PlanGoal(week), 'record one clear 60–90 second long turn that covers the main points');
+  assert.match(part2PlanGoal(6), /one clear 90-second long turn/);
+  assert.match(part2PlanGoal(7), /one clear 2-minute long turn/);
   // The goal is generic on purpose: the cue card and the decision task already
   // have their own place on the page, and every week (1–32) shares one card.
   assert.equal(part3PlanGoal({ decisionTask: 'Pick the best two.' }), PLAN_GOALS.part3Discuss);
@@ -293,7 +297,14 @@ test('every authored week has a clearer prompt, a 4–5 step route and an after-
 });
 
 test('the shared speaking wording rules are fixed copy', () => {
-  assert.equal(PART2_HEADER(3), 'Part 2 · Your talk · 60–90 seconds · Counts for Week 3');
+  for (const week of [1, 2, 3, 4, 5]) {
+    assert.equal(PART2_HEADER(week), `Part 2 · Your talk · 60–90 seconds · Counts for Week ${week}`);
+    assert.equal(PART2_RECORD_HEADER(week), '2. Record · 60–90 seconds');
+  }
+  assert.equal(PART2_HEADER(6), 'Part 2 · Your talk · 90 seconds · Counts for Week 6');
+  assert.equal(PART2_HEADER(7), 'Part 2 · Your talk · 2 minutes · Counts for Week 7');
+  assert.equal(PART2_RECORD_HEADER(6), '2. Record · 90 seconds');
+  assert.equal(PART2_RECORD_HEADER(32), '2. Record · 2 minutes');
   assert.equal(PART2_PLAN_COPY, 'Plan (1 minute). Write 1–2 key words for each point, not sentences.');
   assert.equal(
     PART2_LISTEN_COPY,
@@ -329,6 +340,7 @@ test('Part 2 has an optional 1-minute planning timer (Task 49, 1.16)', async () 
 test('the week surfaces use the route wording, and Part 1 stays out of the week count', () => {
   const weekSupport = read('components/b1b2/WeekSpeakingSupport.tsx');
   assert.ok(weekSupport.includes('{PART2_HEADER(week)}'));
+  assert.ok(weekSupport.includes('{PART2_RECORD_HEADER(week)}'));
   assert.ok(weekSupport.includes('{PART2_PLAN_COPY}'));
   assert.ok(weekSupport.includes('{first && <p className="text-sm text-stone-600">{PART2_LISTEN_COPY}</p>}'));
   assert.ok(weekSupport.includes('route={speakingRouteForWeek(week)}'));

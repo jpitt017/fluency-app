@@ -3,6 +3,7 @@ import { BookA, BookOpen, Headphones, KeyRound, Mic, PenLine, Puzzle, type Lucid
 import {
   WEEK_TASKS,
   weekTaskHref,
+  weekTaskLeftText,
   weekTaskMinutesText,
   weekTaskNeededText,
   weekTaskStatus,
@@ -70,6 +71,7 @@ export default function WeekTaskCards({
           const item = progress[task.key as WeekTaskKey];
           const Icon = ICONS[task.key as WeekTaskKey];
           const status = weekTaskStatus(item);
+          const left = weekTaskLeftText(item);
           const needed = unlockLead && !item.done ? weekTaskNeededText(task.key) : null;
           const percent = item.done ? 100 : item.total ? Math.round((item.itemsAnswered / item.total) * 100) : 0;
           return (
@@ -90,7 +92,7 @@ export default function WeekTaskCards({
                   </span>
                   <span className="mt-1 block text-small text-ink-soft">
                     {weekTaskMinutesText(task.minutes)}
-                    {!item.done && item.itemsAnswered > 0 && item.total > 0 && ` · ${item.itemsAnswered} of ${item.total} done`}
+                    {left && ` · ${left}`}
                   </span>
                   <span aria-hidden="true" className="mt-2 block h-1.5 overflow-hidden rounded-full bg-line">
                     <span className={`block h-full rounded-full ${item.done ? 'bg-success' : 'bg-primary'}`} style={{ width: `${percent}%` }} />

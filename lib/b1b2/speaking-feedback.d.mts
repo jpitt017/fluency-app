@@ -43,7 +43,6 @@ export type ShortSpeakingFeedback = {
   /** Part 3-only claims checked against the learner/partner transcript. */
   part3Feedback?: {
     questionsAsked: number;
-    optionsIntroduced: number;
     mentionedOptions: string[];
     decisionChecked: boolean;
     partnerDisagreed: boolean;

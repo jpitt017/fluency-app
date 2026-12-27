@@ -1,12 +1,15 @@
 import { NextResponse } from 'next/server';
 import { createServerSupabase } from '@/utils/supabase/server';
-import { checkReviewPracticeItem } from '@/lib/curriculum/review-enrichment';
+import { checkReviewPracticeItem, reviewPracticeItemWeek } from '@/lib/curriculum/review-enrichment';
+import { reviewPracticeAnswer } from '@/lib/curriculum/review-practice-answer';
+import { checkWeekOpen } from '@/lib/curriculum/week-access';
 
 const NO_STORE = { 'Cache-Control': 'no-store' };
 
 /**
- * Deterministic (zero-AI) checker for extra practice items shown inside Review
- * ("Practise this rule" and "Practise this"). Never changes card scheduling or
+ * Checker for extra practice items shown inside Review ("Practise this rule"
+ * and "Practise this"). Choices and gaps use no AI; a whole sentence that is
+ * not proven right or wrong goes to the same AI check as the card. Never changes card scheduling or
  * writes to the database.
  */
 export async function POST(request: Request) {
@@ -21,7 +24,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Sign in to practise.' }, { status: 401, headers: NO_STORE });
   }
 
-  const body = (await request.json().catch(() => null)) as { itemId?: unknown; answer?: unknown } | null;
+  const body = (await request.json().catch(() => null)) as { itemId?: unknown; answer?: unknown; again?: unknown } | null;
   if (
     !body ||
     typeof body.itemId !== 'string' ||
@@ -33,6 +36,16 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Please check your answer.' }, { status: 400, headers: NO_STORE });
   }
 
+  const itemWeek = reviewPracticeItemWeek(body.itemId);
+  if (itemWeek === null) {
+    return NextResponse.json({ error: 'This practice item is not available.' }, { status: 404, headers: NO_STORE });
+  }
+  // The reply shows the correct sentence, so the week must be open: the same rule
+  // as the weekly exercises. A Review card is no proof, because a learner's own
+  // account may add cards to the table.
+  const access = await checkWeekOpen({ client: supabase, userId: user.id, week: itemWeek });
+  if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status, headers: NO_STORE });
+
   const result = checkReviewPracticeItem(body.itemId, body.answer);
   if (!result) {
     return NextResponse.json({ error: 'This practice item is not available.' }, { status: 404, headers: NO_STORE });
@@ -41,5 +54,13 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: result.error }, { status: 400, headers: NO_STORE });
   }
 
-  return NextResponse.json(result, { headers: NO_STORE });
+  const checked = await reviewPracticeAnswer({
+    client: supabase,
+    itemId: body.itemId.trim(),
+    answer: body.answer.trim(),
+    marked: result,
+    again: body.again === true,
+  });
+  if ('response' in checked) return checked.response;
+  return NextResponse.json(checked.result, { headers: { ...checked.headers, ...NO_STORE } });
 }

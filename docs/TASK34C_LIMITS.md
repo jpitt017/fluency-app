@@ -21,7 +21,7 @@ message says so, and says roughly how long it is until the reset:
 
 ## Unit cost per endpoint
 
-Every endpoint is one request, so one unit:
+Every AI request costs one unit, except Part 3:
 
 | Endpoint | Units |
 |---|---:|
@@ -32,6 +32,8 @@ Every endpoint is one request, so one unit:
 | `/api/writing/correct` | 1 |
 | `/api/review/check-rewrite` | 1 |
 | `/api/mediation/feedback` | 1 |
+| `/api/week/saved-words` | 1, when the AI writes a meaning |
+| `/api/week/sentence` | 1, when the AI checks the sentence |
 | `/api/speaking/part3/turn` | 4, on the first turn of a conversation only |
 
 Later turns of the same Part 3 conversation are authorised with `units: 0`: the

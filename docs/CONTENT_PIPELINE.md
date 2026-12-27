@@ -9,7 +9,7 @@ transcribed from the November 2026 course syllabus PDF.
 
 The document holds:
 
-- `course` and `placement` — audience, pace, 24-question placement test and outcomes
+- `course` and `placement` — audience, pace, 24-question Level test (`placement` in the code) and outcomes
 - `stages` — two 16-week / 52-hour stages with their phase descriptions
 - `weeks` — all 32 themes, main grammar, light/recycled grammar and skills focus
 - `weeklyTasks` — the nine-row weekly task template with requirement levels
@@ -35,6 +35,10 @@ CI whenever curriculum content is edited.
 ```bash
 npm run build:syllabus-seed
 ```
+
+**`0019` is applied on the live project, so it is frozen**, like `0020` (§4.0). Run this
+only for a new local database, and do not commit the changed file. A text change reaches
+learners through the JSON, with the next deployment.
 
 This rewrites `supabase-b1-b2/migrations/0019_two_stage_syllabus.sql`. The
 migration is idempotent: it stores the full document in `syllabus_course`,
@@ -248,6 +252,25 @@ tables and grants `select` only to authenticated teachers/admins via
 Placement answers are checked server-side with `SUPABASE_SERVICE_ROLE_KEY`;
 `npm run test:rls` verifies both the lock and the safe views.
 
+### 4.1a One loader for each kind of content
+
+App code and content checks read the course files through
+`lib/curriculum/content/`, never by file name. There is one loader for each kind
+of content (week details, vocabulary exercises, reading support and so on). To add
+a week group, such as `reading-support-weeks-05-08.json`, add its import and its
+line to that kind's loader.
+
+- Each week belongs in one file. A week in two files stops the app with an error
+  that names both files.
+- Text that belongs to no week, such as `version`, comes from the first file.
+- Loading a week does not open it. `checkWeekOpen()` and `canViewWeek()` do that.
+- The loaders hold answers and draft weeks, so browser code must not import them.
+  The browser uses the lists of published weeks that
+  `node scripts/build-browser-content.mjs` writes.
+
+`tests/unit/content-loader.test.mjs` checks all of this. It also fails if a week
+file has no loader, and it lists the few scripts that still read a file by name.
+
 ### 4.2 Week readiness and learner visibility
 
 Use [`WEEK_CONTENT_CHECKLIST.md`](WEEK_CONTENT_CHECKLIST.md) as the authoring
@@ -271,14 +294,18 @@ validator to clear a readiness failure.
 Learner-facing dashboard/week/Review/Labs routes serve `pilot` and `ready`
 weeks. Draft
 URLs return not-found for learners and guests; teacher- and admin-role
-accounts may inspect draft weeks. The route guard is driven by the bundled status manifest, not live SQL,
+accounts may inspect draft weeks. Pages use `canViewWeek()`. API routes use
+`checkWeekOpen()` (`lib/curriculum/week-access.ts`): the learner must have reached the
+week too, and a closed week answers 403, "This week is not open yet." Teachers and
+admins must also have reached the week, but it may be a draft. Where a tool is open for
+every published week, such as Practice, the week only has to be published. The route guard is driven by the bundled status manifest, not live SQL,
 so this feature needs no migration. The status manifest never releases audio;
 production audio remains controlled by the separate approval process in §6.
 
 ## 5. Render in the app
 
 `lib/curriculum/syllabus.ts` imports the same JSON. `loadSyllabusContent()`
-returns that document; it does not read Supabase. Routes:
+returns that document; it does not read Supabase. Routes, for teachers and admins only:
 
 - `/curriculum` — stage overview, week explorer, weekly rhythm, ladders, checkpoints and policies
 - `/curriculum/weeks/[week]` — one week's grammar bank, speaking, listening script, reading text, full writing task, targets and checkpoint
@@ -294,11 +321,10 @@ The four listening scripts in `weeks-01-04-details.json` need recordings. Real
 voice actors are the plan; until those exist, a synthetic **AI trial recording**
 can stand in, clearly labelled and easy to take back down.
 
-> **Current status (22 November 2026):** the first trial used OpenAI's voices
-> and sounded American rather than British, so it will not be used. All four
-> weeks are unreleased, the generated MP3/WebVTT files have been deleted from the
-> public `course-audio` bucket, and `/week/[n]` shows "Audio coming soon." The
-> pipeline now uses ElevenLabs custom British and Irish voices; every unapproved
+> **Current status:** The repo treats all four tracks as public. The release switch is
+> in the live database, so check there for the current state. The first trial used
+> OpenAI's voices and sounded American rather than British, so it is not used. The
+> pipeline uses ElevenLabs custom British and Irish voices; every unapproved
 > file lives in the private `course-audio-review` bucket (migration 0039) and is
 > only copied to the public bucket on approval.
 
@@ -402,6 +428,12 @@ any track depends on it.
    number), and each cue is one sentence;
 4. encodes one MP3 and one WebVTT file per track, with one caption cue per
    sentence timed to the audio;
+   The MP3 is then checked for a **background sound**, before that track is uploaded
+   (`background-check.mjs`): quiet moments against loud speech, for the whole track and
+   for each speaker, without the complete silence. Below 30 dB the run stops and names the
+   speaker and the times; from 30 to 35 dB it only warns. The `review` artifact is still
+   made, so a stopped track can be listened to. Under 20 s of speech there is no verdict,
+   because short clean speech often has too few quiet moments;
 5. uploads both to the **private** `course-audio-review` bucket under
    `weeks-01-04/ai-trial/` and writes the row **unreleased** with
    `source: "ai-trial"` and no `audio_url`;
@@ -478,8 +510,8 @@ otherwise, because learners rely on the voices to tell speakers apart.
    `audio_url` + `released = true`. That is the only code path that makes a track
    playable. The page then shows the player labelled **AI voice
    (British)**, with the speakers' accents. If the studio
-   voices are recorded, they replace it. The track plays twice (first listen for the gist task, second for
-   detail) with the transcript hidden.
+   voices are recorded, they replace it. The page suggests two listens (first for the gist task, second for
+   detail) with the transcript hidden. This is advice: there is no limit.
 4. `mode: revoke` un-approves a track: the public URLs are cleared, the public
    copy is removed from `course-audio`, and learners go back to "Audio coming
    soon." The private review copy is kept, so `mode: release` can put it back
@@ -615,8 +647,70 @@ in the same PR. The older talk is still in its place. Leave the new file in Stor
 `speaking-release` refuses Week 4, because it would copy the newer talk over the
 older one.
 
+### Background sound
+
+`mode: background-check` measures the 78 public recordings of Weeks 1–4: the listening
+tracks, the talks and phrases, and the word cards. It reads and reports only, and no
+key is given to it. The report is on the run's page and in its `background-check`
+artifact.
+
+- The number is loud speech against quiet moments, without the complete silence.
+  Below 30 dB fails; 30 to 35 dB is a warning. A warning is never cleaned before a
+  person has listened at the times in the report.
+- Each speaker of a listening track is measured alone, from the captions, and the
+  worst one decides. A clean speaker can hide a noisy one in the total.
+- Under 20 s of sound there is no fair verdict: short clean speech has few quiet
+  moments. So the phrases and word cards of one voice are measured together, and a
+  single clip fails only if its group fails too.
+- Fast speech can be low without any background sound. Then the quietest 0.1 s is
+  still far below the loud speech. Listen before you decide.
+
+#### Clean a recording that failed
+
+`mode: clean-audio` with the file name in `only`, such as `week-4-listening.mp3`. It
+downloads the public file, checks that it really fails, and makes the `cleaned-audio`
+artifact with the settings of the approved Week 4 sample (`CLEAN_SETTINGS` in
+`clean-audio.mjs`). A recording that passes or only has a warning is refused. No key is
+given to the step, nothing is recorded, and the file on the site is not touched.
+
+The length and the timing stay the same, to 5 ms, or the run fails. So the captions
+and the short clips cut from them still match.
+
+#### Release and undo a cleaned copy
+
+The cleaned copy gets its own name, `week-4-listening-cleaned.mp3`. The current file is
+never written or deleted, and no database row changes.
+
+1. Listen to the whole file. When the owner approves it, put its run, the SHA-256 of
+   the `cleaned-audio` download (`artifactSha256`) and the SHA-256 of the MP3 (`sha256`)
+   in `lib/curriculum/cleaned-audio.json`. Another recording gets its own entry there.
+2. Run `mode: clean-release` with the file name in `only` and `dry_run`. It checks both
+   hashes, and that the current public file is still the one that was cleaned.
+3. Run it again without `dry_run`, with the usual checkbox and phrase. It uploads the
+   copy, then downloads it as a learner would and compares it.
+4. Only after it is green, set `released` to `true` for that file, in a PR. CI fails if
+   the copy is not online. Learners hear it after the deployment.
+
+To undo it, set `released` to `false`, merge and deploy: the current file plays again.
+Leave the cleaned copy in Storage. No other mode deletes it, revoke included.
+
+Turn the switch off before you record that listening track again: `generate` refuses the
+week while it is on, because learners would hear the old sound with new captions.
+
+### Taking a week's speaking clips away
+
+`mode: speaking-revoke` clears the week's speaking addresses in the database, and then
+deletes that week's public speaking clips: the talk and the three pronunciation clips.
+It never touches the listening files. A page can keep the old addresses for up to an
+hour, so a player can be silent for that time.
+
+Week 4 also loses `speaking-week-4-model-2.mp3`, and no mode can put Week 4 back
+afterwards: `speaking-release` refuses it. CI fails until `released` is `false` in
+`lib/curriculum/week-4-talk.json`. To go back to the older talk, use the undo above
+instead.
+
 ### Marking
 
-Listening answers are saved but **not marked** yet: `WeekInputTask` records
-completion so a week can open, and the answer key stays in the locked
-`syllabus_input_items` table. Marking arrives with reading.
+Reading and listening answers are marked on the server
+(`src/app/api/week/input/mark/route.ts`). The answer key comes from the course files and
+never goes to the browser before the answer is final.

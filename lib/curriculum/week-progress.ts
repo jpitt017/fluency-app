@@ -1,20 +1,22 @@
 import 'server-only';
-import details from '../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json';
-import vocabularyBank from '../../supabase-b1-b2/content/curriculum/vocabulary-exercises-weeks-01-04-v2.json';
+import { weekDetails as details } from './content/week-details.mjs';
+import { vocabularyExercises as vocabularyBank } from './content/vocabulary-exercises.mjs';
 import { effectiveVocabularyMark, finalTypedVocabularyAttempts } from './vocabulary-marking.mjs';
 import { createServerSupabase } from '@/utils/supabase/server';
 import { practicePlan } from './week-practice-plan';
 import { effectiveGrammarMark } from './week-grammar-saved-mark';
+import { answeredWithoutMark } from './open-answer.mjs';
 import { isTwoTryGrammarItem } from './grammar-marking.mjs';
 import { currentInputRows, isFinalInputAttempt } from './input-attempts.mjs';
 import { makeWeekProgress } from './week-progress-shape.mjs';
-import { weekNumberOfRow } from './week-done.mjs';
+import { weeklyWritingState } from './week-done.mjs';
+import { weeklyWritingMinimum } from './week-models';
 import { loadWritings } from './work-storage';
 import { readPart3Conversation } from './part3-conversation';
 import { weekSpeakingAttemptRecordings, weekSpeakingTakeRecording } from '@/lib/b1b2/week-speaking-recordings.mjs';
 
 export type WeekTaskKey = 'grammar' | 'vocabulary' | 'reading' | 'listening' | 'speaking' | 'writing';
-export type WeekTaskProgress = { done: boolean; itemsAnswered: number; total: number; minutes: number };
+export type WeekTaskProgress = { done: boolean; itemsAnswered: number; total: number; minutes: number; mistakesLeft?: number; wordsLeft?: number };
 export type WeekProgress = Record<WeekTaskKey, WeekTaskProgress>;
 
 const EMPTY_PROGRESS: WeekProgress = makeWeekProgress({}) as WeekProgress;
@@ -40,6 +42,7 @@ export async function loadWeekProgress(userId: string | null, week: number): Pro
       speakingTakeResult,
       speakingAttemptResult,
       speakingLabResult,
+      writingMarkerResult,
     ] = await Promise.all([
       client.from('week_grammar_attempts')
         .select('item_id,answer,correct,created_at')
@@ -58,6 +61,7 @@ export async function loadWeekProgress(userId: string | null, week: number): Pro
       client.from('week_speaking_takes').select('id,user_id,week_number,attempt_id,kind,status,sequence,recording_path,transcript').eq('user_id', userId).eq('week_number', week),
       client.from('week_speaking_attempts').select('id,user_id,week_number,first_recording_path,first_transcript,second_recording_path,second_transcript').eq('user_id', userId).eq('week_number', week),
       client.from('speaking_attempts').select('feedback,status,transcript').eq('user_id', userId).eq('week_number', week),
+      client.from('week_output_submissions').select('skill').eq('user_id', userId).eq('week_number', week).eq('skill', 'writing'),
     ]);
 
     // A marker on its own is not completion. Read saved writing and the
@@ -66,7 +70,9 @@ export async function loadWeekProgress(userId: string | null, week: number): Pro
       loadWritings(client, userId, { weekNumber: week, limit: 50 }),
       readPart3Conversation(client, userId, week, { withAudioState: false }),
     ]);
-    const writingForWeek = writingRows.filter((row) => weekNumberOfRow(row) === week).length;
+    const writing = weeklyWritingState(writingRows, week, {
+      minWords: weeklyWritingMinimum(week), marked: (writingMarkerResult.data ?? []).length > 0,
+    });
 
     const content = details as unknown as {
       reading: { weeks: { week: number; questions: { id: string; options: string[]; answerKey?: string }[] }[] };
@@ -110,11 +116,15 @@ export async function loadWeekProgress(userId: string | null, week: number): Pro
         return effectiveGrammarMark(week, id, latest.answer, latest.correct) || rows.length >= 2;
       })
       .map(([id]) => id);
+    // Done without a mark: answered, and never a mistake to fix.
+    const grammarUnmarked = answeredWithoutMark(grammarRows);
+    for (const id of grammarUnmarked) if (grammarCountedIds.has(id)) grammarIds.push(id);
     let grammarUnfixedMistakes = 0;
     for (const [id, rows] of grammarAttempts) {
       const latest = rows[rows.length - 1];
       const correct = effectiveGrammarMark(week, id, latest.answer, latest.correct);
       if (correct || (typedGrammarIds.has(id) && rows.length < 2)) continue;
+      if (grammarUnmarked.has(`fix:${id}`)) continue;
       const fix = grammarFixes.get(id);
       if (!fix || Date.parse(fix.created_at) < Date.parse(latest.created_at)) {
         grammarUnfixedMistakes += 1;
@@ -220,7 +230,8 @@ export async function loadWeekProgress(userId: string | null, week: number): Pro
       inputAnswers,
       speakingPart2: part2FromTakes || part2FromLegacy || part2FromLabs,
       speakingPart3Finished: conversation.finished,
-      writingSubmissions: writingForWeek,
+      writingDone: writing.done,
+      writingWordsLeft: writing.wordsLeft,
       readingQuestionIds: readingDetails?.questions.map((question) => question.id) ?? [],
       listeningQuestionIds: listeningDetails?.questions.map((question) => question.id) ?? [],
       readingTotal: readingDetails?.questions.length ?? 0,

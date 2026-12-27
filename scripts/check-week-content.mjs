@@ -21,6 +21,14 @@ import {
   wordsToKnowCardIssues,
   writingRangeIssues,
 } from '../lib/curriculum/content-rules.mjs';
+import { weekDetails } from '../lib/curriculum/content/week-details.mjs';
+import { vocabularyExercises } from '../lib/curriculum/content/vocabulary-exercises.mjs';
+import { readingSupport } from '../lib/curriculum/content/reading-support.mjs';
+import { listeningSupport } from '../lib/curriculum/content/listening-support.mjs';
+import { speakingSupport } from '../lib/curriculum/content/speaking-support.mjs';
+import { speakingRoutes } from '../lib/curriculum/content/speaking-routes.mjs';
+import { vocabularyReview } from '../lib/curriculum/content/vocabulary-review.mjs';
+import { vocabularySentences } from '../lib/curriculum/content/vocabulary-sentences.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const CURRICULUM = resolve(ROOT, 'supabase-b1-b2/content/curriculum');
@@ -630,15 +638,15 @@ function getData() {
   return {
     syllabus: loadJson('two-stage-syllabus.json'),
     statuses: loadJson('week-content-status.json'),
-    details: loadJson('weeks-01-04-details.json'),
-    vocabulary: loadJson('vocabulary-exercises-weeks-01-04-v2.json'),
-    reading: loadJson('reading-support-weeks-01-04.json'),
-    listening: loadJson('listening-support-weeks-01-04.json'),
+    details: weekDetails,
+    vocabulary: vocabularyExercises,
+    reading: readingSupport,
+    listening: listeningSupport,
     writingSupport: loadJson('assessments.json'),
-    speakingSupport: loadJson('speaking-support-weeks-01-04.json'),
-    speakingRoutes: loadJson('speaking-routes-weeks-01-04.json'),
-    vocabReview: loadJson('vocab-review-practice-weeks-01-04.json'),
-    vocabSentences: loadJson('vocab-sentence-support-weeks-01-04.json'),
+    speakingSupport,
+    speakingRoutes,
+    vocabReview: vocabularyReview,
+    vocabSentences: vocabularySentences,
     inputDetailReview: JSON.parse(readFileSync(resolve(ROOT, 'lib/curriculum/input-detail-review.json'), 'utf8')),
     inputReasons: JSON.parse(readFileSync(resolve(ROOT, 'lib/curriculum/input-reasons.json'), 'utf8')),
     pronunciation: loadJson('pronunciation-weeks-01-32.json'),

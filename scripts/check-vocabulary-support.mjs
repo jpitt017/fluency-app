@@ -9,10 +9,9 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { vocabularyExercises } from '../lib/curriculum/content/vocabulary-exercises.mjs';
+import { weekDetails } from '../lib/curriculum/content/week-details.mjs';
 import { termForExercise } from '../lib/curriculum/vocabulary-review-link.mjs';
-
-const DEFAULT_BANK = new URL('../supabase-b1-b2/content/curriculum/vocabulary-exercises-weeks-01-04-v2.json', import.meta.url);
-const DEFAULT_DETAILS = new URL('../supabase-b1-b2/content/curriculum/weeks-01-04-details.json', import.meta.url);
 
 function normalizeTerm(value) {
   return String(value ?? '').trim().toLocaleLowerCase('en-GB');
@@ -82,9 +81,9 @@ export function formatVocabularySupportReport(orderViolations, missingSentences)
   return lines.join('\n');
 }
 
-function run(bankPath, detailsPath) {
-  const bank = JSON.parse(readFileSync(bankPath, 'utf8'));
-  const details = JSON.parse(readFileSync(detailsPath, 'utf8'));
+const readJson = (path) => JSON.parse(readFileSync(resolve(path), 'utf8'));
+
+function run(bank, details) {
   const orderViolations = findGapFillOrderViolations(bank, details);
   const missingSentences = findMissingTypeWordSentences(bank);
   const report = formatVocabularySupportReport(orderViolations, missingSentences);
@@ -99,7 +98,7 @@ function run(bankPath, detailsPath) {
 const invoked = process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href;
 if (invoked) {
   run(
-    process.argv[2] ? resolve(process.argv[2]) : DEFAULT_BANK,
-    process.argv[3] ? resolve(process.argv[3]) : DEFAULT_DETAILS,
+    process.argv[2] ? readJson(process.argv[2]) : vocabularyExercises,
+    process.argv[3] ? readJson(process.argv[3]) : weekDetails,
   );
 }

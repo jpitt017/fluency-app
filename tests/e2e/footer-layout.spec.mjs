@@ -56,7 +56,7 @@ test('speaking route wraps, the idle waveform is hidden, and the conversation is
   await expect(page.locator('#speaking canvas[aria-label="Live audio waveform"]')).toBeHidden();
   await expect(page.locator('#speaking').getByRole('button', { name: 'Start recording' })).toBeVisible();
   await page.goto('/labs/pronunciation?week=1');
-  await expect(page.getByText(/word stress and -ed endings/i).first()).toBeVisible();
+  await expect(page.getByText("This week's pronunciation focus: Word stress", { exact: true })).toBeVisible();
 
   await page.setViewportSize({ width: 1280, height: 600 });
   await page.goto('/labs/discuss?week=1');

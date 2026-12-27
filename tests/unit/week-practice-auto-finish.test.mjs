@@ -105,3 +105,18 @@ test('dashboard and week page both run the server-side Review recovery before re
     assert.match(source, /ensureWeeklyPracticeSummary\(/);
   }
 });
+
+test('an unchecked answer, or two answers without a mark, never block the automatic finish', async () => {
+  for (const [openRows, expected] of [
+    [[{ item_id: 'unchecked:g2', correct: true }], ['grammar']],
+    [[{ item_id: 'other:g2', correct: true }, { item_id: 'other:g2', correct: true }], ['grammar']],
+    [[{ item_id: 'other:g2', correct: true }], []],
+    [[{ item_id: 'unchecked:fix:g2', correct: true }], []],
+  ]) {
+    const state = fixture({ attempts: { week_grammar_attempts: [{ item_id: 'g1', correct: true }, ...openRows] } });
+    assert.deepEqual(await finishAnsweredPracticeSummaries({
+      week: 1, userId: 'learner', client: state.client, admin: {}, plans: state.plans,
+      readAttempts: state.readAttempts, finishPractice: state.finishPractice,
+    }), expected, openRows[0].item_id);
+  }
+});

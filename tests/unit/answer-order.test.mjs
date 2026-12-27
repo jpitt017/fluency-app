@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { answerSets, rightOption } from '../../lib/curriculum/answer-sets.mjs';
+import { weekDetails } from '../../lib/curriculum/content/week-details.mjs';
 import { MAX_RUN, balancedPositions, keepsNaturalOrder, longestRun, placeAnswer, positionCounts } from '../../lib/curriculum/option-order.mjs';
 import { markInputAnswer, projectInputQuestions } from '../../lib/curriculum/input-marking.mjs';
 import { markFixedGrammarAnswer, projectLearnerGrammar } from '../../lib/curriculum/grammar-marking.mjs';
@@ -12,13 +13,12 @@ import { acceptedParticipleForms, participleFor } from '../../lib/curriculum/pas
 import { deriveWeekParticipleBases, labsParticipleItems, participleCheckItems } from '../../lib/curriculum/participle-practice.mjs';
 
 const folder = new URL('../../supabase-b1-b2/content/curriculum/', import.meta.url);
-const files = new Map();
-function content(name) {
-  if (!files.has(name)) files.set(name, JSON.parse(readFileSync(new URL(`${name}.json`, folder), 'utf8')));
-  return files.get(name);
-}
-const sets = answerSets(content);
-const details = content('weeks-01-04-details');
+// import() gives the same objects as the loaders, so an item can be looked up in the sets.
+const files = new Map(await Promise.all(readdirSync(folder).filter((name) => name.endsWith('.json'))
+  .map(async (name) => [name.replace('.json', ''), (await import(new URL(name, folder).href, { with: { type: 'json' } })).default])));
+const content = (name) => files.get(name);
+const sets = answerSets();
+const details = weekDetails;
 const place = ({ item, part }) => ({ size: item.options.length, position: item.options.indexOf(rightOption(item)), part });
 const spread = (counts) => Math.max(...counts) - Math.min(...counts);
 

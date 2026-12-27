@@ -99,13 +99,13 @@ async function expectFocusedAndScrolled(page, target, id, behavior) {
   }, { timeout: 10_000 }).toBe(true);
 }
 
-const grammarLow = "You answered 1 of 25. 0 were right. This grammar is new for you. That's OK! Read the examples again, then practise the questions you got wrong. You can come back and finish the other questions. Your 1 mistake is now in Review. You'll see it again in a few days.";
-const grammarMiddle = "You answered 2 of 25. 1 was right. Good effort! You can come back and finish the other questions. Your 1 mistake is now in Review. You'll see it again in a few days.";
-const grammarMiddleAgain = "You answered 3 of 25. 2 were right. Good effort! You can come back and finish the other questions. Your 1 mistake is now in Review. You'll see it again in a few days.";
-const grammarHigh = "You answered 5 of 25. 4 were right. Great work! You know this grammar well. You can come back and finish the other questions. Your 1 mistake is now in Review. You'll see it again in a few days.";
-const vocabularyLow = "You answered 1 of 16. 0 were right. These words are new for you. That's OK! Look at the words again, then practise them. You can come back and finish the other questions. Your 1 mistake is now in Review. You'll see it again in a few days.";
-const vocabularyMiddle = "You answered 2 of 16. 1 was right. Good effort! You can come back and finish the other questions. Your 1 mistake is now in Review. You'll see it again in a few days.";
-const vocabularyHigh = "You answered 5 of 16. 4 were right. Great work! You know these words well. You can come back and finish the other questions. Your 1 mistake is now in Review. You'll see it again in a few days.";
+const grammarLow = "You answered 1 of 25. 0 were right. This grammar is new for you. That's OK! Read the examples again, then practise the questions you got wrong. You can come back and finish the other questions. Your 1 mistake is now in Review. You can practise it from today.";
+const grammarMiddle = "You answered 2 of 25. 1 was right. Good effort! You can come back and finish the other questions. Your 1 mistake is now in Review. You can practise it from today.";
+const grammarMiddleAgain = "You answered 3 of 25. 2 were right. Good effort! You can come back and finish the other questions. Your 1 mistake is now in Review. You can practise it from today.";
+const grammarHigh = "You answered 5 of 25. 4 were right. Great work! You know this grammar well. You can come back and finish the other questions. Your 1 mistake is now in Review. You can practise it from today.";
+const vocabularyLow = "You answered 1 of 16. 0 were right. These words are new for you. That's OK! Look at the words again, then practise them. You can come back and finish the other questions. Your 1 mistake is now in Review. You can practise it from today.";
+const vocabularyMiddle = "You answered 2 of 16. 1 was right. Good effort! You can come back and finish the other questions. Your 1 mistake is now in Review. You can practise it from today.";
+const vocabularyHigh = "You answered 5 of 16. 4 were right. Great work! You know these words well. You can come back and finish the other questions. Your 1 mistake is now in Review. You can practise it from today.";
 
 for (const { label, width, height, motion, behavior } of [
   { label: 'phone', width: 375, height: 667, motion: 'reduce', behavior: 'instant' },

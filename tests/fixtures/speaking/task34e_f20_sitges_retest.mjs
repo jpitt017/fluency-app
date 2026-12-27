@@ -1,7 +1,8 @@
 /**
  * Task 34e / F20 (W4 Part 2 live retest, 13 Dec 2026) — Sitges.
- * Real-answer misses: "who + verb" and "recommend + -ing" were caught on
- * Valencia (F12) but missed on this real answer. Also tests week-grammar
+ * The owner's own test text, not a learner's.
+ * Misses: "who + verb" and "recommend + -ing" were caught on
+ * Valencia (F12) but missed on this one. Also tests week-grammar
  * (is hold, more quieter) and overlapping-fix dedupe.
  */
 export const transcript =

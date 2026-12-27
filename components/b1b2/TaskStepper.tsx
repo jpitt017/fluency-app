@@ -10,8 +10,12 @@ import { ChevronDown } from 'lucide-react';
 export default function TaskStepper({ label, steps, current, onSelect, headingRef, disabled = false }: {
   /** Name of the step list, e.g. "Grammar steps". */
   label: string;
-  /** An optional step has no number: it never counts towards the task. */
-  steps: { title: string; complete?: boolean; optional?: boolean }[];
+  /**
+   * An optional step has no number: it never counts towards the task. A `later`
+   * step counts from the start, but opens only after an earlier step. A `skipped`
+   * step still counts, but it is never shown as finished.
+   */
+  steps: { title: string; complete?: boolean; optional?: boolean; later?: boolean; skipped?: boolean }[];
   current: number;
   onSelect: (index: number) => void;
   headingRef?: RefObject<HTMLHeadingElement | null>;
@@ -55,21 +59,26 @@ export default function TaskStepper({ label, steps, current, onSelect, headingRe
       <nav id={listId} aria-label={label} className={`${open ? 'grid' : 'hidden'} gap-1 rounded-control border border-line bg-white p-2 sm:flex sm:flex-wrap sm:gap-2 sm:border-0 sm:p-0`}>
         {steps.map((step, index) => {
           const active = index === current;
+          const closed = step.later || step.skipped;
           const name = step.optional ? `${step.title} (optional)` : `${counted.indexOf(step) + 1}. ${step.title}`;
           return (
             <button
               key={step.title}
               type="button"
               aria-current={active ? 'step' : undefined}
-              aria-label={`${name}${step.complete ? ', done' : ''}`}
-              disabled={disabled && !active}
+              data-later={step.later || undefined}
+              data-skipped={step.skipped || undefined}
+              aria-label={`${name}${step.complete ? ', done' : step.skipped ? ', skipped' : step.later ? ', opens later' : ''}`}
+              disabled={closed || (disabled && !active)}
               onClick={() => { setOpen(false); onSelect(index); }}
               className={`flex min-h-11 items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left text-small font-semibold ${
-                active ? 'border-primary bg-primary text-white' : 'border-line bg-white text-ink hover:border-primary hover:bg-primary-soft'
+                active ? 'border-primary bg-primary text-white' : closed ? 'border-line bg-stone-50 text-ink-soft' : 'border-line bg-white text-ink hover:border-primary hover:bg-primary-soft'
               }`}
             >
               <span>{name}</span>
               {step.complete && <span aria-hidden="true" className={active ? 'text-white' : 'text-success'}>✓</span>}
+              {step.later && <span className="shrink-0 text-small font-normal">Opens later</span>}
+              {step.skipped && <span className="shrink-0 text-small font-normal">Skipped</span>}
             </button>
           );
         })}

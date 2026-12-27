@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { part3PartnerLines } from '../../lib/b1b2/speaking-plan.mjs';
 import { readFileSync } from 'node:fs';
 import { buildPart3Feedback, helpfulPart3Fallback, isGenericPart3Fallback, part3RetryInstruction, shouldRetryPart3Fallback } from '../../lib/b1b2/part3-feedback.mjs';
 import { discussAndDecideForWeek } from '../../lib/curriculum/discuss-decide.mjs';
@@ -53,7 +54,6 @@ test('feedback checks fixture claims from learner turns and does not invent miss
     corrections: fixture.corrections,
   });
   assert.equal(feedback.questionsAsked, 8);
-  assert.equal(feedback.optionsIntroduced, 3);
   assert.deepEqual(feedback.mentionedOptions, ['street market', 'museum', 'coastal walk']);
   assert.equal(feedback.decisionChecked, true);
   assert.deepEqual(feedback.keyPhrases, [
@@ -61,7 +61,9 @@ test('feedback checks fixture claims from learner turns and does not invent miss
     { phrase: "That's a good point, but", count: 0 },
     { phrase: 'So, shall we go with', count: 0 },
   ]);
-  assert.match(feedback.phraseLine, /You used: I think ×2; That's a good point, but ×0; So, shall we go with ×0 \/ Try next time:/);
+  assert.deepEqual(feedback.keyPhrases.map(({ count }) => count), [2, 0, 0]);
+  assert.equal(part3PartnerLines(feedback).used, 'You used: “I think”.');
+  assert.match(feedback.phraseLine, /^Try next time:/);
   assert.match(feedback.phraseLine, /“Let's go for the coastal walk” → “So, shall we go with the coastal walk\?”/);
   assert.equal(feedback.phrasesFirst, true);
   assert.match(feedback.strength, /asked your partner for opinions and checked the decision/);

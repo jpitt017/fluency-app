@@ -155,7 +155,9 @@ test('Draft 1 shows fixes, Corrected and Make it B2; Draft 2 shows tabs, highlig
     // The model action must restore the learner's own Draft 1, not the model.
     const box = body.locator('textarea').first();
     await openStep(flow, 'draft1');
-    await box.fill('');
+    // Draft 1 counted, so it is for reading only.
+    await expect(body.getByTestId('draft-1-saved')).toHaveText(DRAFT_1);
+    await expect(body.locator('textarea')).toHaveCount(0);
     const model = body.getByRole('region', { name: 'Model answer' });
     await openStep(flow, 'compare');
     await chooseTwoNoticingPoints(body);
@@ -166,7 +168,7 @@ test('Draft 1 shows fixes, Corrected and Make it B2; Draft 2 shows tabs, highlig
     await openStep(flow, 'draft2');
     await expect(box).toHaveValue(DRAFT_1);
     await expect(box).toBeVisible();
-    await expect(body.getByText('Your Draft 1 is in the box. Change it, then press Check improved draft.', { exact: true })).toBeVisible();
+    await expect(body.getByText('Your Draft 1 is in the box. Change it, then press Check and save Draft 2.', { exact: true })).toBeVisible();
     // Draft 2: a changed text is required, then it is checked and kept as a second draft.
     await box.fill(DRAFT_2);
     await body.getByRole('button', { name: 'Check and save Draft 2' }).click();
@@ -208,8 +210,9 @@ test('the skip reason is saved through the real route and shows on My work, coun
   const user = await acquireTestUser(admin, 'writing-revision-skip');
 
   try {
+    // Week 1 is open to this new learner; a later week is refused until they reach it.
     const first = await admin.from('writing_submissions').insert({
-      user_id: user.id, week_number: 4, source: 'week', body: DRAFT_1,
+      user_id: user.id, week_number: 1, source: 'week', body: DRAFT_1,
       word_count: 26, status: 'evaluated',
       feedback: { summary: 'A clear account.', corrected: DRAFT_1_CORRECTED, areas: areas(2) },
     }).select('id').single();
@@ -321,7 +324,7 @@ test('saved weekly Draft 1 can be improved after reload, and a linked saved Draf
     await openStep(flow, 'draft2');
     await expect(box).toHaveValue(DRAFT_1);
     await expect(box).toBeVisible();
-    await expect(body.getByText('Your Draft 1 is in the box. Change it, then press Check improved draft.')).toBeVisible();
+    await expect(body.getByText('Your Draft 1 is in the box. Change it, then press Check and save Draft 2.')).toBeVisible();
 
     const second = await admin.from('writing_submissions').insert({
       user_id: user.id, week_number: 4, source: 'week', body: DRAFT_2,

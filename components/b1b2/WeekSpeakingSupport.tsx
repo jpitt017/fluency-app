@@ -11,7 +11,7 @@ import SpeakingFeedbackDetails, {
   type WeekPronunciationFocus,
 } from './SpeakingFeedbackDetails';
 import SpeakingPlanCard from './SpeakingPlanCard';
-import { PART2_HEADER, PART2_LISTEN_COPY, PART2_NOTE_MAX_CHARS, PART2_PLAN_COPY, PART2_RECORD_COPY, PLAN_GOALS, SPEAKING_HEADER } from '@/lib/b1b2/speaking-plan.mjs';
+import { PART2_HEADER, PART2_LISTEN_COPY, PART2_NOTE_MAX_CHARS, PART2_PLAN_COPY, PART2_RECORD_COPY, PART2_RECORD_HEADER, part2PlanGoal, SPEAKING_HEADER } from '@/lib/b1b2/speaking-plan.mjs';
 import { supportLevelForWeek } from '@/lib/curriculum/support-level.mjs';
 import { speakingRouteForWeek } from '@/lib/curriculum/speaking-route.mjs';
 import { RECORDING_DELETED_MESSAGE } from '@/lib/b1b2/recording-retention.mjs';
@@ -399,6 +399,7 @@ export default function WeekSpeakingSupport(props: Props) {
         <RecordButton
           label={RECORD_AGAIN}
           disabled={busy}
+          talkWeek={week}
           onRecordingChange={setRecording}
           onRecorded={(blob, generation) => handleRecorded(kept.meta, blob, generation)}
         />
@@ -429,10 +430,14 @@ export default function WeekSpeakingSupport(props: Props) {
   const hasCheckedTry = Boolean(first?.feedback) || tries.some((take) => take.feedback);
   const part1Questions = speakingParts?.questionsAboutYou ?? [];
 
-  // One step at a time, in this order. A step only exists when
-  // it has something to show: the feedback arrives with the first check, the
-  // retry and the model with the unlock, and Part 3 with the authored parts.
+  // One step at a time, in this order. A step opens when it has something to
+  // show: the feedback arrives with the first check, the retry and the model
+  // with the unlock, and Part 3 with the authored parts. The steps that always
+  // come are counted from the start, so "Step 1 of 6" stays "of 6".
   const steps: FlowStep[] = [];
+  const later = (key: 'feedback' | 'model' | 'finish'): FlowStep => (
+    { key, label: SPEAKING_STEP_LABELS[key], later: true, done: false, content: null }
+  );
 
   if (part1Questions.length > 0) {
     steps.push({
@@ -460,7 +465,7 @@ export default function WeekSpeakingSupport(props: Props) {
       )}
       <SpeakingPlanCard
         part="part2"
-        goal={PLAN_GOALS.part2}
+        goal={part2PlanGoal(week)}
         prompt={prompt}
         route={speakingRouteForWeek(week)}
         supportLevel={supportLevelForWeek(week)}
@@ -515,7 +520,7 @@ export default function WeekSpeakingSupport(props: Props) {
     opensNext: true,
     content: (
       <section className="space-y-3">
-        <h3 className="text-subheading font-semibold">2. Record · 60–90 seconds</h3>
+        <h3 className="text-subheading font-semibold">{PART2_RECORD_HEADER(week)}</h3>
         <p className="text-sm text-stone-600">
           {PART2_RECORD_COPY}
         </p>
@@ -526,6 +531,7 @@ export default function WeekSpeakingSupport(props: Props) {
             <RecordButton
               label="Record try 1"
               disabled={blocked || props.firstVersions >= 3 || !checksRemaining}
+              talkWeek={week}
               onRecordingChange={setRecording}
               onRecorded={(blob, generation) => handleRecorded({ kind: 'first' }, blob, generation)}
               primary={!(first?.id && !first.deleted && ['ready', 'checking'].includes(first.status))}
@@ -598,6 +604,8 @@ export default function WeekSpeakingSupport(props: Props) {
         </section>
       ),
     });
+  } else {
+    steps.push(later('feedback'));
   }
 
   if (model) {
@@ -649,6 +657,7 @@ export default function WeekSpeakingSupport(props: Props) {
                   <RecordButton
                     label={`Record try ${nextTryNumber}`}
                     disabled={blocked}
+                    talkWeek={week}
                     onRecordingChange={setRecording}
                     onRecorded={(blob, generation) => handleRecorded({ kind: 'retry', sourceTakeId: first?.id ?? undefined }, blob, generation)}
                   />
@@ -664,6 +673,7 @@ export default function WeekSpeakingSupport(props: Props) {
               disabled={blocked}
               // Once a retry is checked, Next is the main button.
               primary={!retryChecked}
+              talkWeek={week}
               onRecordingChange={setRecording}
               onRecorded={(blob, generation) => handleRecorded({ kind: 'retry', sourceTakeId: first?.id ?? undefined }, blob, generation)}
             />
@@ -776,6 +786,8 @@ export default function WeekSpeakingSupport(props: Props) {
         </section>
       ),
     });
+  } else {
+    steps.push(later('model'));
   }
 
   // The task counts from the first checked recording, so the end screen comes
@@ -797,6 +809,8 @@ export default function WeekSpeakingSupport(props: Props) {
         />
       ),
     });
+  } else if (!hasCheckedTry || weekRecorded !== false) {
+    steps.push(later('finish'));
   }
 
   // One set of messages, above the open step, so a save failure is visible

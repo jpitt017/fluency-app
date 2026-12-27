@@ -205,6 +205,8 @@ export function FinishSummary({
   mistakesCount = 0,
   unfixedCount = 0,
   onOpenFix,
+  onFinishAgain,
+  finishDisabled = false,
   groups = [],
 }: {
   title: string;
@@ -217,10 +219,14 @@ export function FinishSummary({
   mistakesCount?: number;
   unfixedCount?: number;
   onOpenFix?: () => void;
+  /** Sends the finish again. The bar's Finish is only on the last step, so this message carries its own button. */
+  onFinishAgain: () => void;
+  finishDisabled?: boolean;
   /** Marks by step, for one thing done well and one to look at again. */
   groups?: EndGroup[];
 }) {
   const band = practiceScoreBand(summary);
+  const needsFinish = Boolean(summary.scoreNeedsRefresh) || summary.reviewMistakes < summary.wrong;
   const primaryAction = ACTION_BUTTON_CLASS;
   const { well, review } = wellAndReview(groups);
   const groupText = (group: EndGroup) => `${group.label}: ${group.right} of ${group.total} right`;
@@ -266,8 +272,13 @@ export function FinishSummary({
           <p className="text-small">New mistakes may not be in Review yet.</p>
         </>
       ) : summary.answered < summary.total ? (
-        <p className="text-small">After checking more answers, press Finish again to update your score.</p>
+        <p className="text-small">When you check more answers, a Finish again button appears here. Press it to update your score.</p>
       ) : null}
+      {needsFinish && (
+        <button type="button" onClick={onFinishAgain} disabled={finishDisabled} className={SECONDARY_ACTION_BUTTON_CLASS}>
+          Finish again
+        </button>
+      )}
       {mistakesCount > 0 && unfixedCount === 0 && (
         <p className="text-small font-semibold text-success">
           ✓ All {mistakesCount} {mistakesCount === 1 ? 'mistake' : 'mistakes'} checked in Fix your mistakes.

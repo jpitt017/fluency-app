@@ -44,6 +44,7 @@ export async function POST(request: Request) {
   });
 
   if (!outcome.ok) {
+    if ('response' in outcome) return outcome.response;
     return NextResponse.json({ error: outcome.error }, { status: outcome.status });
   }
 

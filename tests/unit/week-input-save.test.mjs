@@ -1,3 +1,4 @@
+import { weekAccessFor } from '../helpers/week-access.mjs';
 import * as learnerMessages from '../../lib/curriculum/learner-messages.mjs';
 import { LEARNER_MESSAGES } from '../../lib/curriculum/learner-messages.mjs';
 import { test } from 'node:test';
@@ -24,7 +25,7 @@ function route(path, dependencies, logs) {
   const exports = {};
   const modules = {
     'next/server': { NextResponse: { json: (body, init = {}) => ({ body, status: init.status ?? 200 }) } },
-    '@/supabase-b1-b2/content/curriculum/weeks-01-04-details.json': details,
+    '@/lib/curriculum/content/week-details.mjs': { weekDetails: details },
     '@/lib/curriculum/input-reasons.json': reasons,
     '@/lib/curriculum/input-marking.mjs': { markInputAnswer },
     '@/lib/curriculum/input-attempts.mjs': inputAttempts,
@@ -107,7 +108,7 @@ function setup({ noAdmin = false, writeError = null, throwWrite = false, readErr
   };
   const dependencies = {
     '@/utils/supabase/server': { createServerSupabase: async () => client },
-    '@/lib/curriculum/stored-current-week': { readStoredCurrentWeek: async () => 1 },
+    '@/lib/curriculum/week-access': weekAccessFor(1),
     '@/utils/supabase/admin': { createAdminSupabase: () => admin },
     '@/lib/curriculum/learner-week': { loadLearnerWeek: async () => ({
       reading: { questions: questions.reading },
@@ -441,7 +442,7 @@ test('saved input loader filters owner, week and known questions without project
   }).outputText;
   const modules = {
     'server-only': {},
-    '../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json': details,
+    './content/week-details.mjs': { weekDetails: details },
     './input-reasons.json': reasons,
     './input-feedback.mjs': inputFeedback,
     './input-attempts.mjs': inputAttempts,

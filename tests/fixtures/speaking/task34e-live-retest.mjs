@@ -1,7 +1,7 @@
 /**
- * Task 34e (13 Dec 2026 live retest): real learner answers that exposed
- * week-grammar recall gaps. The eval must catch these in Better (>=2 of 3
- * runs). Each wrong span is the actual learner text; each accepted form is a
+ * Task 34e (13 Dec 2026 live retest): the owner's own test text, not a
+ * learner's. It exposed week-grammar recall gaps. The eval must catch these in Better (>=2 of 3
+ * runs). Each wrong span is the exact test text; each accepted form is a
  * natural British B1/B2 correction.
  *
  * F17 — Week 1 Part 1 (present perfect for/since, routines)

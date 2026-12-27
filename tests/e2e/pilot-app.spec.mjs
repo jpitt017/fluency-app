@@ -86,7 +86,7 @@ test.describe('pilot check fixes', () => {
     const box = flow.locator('[data-step-key="draft1"] textarea').first();
     await box.fill('Last year I moved to a new city. I did not know anyone, but now I have good friends here.');
     await expect(flow.getByTestId('draft-save-status').first()).toContainText('Saved ✓');
-    await expect(flow.getByText('Write at least 100 words to get a better mark for Content.').first()).toBeVisible();
+    await expect(flow.getByText(/^Write \d+ more words to finish this task\.$/).first()).toBeVisible();
     await flow.locator('[data-step-key="draft1"]').getByRole('button', { name: /^Check/ }).click();
     await expect(page.getByText("Feedback isn't working right now. Your text is saved. Please try again later.")).toBeVisible();
     await expect(page.getByText(/Please copy your text/)).toHaveCount(0);

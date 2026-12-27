@@ -1,7 +1,9 @@
 export type SpeakingPlanPart = 'part2' | 'part3';
-export type PlanGoalKey = 'part2' | 'part3Discuss' | 'part3Free';
+export type PlanGoalKey = 'part3Discuss' | 'part3Free';
 
 export function PART2_HEADER(week: number): string;
+export function PART2_RECORD_HEADER(week: number): string;
+export function part2PlanGoal(week?: number | null): string;
 export const PART2_PLAN_COPY: string;
 export const PART2_PLAN_SECONDS: number;
 export const PART2_PLAN_TIMER_START: string;
@@ -35,3 +37,11 @@ export function planStructureLine(part: SpeakingPlanPart): string | null;
 export function part3PlanGoal(discussAndDecide: { decisionTask?: string } | null | undefined): string;
 export function selfCheckSummaryLines(ratings: Record<string, number> | null | undefined): SelfCheckSummaryLine[];
 export function part3InteractionNote(kind: 'followUp' | 'disagreement', present: boolean): string;
+export function part3PartnerLines(feedback: {
+  phraseLine?: string; keyPhrases?: Array<{ phrase: string; count: number }>; discourseTip?: string;
+  questionsAsked?: number; mentionedOptions?: string[]; decisionChecked?: boolean;
+} | null | undefined): { used: string; facts: string };
+type Part3SavedAdvice = { phraseLine?: string; nextStep?: string; discourseTip?: string; decisionChecked?: boolean };
+export function part3MoreIdeas(feedback: Part3SavedAdvice | null | undefined, main?: string): string[];
+export function part3AdviceShown(text: string, feedback: Part3SavedAdvice | null | undefined, main?: string): boolean;
+export function part3TurnFacts(feedback: { questionsAsked?: number; mentionedOptions?: string[]; decisionChecked?: boolean }): string;

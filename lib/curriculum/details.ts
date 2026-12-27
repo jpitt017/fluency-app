@@ -8,7 +8,7 @@
 import type { UsefulLanguageEntry } from './week-writing-support.mjs';
 import type { SayItEntry } from './say-it';
 import type { PerfectFormBox } from './form-box';
-import detailsJson from '../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json';
+import { weekDetails as detailsJson } from './content/week-details.mjs';
 import assessmentsJson from '../../supabase-b1-b2/content/curriculum/assessments.json';
 
 export interface VocabularyEntry {

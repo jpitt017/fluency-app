@@ -325,7 +325,7 @@ export default function GapText({
 
   return (
     <div ref={feedbackRef} className="space-y-3" data-testid="gap-text">
-      <p className="text-body leading-10" data-testid="gap-text-body">
+      <p className="text-body leading-[3.25rem]" data-testid="gap-text-body">
         {segments.map((segment, index) => {
           if (segment.type === 'text') return <span key={index}>{segment.text}</span>;
           const gap = segment.gap;
@@ -356,7 +356,7 @@ export default function GapText({
                   onKeyDown={(event) => {
                     if (event.key === 'Escape' && open) closeBox(true, gap);
                   }}
-                  className={`mx-0.5 rounded-control border px-2 py-1 text-small font-semibold ${
+                  className={`mx-0.5 inline-flex min-h-11 items-center rounded-control border px-2 text-left text-small leading-snug font-semibold ${
                     mark
                       ? mark.correct
                         ? 'border-success bg-success-soft text-success'

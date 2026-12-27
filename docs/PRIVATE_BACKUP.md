@@ -18,7 +18,7 @@ attachments.
 4. Open **Command Prompt** (not PowerShell) and type:
 
    ```bat
-   cd %USERPROFILE%\fluency-app-main
+   cd "%USERPROFILE%\fluency-app-main"
    npm ci
    ```
 
@@ -29,6 +29,7 @@ Save these in your password manager:
   database update will fail.
 - your **session pooler host**. In Supabase, click **Connect** and find **Session
   pooler**. Copy only the host. It looks like `aws-0-eu-west-1.pooler.supabase.com`.
+  It can begin with `aws-0` or `aws-1`, so copy your own host exactly.
 
 ## 1. Make a temporary key
 
@@ -43,7 +44,7 @@ This does not change the app's key. Each secret key is separate and has its own 
 Open **Command Prompt** and type:
 
 ```bat
-cd %USERPROFILE%\fluency-app-main
+cd "%USERPROFILE%\fluency-app-main"
 node scripts/private-backup/backup.mjs
 ```
 
@@ -117,8 +118,8 @@ computer **without encryption** until step 4, so do it only on your own computer
 1. Make an empty test setup, outside the repo:
 
    ```bat
-   mkdir %USERPROFILE%\backup-practice
-   cd %USERPROFILE%\backup-practice
+   mkdir "%USERPROFILE%\backup-practice"
+   cd "%USERPROFILE%\backup-practice"
    npx supabase init
    npx supabase start
    ```
@@ -126,7 +127,7 @@ computer **without encryption** until step 4, so do it only on your own computer
 2. Copy the **secret key** that it shows. Then type:
 
    ```bat
-   cd %USERPROFILE%\fluency-app-main
+   cd "%USERPROFILE%\fluency-app-main"
    node scripts/private-backup/restore-local.mjs
    ```
 
@@ -134,7 +135,7 @@ computer **without encryption** until step 4, so do it only on your own computer
 4. Clear the test setup:
 
    ```bat
-   cd %USERPROFILE%\backup-practice
+   cd "%USERPROFILE%\backup-practice"
    npx supabase stop --no-backup
    ```
 

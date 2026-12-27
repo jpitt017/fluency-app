@@ -97,6 +97,8 @@ function fixture(kind, { constructorFails = false, answers = [] } = {}) {
     '@/components/b1b2/KeptRecordingPanel': { __esModule: true, default: 'KeptRecordingPanel' },
     '@/components/b1b2/useRecordingSignal': { useAnnounceRecording() {} },
     './FeedbackBits': { SoundTip: () => null },
+    './TalkTimer': { __esModule: true, default: () => null },
+    '@/components/b1b2/TalkTimer': { __esModule: true, default: () => null },
     '@/lib/b1b2/sound-symbol-text.mjs': { respelledSoundText: (text) => text },
     '@/lib/curriculum/pronunciation-focus.mjs': { keyPhrasesForWeek: () => [] },
     '@/lib/b1b2/speaking-corrections.mjs': speakingCorrections,
