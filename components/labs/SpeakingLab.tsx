@@ -95,6 +95,7 @@ export default function SpeakingLab({
     prompt: labTopic.prompt,
     route: labTopic.plan,
     checklist: labTopic.checklist,
+    safetyNote: labTopic.safetyNote,
   } : null;
 
   useEffect(() => {

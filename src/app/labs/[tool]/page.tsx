@@ -103,6 +103,8 @@ async function writingTool({ viewer, weekNumber, fromWeek }: PracticeWeek) {
         wordRange: pronunciationWeek.writingWords,
         inputEmail: pronunciationWeek.writingInputEmail,
         callForArticles: pronunciationWeek.writingCallForArticles,
+        safetyNote: pronunciationWeek.writingSafetyNote,
+        revisionQuestions: pronunciationWeek.writingRevisionQuestions,
         labGrammarWeek: selectedWeek ? undefined : weekNumber,
         lessonContext: {
           prompt: pronunciationWeek.writingPrompt,

@@ -14,10 +14,10 @@ import {
 import { buildPart3Feedback, helpfulPart3Fallback } from '../../lib/b1b2/part3-feedback.mjs';
 import { agreementReply } from '../../lib/b1b2/part3-partner-behaviour.mjs';
 import { decisionChangeReply, regulatePartnerReply } from '../../lib/b1b2/part3-partner-guard.mjs';
+import { weekDetails as details } from '../../lib/curriculum/content/week-details.mjs';
 import { discussAndDecideForWeek, labDiscussAndDecideForWeek } from '../../lib/curriculum/discuss-decide.mjs';
 
 const read = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
-const details = read('../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json');
 const syllabus = read('../../supabase-b1-b2/content/curriculum/two-stage-syllabus.json');
 
 /** Every Part 3 option set, labelled by where a learner meets it. */
@@ -56,6 +56,18 @@ test('the Week 2 options are used as noun phrases, never with -ing added', () =>
   assert.equal(optionPhrase('should school start later'), 'whether school should start later');
   assert.equal(optionPhrase('a phone with a big screen'), 'a phone with a big screen');
   assert.equal(optionPhrase('cleaning rota'), 'the cleaning rota');
+});
+
+test('all 32 weeks: an option that starts with a verb never gets "the" in front', () => {
+  assert.equal(optionPhrase('block unknown callers'), 'blocking unknown callers');
+  assert.equal(optionPhrase('install a security app from the official app store'), 'installing a security app from the official app store');
+  assert.equal(optionPhrase('call the family before she pays for anything'), 'calling the family before she pays for anything');
+  // The full list of options that get "the": each one was read and is a noun phrase.
+  const withThe = new Set(allPart3OptionSets().flatMap(({ options }) => options).filter((option) => optionPhrase(option).startsWith('the ') && !option.startsWith('the ')));
+  assert.deepEqual([...withThe].sort(), [
+    'city museum', 'cleaning rota', 'coastal walk', 'countryside village', 'grilled fish with vegetables', 'group chat',
+    'guest rules', 'old castle', 'quiet hours', 'shared food budget', 'street market',
+  ]);
 });
 
 test('the -ing table holds only real, hand-checked verb forms', () => {

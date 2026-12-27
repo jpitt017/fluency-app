@@ -91,6 +91,9 @@ jobs:
       - run: node --experimental-strip-types --test tests/unit/week-5-grammar.test.mjs
       # The Week 5 vocabulary: cards, exercises, marking and Review practice.
       - run: node --test tests/unit/week-5-vocabulary.test.mjs
+      # The Week 5 speaking and writing: the approved texts, the safety notes, the
+      # questions before Draft 2, and nothing in the browser while it is a draft.
+      - run: node --test tests/unit/week-5-speaking-writing.test.mjs
       # Every route that takes a week: closed, unpublished and open. A new weekly
       # route without the shared check fails here. Review shows published weeks only.
       - run: node --test tests/unit/week-access-routes.test.mjs tests/unit/review-published-weeks.test.mjs

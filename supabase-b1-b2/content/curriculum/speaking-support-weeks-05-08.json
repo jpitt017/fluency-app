@@ -1,0 +1,130 @@
+{
+  "version": "speaking-support-weeks-05-08-v1",
+  "status": "draft: approved by the teacher; second-teacher review pending",
+  "weeks": [
+    {
+      "week": 5,
+      "voice": "Aisha",
+      "focusQuestion": {
+        "question": "Why did the colleague send the message?",
+        "options": [
+          "The speaker's coat was in her car.",
+          "She wanted to warn the speaker about a scam.",
+          "She had lost her winter coat."
+        ],
+        "answerIndex": 0,
+        "feedback": "\"I'd left it in her car, and her phone had changed one letter!\""
+      },
+      "noticePhrases": [
+        "It was strange because",
+        "It can't be",
+        "told me that",
+        "It turned out to be"
+      ],
+      "distractors": [
+        "It was built in",
+        "I'm looking forward to"
+      ],
+      "planNotes": [
+        "What happened",
+        "What was strange",
+        "What it might be",
+        "What someone said",
+        "What happened next, and my advice"
+      ],
+      "modelParts": [
+        {
+          "cuePoints": [
+            "What happened"
+          ],
+          "purpose": "Starts the story.",
+          "text": "One evening, I got a strange message from a number I didn't know."
+        },
+        {
+          "cuePoints": [
+            "What happened"
+          ],
+          "purpose": "Gives the message.",
+          "text": "It said, \"I've got your goat!\""
+        },
+        {
+          "cuePoints": [
+            "What was strange"
+          ],
+          "purpose": "Explains why it was strange.",
+          "text": "It was strange because I live in a small flat, and I've never had a goat."
+        },
+        {
+          "cuePoints": [
+            "What it might be"
+          ],
+          "purpose": "Says what it can't be, with a reason.",
+          "text": "I thought, \"It can't be from a friend, because I have all my friends' numbers."
+        },
+        {
+          "cuePoints": [
+            "What it might be"
+          ],
+          "purpose": "Gives a possible answer, with a reason.",
+          "text": "It might be a trick, because there's no name.\""
+        },
+        {
+          "cuePoints": [
+            "What someone said"
+          ],
+          "purpose": "Reports what someone said, and the result.",
+          "text": "My brother told me that it was probably a scam, so I deleted the message."
+        },
+        {
+          "cuePoints": [
+            "What happened next, and my advice"
+          ],
+          "purpose": "Moves the story forward.",
+          "text": "The next morning, a new colleague came to my desk with my winter coat."
+        },
+        {
+          "cuePoints": [
+            "What happened next, and my advice"
+          ],
+          "purpose": "Explains the mystery.",
+          "text": "I'd left it in her car, and her phone had changed one letter!"
+        },
+        {
+          "cuePoints": [
+            "What happened next, and my advice"
+          ],
+          "purpose": "Corrects the first idea.",
+          "text": "So it wasn't a scam."
+        },
+        {
+          "cuePoints": [
+            "What happened next, and my advice"
+          ],
+          "purpose": "Says what the message really was.",
+          "text": "It turned out to be a very kind message with one small mistake."
+        },
+        {
+          "cuePoints": [
+            "What happened next, and my advice"
+          ],
+          "purpose": "Gives safe advice.",
+          "text": "If this happens to you, don't click on any links."
+        },
+        {
+          "cuePoints": [
+            "What happened next, and my advice"
+          ],
+          "purpose": "Adds a second piece of advice.",
+          "text": "Ask someone you trust first."
+        },
+        {
+          "cuePoints": [
+            "What happened next, and my advice"
+          ],
+          "purpose": "Ends with a joke.",
+          "text": "And don't leave your coat in the car!"
+        }
+      ]
+    }
+  ]
+}

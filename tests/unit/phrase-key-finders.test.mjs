@@ -89,8 +89,12 @@ test('Task 49: the new Weeks 2-4 finders leave correct English alone', () => {
   for (const [week, text] of correct) assert.equal(isFlaggedByPhraseFinders(text, week), false, text);
 });
 
-test('Week 5: the finders for the pronunciation phrases leave correct English alone', () => {
+test('Week 5: the finders for the pronunciation and speaking phrases leave correct English alone', () => {
   for (const text of [
+    'The email was strange because it came at night. It was strange because I had not ordered anything.',
+    'My friend told me that it was a scam. She said that he was right. The story was told to me that night.',
+    'I remember the story she told to me that night.',
+    'It turned out to be a joke. As it turned out, being careful was a good idea.',
     "I've saved every video on my new device.",
     'Every video was deleted. All the videos were new.',
     'I read the news. Devices like this are cheap.',

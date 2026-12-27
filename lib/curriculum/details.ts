@@ -177,6 +177,8 @@ export interface WritingDetail {
   prompt: string;
   inputEmail?: WritingInputEmail;
   callForArticles?: WritingCallForArticles;
+  /** What the learner must not write, such as real passwords. */
+  safetyNote?: string;
   grammar: string;
   featuredWords: string[];
   featuredExamples: Record<string, string[]>;
@@ -189,7 +191,8 @@ export interface WritingDetail {
   usefulLanguage: UsefulLanguageEntry[];
   onTarget: string;
   correctionPriority: string;
-  reviseAndRetryFocus: string;
+  /** Questions that learners see before Draft 2. */
+  reviseAndRetryFocus: string[];
   modelAnswer: string;
   delayedRecall: string;
   pairedReading: string;
@@ -396,7 +399,7 @@ export function redactDetailedContent(content: DetailedContent): DetailedContent
         ...week.writing,
         modelAnswer: '',
         correctionPriority: '',
-        reviseAndRetryFocus: '',
+        reviseAndRetryFocus: [],
       },
     })),
     assessments: {

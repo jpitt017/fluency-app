@@ -20,7 +20,7 @@
       "id": "VR-W5-password-2",
       "week": 5,
       "term": "password",
-      "prompt": "Your ___ (1 word) must have at least eight letters and one number.",
+      "prompt": "Your ___ (1 word, starts with p) must have at least eight letters and one number.",
       "options": [],
       "key": "password",
       "accepted": [
@@ -94,7 +94,7 @@
       "id": "VR-W5-virus-2",
       "week": 5,
       "term": "virus",
-      "prompt": "A computer ___ (1 word) can damage all your files.",
+      "prompt": "A computer ___ (1 word, starts with v) can damage all your files.",
       "options": [],
       "key": "virus",
       "accepted": [],

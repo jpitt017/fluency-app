@@ -25,9 +25,9 @@ const items = new Map<string, OpenItem>(
   details.weeks.flatMap((week) => week.grammar.practice.items as OpenItem[]).map((item) => [item.id, item]),
 );
 const vocabGaps = new Map(vocabPractice.items.filter((item) => !item.options.length).map((item) => [item.id, item]));
-/** Gaps that say "(1 word)": they practise one word and keep it as the only answer. */
+/** Gaps that say "(1 word)" or "(1 word, starts with v)": they practise one word and keep it as the only answer. */
 const oneWordGaps = new Map(
-  vocabPractice.items.filter((item) => item.prompt.includes('(1 word)')).map((item) => [item.id, item.key]),
+  vocabPractice.items.filter((item) => /\(1 word[,)]/.test(item.prompt)).map((item) => [item.id, item.key]),
 );
 
 /**

@@ -11,6 +11,7 @@ export type LabSpeakingTopic = {
   plan: LabTopicPlanStep[];
   phrases: string[];
   checklist: string[];
+  safetyNote?: string;
   grammarFocus: string;
   pronunciationTip: string;
 };

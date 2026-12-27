@@ -285,6 +285,8 @@ async function writingTask(number: number, viewer: Viewer, details: WeekDetails,
           wordRange={details.writingWords}
           inputEmail={details.writingInputEmail}
           callForArticles={details.writingCallForArticles}
+          safetyNote={details.writingSafetyNote}
+          revisionQuestions={details.writingRevisionQuestions}
           lessonContext={{
             prompt: details.writingPrompt,
             mode: 'free',
