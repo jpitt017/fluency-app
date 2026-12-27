@@ -80,7 +80,8 @@ export function adaptStructure(sql) {
   }).join('\n');
 }
 
-async function restoreDatabase({ target, psql, list, open }) {
+/** Everything goes to psql in one transaction, for a local and an online restore. */
+export async function restoreDatabase({ target, psql, list, open }) {
   assertTarget(target);
   const run = startProgram(psql, ['--no-psqlrc', '--no-password', '--quiet', '--set=ON_ERROR_STOP=1', '--file=-'], programEnv(target.db, target.password));
   run.child.stdout.resume();

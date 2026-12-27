@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { Readable, Writable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { askNewPassphrase, assertStrongPassphrase, confirmYes, terminalAsk } from '../../scripts/private-backup/lib/ask.mjs';
@@ -16,7 +17,7 @@ import { assertPrivateFolder, finishBackupFolder, listBackups, startBackupFolder
 import { programEnv } from '../../scripts/private-backup/lib/programs.mjs';
 import { finishDeletions } from '../../scripts/private-backup/lib/restore-ask.mjs';
 import { assertKey, assertLocalTarget, assertRightBackup, assertTarget, LOCAL, newProjectId, onlineTarget } from '../../scripts/private-backup/lib/restore-target.mjs';
-import { adaptStructure, assertEmpty, assertNewProject, deleteAgain, restoreBackup } from '../../scripts/private-backup/lib/restore.mjs';
+import { adaptStructure, assertEmpty, assertNewProject, deleteAgain, restoreBackup, restoreDatabase } from '../../scripts/private-backup/lib/restore.mjs';
 import { deriveKey, newBackupSalt, openFromFile, sealToFile } from '../../scripts/private-backup/lib/seal.mjs';
 import { asPlainCommand, withoutAddedCr, withoutCtrlZ } from '../../scripts/private-backup/lib/windows-text.mjs';
 
@@ -220,6 +221,44 @@ test('Windows: a restore sends psql no raw CR and no Ctrl-Z, and loses nothing',
   assert.equal(adaptStructure('\\restrict aB3\nSELECT 1;\n\\unrestrict aB3\n'), '\nSELECT 1;\n\n');
 });
 
+test('Windows: a local AND an online restore reach psql whole, each at its own address', { skip: process.platform === 'win32' }, async (t) => {
+  const dir = temporary(t);
+  const psql = path.join(dir, 'psql');
+  // Reads like psql on Windows: a CR before an LF is dropped, and Ctrl-Z ends the input without an error.
+  writeFileSync(psql, `#!${process.execPath}
+const parts = [];
+process.stdin.on('data', (part) => parts.push(part)).on('end', () => {
+  const raw = Buffer.concat(parts).toString('utf8');
+  const { PGHOST, PGPORT, PGUSER, PGSSLMODE } = process.env;
+  require('node:fs').writeFileSync(${JSON.stringify(path.join(dir, 'got.json'))}, JSON.stringify({ raw, read: raw.replaceAll('\\r\\n', '\\n').split('\\x1a')[0], to: [PGHOST, PGPORT, PGUSER, PGSSLMODE] }));
+});
+`, { mode: 0o755 });
+  const structure = `\\restrict aB3\n${DUMP.slice(0, DUMP.indexOf('COPY'))}-- \x1a é\n\\unrestrict aB3\n`;
+  const saved = { 'structure.sql.gz.enc': structure, 'rows.sql.gz.enc': DUMP.slice(DUMP.indexOf('COPY')) };
+  const open = async (name, sinks) => { await pipeline(Readable.from(chunks(saved[name], 7)), ...sinks); };
+  const list = { extras: { extensions: [{ schema: 'extensions', name: 'pgcrypto' }] } };
+  const online = { ...onlineTarget(NEW, HOST.replace('aws-0', 'aws-1')), password: 'x' };
+  const places = [[LOCAL, ['127.0.0.1', '54322', 'postgres', 'disable']], [online, ['aws-1-eu-west-1.pooler.supabase.com', '5432', `postgres.${NEW}`, 'verify-full']]];
+  for (const [target, address] of places) {
+    await restoreDatabase({ target, psql, list, open });
+    const got = JSON.parse(readFileSync(path.join(dir, 'got.json'), 'utf8'));
+    assert.deepEqual(got.to, address);
+    assert.equal(got.read, got.raw, 'psql on Windows reads all of it, and changes nothing');
+    assert.match(got.read, /^\nbegin;\nset local statement_timeout = 0;\n/);
+    assert.match(got.read, /\ncommit;\n$/);
+    assert.ok(got.read.includes(saved['rows.sql.gz.enc'].replaceAll('\x1a', '\\x1A')));
+    const sent = Buffer.from(/decode\('([^']+)'/.exec(got.read)[1], 'base64').toString('utf8');
+    assert.equal(sent, adaptStructure(structure));
+    assert.doesNotMatch(sent, /restrict/);
+    rmSync(path.join(dir, 'got.json'));
+  }
+  // The live project is refused here too, before psql starts.
+  for (const target of [liveTarget(HOST), { ...online, db: liveTarget(HOST).db }, { ...online, api: liveTarget(HOST).api }]) {
+    await assert.rejects(restoreDatabase({ target, psql, list, open }), /LIVE project/);
+  }
+  assert.equal(existsSync(path.join(dir, 'got.json')), false);
+});
+
 test('Windows: a folder with a space, and a list that was changed in Notepad', async (t) => {
   assert.deepEqual(readOptions(['--folder', 'C:\\Users\\First Last\\My Backups"'], { values: ['folder'] }), { folder: 'C:\\Users\\First Last\\My Backups' });
   const dir = path.join(temporary(t), 'First Last');
@@ -294,6 +333,7 @@ test('the live project cannot be chosen: not by ID, address, host, user or key',
   }
   for (const typed of ['', 'abc', `${NEW}x`, `https://${NEW}.supabase.co`, '\u0435bzmkhrssgnzmixfsuso']) assert.throws(() => newProjectId(typed), /not a project ID/, typed);
   for (const typed of ['', 'evil.com', `${HOST}.evil.com`, `db.${NEW}.supabase.co`, `postgresql://postgres.${NEW}:x@${HOST}:5432/postgres`]) assert.throws(() => onlineTarget(NEW, typed), /not a session pooler host/, typed);
+  for (const host of [HOST, HOST.replace('aws-0', 'aws-1')]) assert.equal(onlineTarget(NEW, host).db.host, host);
 
   const target = onlineTarget(` ${NEW.toUpperCase()} `, HOST);
   assert.equal(target.api, `https://${NEW}.supabase.co`);
@@ -357,6 +397,8 @@ test('without YES, deleted data that came back means NOT COMPLETE', async () => 
 
 test('the help page says first: do not hurry, and lists every file with the live address', () => {
   const page = readFileSync(path.join(REPO, 'docs/RESTORE_ONLINE.md'), 'utf8');
+  assert.match(page, /cd \/d "%USERPROFILE%\\fluency-app-main"/);
+  assert.match(page, /`aws-0` or `aws-1`/);
   assert.match(page, /^# .+\n\n\*\*Don't hurry\. Make a new backup first, if you can\.\*\*\n/);
   const found = spawnSync('git', ['grep', '-lF', LIVE_PROJECT_REF, '--', '.', ':!docs', ':!tests', ':!*.md', ':!supabase-b1-b2/migrations'], { cwd: REPO, encoding: 'utf8' });
   assert.equal(found.status, 0, found.stderr);
