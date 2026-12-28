@@ -349,7 +349,7 @@ again before choosing a number.
 **C. App code**
 
 6. **PR 6: one content loader.** Done in #250: `lib/curriculum/content/` has one loader for each kind of content. A new `weeks-05-08-*` file is
-   added there (`docs/CONTENT_PIPELINE.md` §4.1a). The audio scripts still read the file names (PR 13).
+   added there (`docs/CONTENT_PIPELINE.md` §4.1a). The audio scripts use the loaders too (PR 13).
 7. **PR 7: remove the Week 4 limits.** `participle/mark`, `week-sentence-practice.ts`, `week-speaking-recordings.mjs`, `listening-audio.ts`,
    `learner-grammar.ts`, `curriculum/weeks/[week]/page.tsx` and `part3-conversation.ts`. It goes
    live only after PR 3 is applied. `week/sentence/example` is already done (#246, #249).
@@ -385,7 +385,8 @@ again before choosing a number.
 
 **E. Audio**
 
-14. **PR 13: audio scripts and delete protection for Weeks 5–32.** They accept only Weeks 1–4 now.
+14. **PR 13: audio scripts and delete protection for Weeks 5–32.** Done for recording and delete
+    (`docs/CONTENT_PIPELINE.md` §6, "Recording a later week"). Still open, in a later PR: release, revoke, clean and `say-it-level`.
 15. Choose voices, then record: 1 listening track, 1 model talk, 3 pieces to repeat, about 8 "Say it" clips and 15 word clips.
 16. Listen and approve. Files stay private and unreleased. **Only the owner releases audio**, with the two-key workflow.
 
