@@ -24,8 +24,8 @@ const encoder = async (wav, file) => writeFile(file, wav);
 const listening = await readListeningWeeks();
 const week5 = listening.find(({ week }) => week === 5);
 const details5 = weekDetails.weeks.find(({ number }) => number === 5);
-/** The Week 5 script with speakers who have a voice, so it can be recorded here. */
-const voiced = { ...week5, script: week5.script.replaceAll('Kirsty: ', 'Ellie: ').replaceAll('Gareth: ', 'Dan: ').replaceAll('Denise: ', 'Marta: ') };
+/** Denise has no voice yet: here Marta reads her lines, so the track can be made. */
+const voiced = { ...week5, script: week5.script.replaceAll('Denise: ', 'Marta: ') };
 
 async function folder(t) {
   const dir = await mkdtemp(path.join(tmpdir(), 'audio-weeks-'));
@@ -67,6 +67,7 @@ test('Weeks 1–4: every text, voice, speed, pause, caption, file name and addre
 test('Week 5 comes from the course text: 1 track, 4 speaking clips, 7 Say it clips and 15 word cards', async () => {
   const plan = planListeningWeek(week5);
   assert.deepEqual(plan.speakers, ['Kirsty', 'Gareth', 'Denise']);
+  assert.deepEqual(plan.missing, ['Denise'], 'the owner has not chosen her voice yet');
   // No name is read aloud, and no word of the script is lost.
   const spoken = plan.utterances.map(({ text }) => text).join(' ');
   assert.equal(spoken, week5.script.replace(/^(?:Kirsty|Gareth|Denise): /gm, '').replace(/\s+/g, ' ').trim());
@@ -82,6 +83,7 @@ test('Week 5 comes from the course text: 1 track, 4 speaking clips, 7 Say it cli
 
   const cards = await readVocabPlan(undefined, [5]);
   assert.deepEqual(cards.map(({ text }) => text), [...details5.vocabulary.core, ...details5.vocabulary.collocations].map(({ target }) => target));
+  assert.deepEqual([...new Set([...specs, ...clips, ...cards].map(({ speaker }) => speaker))], ['Aisha'], 'Aisha reads everything except the listening');
   for (const { name, parts } of cards) {
     assert.match(`${name}.mp3`, RECORDED_VOCAB_FILE);
     assert.doesNotMatch(`${name}.mp3`, VOCAB_FILE, 'the release knows Weeks 1–4 only');
@@ -180,7 +182,7 @@ test('no week, an unwritten week or a missing voice stops every mode with a clea
   const vocab = ['--vocab-generate', 'earlier', '--earlier-run', '7'];
   const cases = [
     [['--weeks', ''], /fill in "weeks"/],
-    [['--weeks', '5'], /Week 5: no voice is chosen for Kirsty, Gareth, Denise/],
+    [['--weeks', '5'], /Week 5: no voice is chosen for Denise\./],
     // The first week is not recorded either when a later one cannot be.
     [['--weeks', '1,5'], /Week 5: no voice is chosen/],
     [['--weeks', '6'], /Week 6 has no listening script yet/],

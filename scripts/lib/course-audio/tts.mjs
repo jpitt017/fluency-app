@@ -60,8 +60,9 @@ export const PCM_SAMPLE_RATE = 24_000;
 export const PCM_BYTES_PER_SAMPLE = 2;
 
 /**
- * One custom voice per speaker: seven British and Irish voices with different
- * regional accents, and no two speakers sharing a voice inside one track.
+ * One entry per speaker, from seven British and Irish voices with different
+ * regional accents. Speakers in different weeks may have the same voice, but no
+ * two speakers share a voice inside one track.
  *
  * The IDs are fixed by the course spec. `name` and `accent` are for reviewers;
  * only `voice` and an optional `settings` override reach the API.
@@ -135,6 +136,25 @@ export const SPEAKER_VOICES = {
     // speaker on purpose: a tour guide talking in one flowing block is the
     // character, and it must not shorten anyone else's sentence gaps.
     sentencePauseSeconds: 0.15,
+  },
+  // Week 5, "Switched On". Kirsty has Ellie's voice and Gareth has Dan's, with
+  // their own settings, so a change here never touches Weeks 1-4. The settings
+  // are a first choice, not yet heard. Denise has no entry until the owner
+  // chooses her voice, and the Week 5 track cannot be recorded before that.
+  Kirsty: {
+    voice: 'VGEVi3E0hARQ99wIXvJG',
+    name: 'Jenny',
+    accent: 'Scottish',
+    // A friendly, lively radio presenter.
+    settings: { stability: 0.35, style: 0.4 },
+  },
+  Gareth: {
+    voice: 'sBU90Bu4NCleWDoNkGog',
+    name: 'Richard',
+    accent: 'Welsh',
+    // Middle-aged, a little worried, then happy at the end: low stability lets
+    // the feeling follow the words, and he is calmer than the presenter.
+    settings: { stability: 0.35, style: 0.2 },
   },
 };
 

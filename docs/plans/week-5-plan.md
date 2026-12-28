@@ -387,7 +387,13 @@ again before choosing a number.
 
 14. **PR 13: audio scripts and delete protection for Weeks 5–32.** Done for recording and delete
     (`docs/CONTENT_PIPELINE.md` §6, "Recording a later week"). Still open, in a later PR: release, revoke, clean and `say-it-level`.
-15. Choose voices, then record: 1 listening track, 1 model talk, 3 pieces to repeat, about 8 "Say it" clips and 15 word clips.
+15. Voices, chosen by the owner on 28 December 2026:
+    - Kirsty: Ellie's voice (Jenny, Scottish). A friendly, lively radio presenter.
+    - Gareth: Dan's voice (Richard, Welsh). Middle-aged, a little worried, then happy at the end.
+    - Denise: **no voice yet**. The owner is choosing a new, older one. Until then the listening stops before recording.
+    - Aisha reads the talk, the pieces to repeat, the "Say it" lines and the word cards.
+
+    Then record: 1 listening track, 1 model talk, 3 pieces to repeat, about 8 "Say it" clips and 15 word clips.
 16. Listen and approve. Files stay private and unreleased. **Only the owner releases audio**, with the two-key workflow.
 
 **F. Tests**

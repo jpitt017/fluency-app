@@ -106,7 +106,7 @@ test('the workflow asks for ELEVENLABS_API_KEY and never for OPENAI_API_KEY', ()
   assert.doesNotMatch(workflow, /OPENAI/);
 });
 
-test('SPEAKER_VOICES is exactly the seven approved ElevenLabs voices', () => {
+test('SPEAKER_VOICES uses exactly the seven approved ElevenLabs voices', () => {
   assert.deepEqual(
     Object.fromEntries(Object.entries(SPEAKER_VOICES).map(([role, config]) => [role, config.voice])),
     {
@@ -117,6 +117,9 @@ test('SPEAKER_VOICES is exactly the seven approved ElevenLabs voices', () => {
       Dan: 'sBU90Bu4NCleWDoNkGog',
       Marta: 'piJjfIKBZRMkss1Ifoyo',
       Joanne: 'ZR8ruiC9tbg7bV9RmBmC',
+      // Week 5: Ellie's voice and Dan's voice.
+      Kirsty: 'VGEVi3E0hARQ99wIXvJG',
+      Gareth: 'sBU90Bu4NCleWDoNkGog',
     },
   );
   // The accent is carried by the voice: no config may reintroduce a prompt field.
@@ -151,6 +154,8 @@ test('the reviewed characters carry their own voice settings, and Week 1 keeps t
     Marta: { stability: 0.3, style: 0.4 },
     // Reviewed for energy: stability down, style up, speed unchanged.
     Joanne: { stability: 0.25, style: 0.6, speed: 0.75 },
+    Kirsty: { stability: 0.35, style: 0.4 },
+    Gareth: { stability: 0.35, style: 0.2 },
   };
   for (const [speaker, override] of Object.entries(expected)) {
     const request = buildSpeechRequest(speaker, 'Hello there.');
@@ -187,7 +192,7 @@ test("only the voices with their own rate override the pace's speed", () => {
   assert.equal(voiceSettingsFor('Tom', 0.8).speed, 0.95);
   assert.equal(voiceSettingsFor('Tom', 0.9).speed, 0.95, 'his rate wins over any pace');
   assert.equal(rateForSpeaker('Tom', 'b1'), 0.95);
-  for (const speaker of ['Host', 'Ellie', 'Aisha', 'Dan', 'Marta']) {
+  for (const speaker of ['Host', 'Ellie', 'Aisha', 'Dan', 'Marta', 'Kirsty', 'Gareth']) {
     assert.equal(rateForSpeaker(speaker, 'b1'), 0.8, `${speaker} keeps the course speed`);
   }
   // Her energy settings are her own and unrelated to the rate override.
