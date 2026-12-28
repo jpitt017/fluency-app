@@ -1,4 +1,10 @@
-# Course audio — AI trial tracks for Weeks 1–4 listening.
+# Course audio — AI trial recordings.
+#
+# The four recording modes (generate, speaking-generate, say-it-generate and
+# vocab-generate) take any written week from 1 to 32. `weeks` has no default: they
+# record the weeks that you type, and stop when it is empty. Each has a character
+# limit, and `dry_run` shows the exact number of characters first.
+# Every release, revoke and clean mode knows Weeks 1–4 only.
 #
 # Manual only: nothing here runs on a push or a pull request.
 #
@@ -6,15 +12,16 @@
 #   speaking-voice-check generate the Week 1 speaking model and first two
 #                       shadowing chunks with Aisha at B1, as a review artifact
 #                       only; no Storage write or approval row change.
-#   speaking-generate   generate all Weeks 1–4 speaking models and chunks into
-#                       the private review bucket, unreleased, with WPM report.
+#   speaking-generate   generate the talk and three pieces to repeat of each week in
+#                       `weeks` into the private review bucket, unreleased, with
+#                       WPM report. Stops at 2,000 characters a week.
 #   speaking-week-4-talk record only the Week 4 model talk into the private review
 #                       bucket, unreleased; the other 15 clips stay as they are.
 #                       Stops at 1,400 characters. Then speaking-release, week 4.
 #   speaking-release    copy one reviewed speaking week into the public bucket; update its curriculum audio URLs.
 #   speaking-revoke     remove one week's public speaking clips and clear its curriculum audio URLs.
 #                       production requires the same two-key acknowledgement.
-#   say-it-generate     record the Weeks 1–4 "Say it" lines and quick-check clips
+#   say-it-generate     record the "Say it" lines of the weeks in `weeks` and quick-check clips
 #                       as the `say-it-review` artifact only; no Storage or
 #                       database write. `only` re-records named clips. Reports
 #                       each clip's text, length and characters used, and stops
@@ -28,10 +35,11 @@
 #                       the say-it-level (or say-it-generate) run given in
 #                       `review_run`, to the
 #                       public bucket. No database write; same two-key approval.
-#   vocab-generate      record the 58 Weeks 1–4 word cards (word, pause, example
-#                       sentence) as artifacts only; no Storage or database
+#   vocab-generate      record the word cards (word, pause, example
+#                       sentence; the weeks in `weeks`) as artifacts only; no Storage or database
 #                       write. Clips of the run in `review_run` are kept and cost
-#                       nothing; name a clip in `only` to record it again. Stops
+#                       nothing; name a clip in `only` to record it again. Weeks
+#                       1–4 always need it; the first run of a later week has none. Stops
 #                       at 3,500 characters, retries included. `dry_run` shows
 #                       the exact cost first. Then the silence is shortened and
 #                       the volume evened out: listen to `vocab-levelled`.
@@ -61,7 +69,8 @@
 #                them as the `voice-check` artifact, so the voices and their
 #                settings can be approved before a whole week is recorded.
 #                Reports words per minute per clip.
-#   generate     synthesise the tracks, upload them to `course-audio-review`
+#   generate     synthesise the listening tracks of the weeks in `weeks` (at most
+#                2,500 characters each), upload them to `course-audio-review`
 #                (private) as UNRELEASED (source "ai-trial", no live audioUrl),
 #                attach them as the `review` artifact (MP3 + WebVTT, 3 days) and
 #                print the state. Never prints a signed link.
@@ -79,7 +88,8 @@
 #                public copy is removed again
 #   delete       delete a week's MP3 + VTT from both buckets and clear its URLs;
 #                the row stays unreleased. Dry run unless `confirm` is set;
-#                refuses released weeks and any path outside weeks-01-04/ai-trial/
+#                refuses released weeks and any path outside the week folders, such as
+#                weeks-05-08/ai-trial/. Weeks 1–32
 #   list         show the approval state of every track
 #
 # release and revoke are refused on the production project: a week is never
@@ -101,16 +111,16 @@ on:
         options: [speaking-voice-check, speaking-generate, speaking-week-4-talk, speaking-week-4-release, speaking-release, speaking-revoke, say-it-generate, say-it-level, say-it-release, vocab-generate, vocab-release, background-check, clean-audio, clean-release, voice-check, voice-sample, generate, review, release, revoke, delete, delete-probes, list]
         default: voice-check
       weeks:
-        description: 'Weeks to act on (comma separated, 1–4; speaking-voice-check is always Week 1, the say-it modes ignore this, voice-check ignores this, one week only for voice-sample)'
+        description: 'Weeks to act on, such as 5 or 5,6. generate / speaking-generate / say-it-generate / vocab-generate / delete: 1–32. The other modes: 1–4, one week only for voice-sample and speaking release/revoke'
         type: string
-        default: '1,2,3,4'
+        default: ''
       pace:
         description: 'voice-sample: pace profile (b1 is the course pace)'
         type: choice
         options: [b1]
         default: b1
       dry_run:
-        description: 'generate / say-it-generate / vocab-generate / speaking-week-4-talk: report the plan, generate nothing. vocab-release / speaking-week-4-release / clean-release: check the files, upload nothing'
+        description: 'generate / speaking-generate / say-it-generate / vocab-generate / speaking-week-4-talk: show every text and the exact number of characters, generate nothing. vocab-release / speaking-week-4-release / clean-release: check the files, upload nothing'
         type: boolean
         default: false
       only:
@@ -118,7 +128,7 @@ on:
         type: string
         default: ''
       review_run:
-        description: 'say-it-level: the say-it-generate run to level. say-it-release: the run whose clips you approved. vocab-generate: the run whose clips to keep'
+        description: 'say-it-level: the say-it-generate run to level. say-it-release: the run whose clips you approved. vocab-generate: the run whose clips to keep (required for Weeks 1–4; empty for the first run of a later week)'
         type: string
         default: ''
       target_lufs:
@@ -170,11 +180,11 @@ jobs:
       - run: npm ci
 
       - name: Install ffmpeg (MP3 encoding)
-        if: ${{ inputs.mode == 'generate' || inputs.mode == 'voice-check' || inputs.mode == 'voice-sample' || inputs.mode == 'speaking-voice-check' || inputs.mode == 'speaking-generate' || (inputs.mode == 'say-it-generate' && !inputs.dry_run) || (inputs.mode == 'vocab-generate' && !inputs.dry_run) || (inputs.mode == 'speaking-week-4-talk' && !inputs.dry_run) || inputs.mode == 'say-it-level' || inputs.mode == 'background-check' || inputs.mode == 'clean-audio' }}
+        if: ${{ inputs.mode == 'generate' || inputs.mode == 'voice-check' || inputs.mode == 'voice-sample' || inputs.mode == 'speaking-voice-check' || (inputs.mode == 'speaking-generate' && !inputs.dry_run) || (inputs.mode == 'say-it-generate' && !inputs.dry_run) || (inputs.mode == 'vocab-generate' && !inputs.dry_run) || (inputs.mode == 'speaking-week-4-talk' && !inputs.dry_run) || inputs.mode == 'say-it-level' || inputs.mode == 'background-check' || inputs.mode == 'clean-audio' }}
         run: sudo apt-get update && sudo apt-get install -y ffmpeg
 
       - name: Check ELEVENLABS_API_KEY availability
-        if: ${{ (inputs.mode == 'generate' && !inputs.dry_run) || inputs.mode == 'voice-check' || inputs.mode == 'voice-sample' || inputs.mode == 'speaking-voice-check' || inputs.mode == 'speaking-generate' || (inputs.mode == 'say-it-generate' && !inputs.dry_run) || (inputs.mode == 'vocab-generate' && !inputs.dry_run) || (inputs.mode == 'speaking-week-4-talk' && !inputs.dry_run) }}
+        if: ${{ (inputs.mode == 'generate' && !inputs.dry_run) || inputs.mode == 'voice-check' || inputs.mode == 'voice-sample' || inputs.mode == 'speaking-voice-check' || (inputs.mode == 'speaking-generate' && !inputs.dry_run) || (inputs.mode == 'say-it-generate' && !inputs.dry_run) || (inputs.mode == 'vocab-generate' && !inputs.dry_run) || (inputs.mode == 'speaking-week-4-talk' && !inputs.dry_run) }}
         env:
           ELEVENLABS_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
         run: |
@@ -199,7 +209,7 @@ jobs:
       # first. The value is never printed: only its length, so an empty secret
       # that is merely whitespace is still distinguishable from a short one.
       - name: Check SUPABASE_SERVICE_ROLE_KEY availability
-        if: ${{ ((inputs.mode != 'generate' && inputs.mode != 'speaking-week-4-talk') || !inputs.dry_run) && inputs.mode != 'speaking-voice-check' && inputs.mode != 'say-it-generate' && inputs.mode != 'say-it-level' && inputs.mode != 'vocab-generate' && inputs.mode != 'background-check' && inputs.mode != 'clean-audio' && ((inputs.mode != 'vocab-release' && inputs.mode != 'speaking-week-4-release' && inputs.mode != 'clean-release') || !inputs.dry_run) }}
+        if: ${{ ((inputs.mode != 'generate' && inputs.mode != 'speaking-generate' && inputs.mode != 'speaking-week-4-talk') || !inputs.dry_run) && inputs.mode != 'speaking-voice-check' && inputs.mode != 'say-it-generate' && inputs.mode != 'say-it-level' && inputs.mode != 'vocab-generate' && inputs.mode != 'background-check' && inputs.mode != 'clean-audio' && ((inputs.mode != 'vocab-release' && inputs.mode != 'speaking-week-4-release' && inputs.mode != 'clean-release') || !inputs.dry_run) }}
         env:
           SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: |
@@ -251,7 +261,7 @@ jobs:
       # The clips come from a manual run of this workflow in this repository, so a
       # file from anywhere else can never be uploaded.
       - name: Fetch the reviewed Say it clips
-        if: ${{ inputs.mode == 'say-it-release' || inputs.mode == 'say-it-level' || inputs.mode == 'vocab-generate' }}
+        if: ${{ inputs.mode == 'say-it-release' || inputs.mode == 'say-it-level' || (inputs.mode == 'vocab-generate' && inputs.review_run != '') }}
         env:
           GH_TOKEN: ${{ github.token }}
           MODE: ${{ inputs.mode }}
@@ -280,10 +290,11 @@ jobs:
         if: ${{ inputs.mode == 'say-it-generate' }}
         env:
           ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+          WEEKS: ${{ inputs.weeks }}
           ONLY: ${{ inputs.only }}
           DRY_RUN: ${{ inputs.dry_run }}
         run: |
-          options=(--say-it-generate)
+          options=(--say-it-generate --weeks "$WEEKS")
           if [ -n "$ONLY" ]; then options+=(--only "$ONLY"); fi
           if [ "$DRY_RUN" = "true" ]; then options+=(--dry-run); fi
           node scripts/generate-course-audio.mjs "${options[@]}"
@@ -303,11 +314,12 @@ jobs:
         if: ${{ inputs.mode == 'vocab-generate' }}
         env:
           ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+          WEEKS: ${{ inputs.weeks }}
           REVIEW_RUN: ${{ inputs.review_run }}
           ONLY: ${{ inputs.only }}
           DRY_RUN: ${{ inputs.dry_run }}
         run: |
-          options=(--vocab-generate vocab-earlier --earlier-run "$REVIEW_RUN")
+          options=(--vocab-generate vocab-earlier --earlier-run "$REVIEW_RUN" --weeks "$WEEKS")
           if [ -n "$ONLY" ]; then options+=(--only "$ONLY"); fi
           if [ "$DRY_RUN" = "true" ]; then options+=(--dry-run); fi
           node scripts/generate-course-audio.mjs "${options[@]}"
@@ -328,8 +340,9 @@ jobs:
       - name: Shorten the silence and even out the volume of the word card clips
         if: ${{ inputs.mode == 'vocab-generate' && !inputs.dry_run }}
         env:
+          WEEKS: ${{ inputs.weeks }}
           TARGET_LUFS: ${{ inputs.target_lufs }}
-        run: node scripts/generate-course-audio.mjs --vocab-level vocab-review --source-run "$GITHUB_RUN_ID" --target "$TARGET_LUFS"
+        run: node scripts/generate-course-audio.mjs --vocab-level vocab-review --source-run "$GITHUB_RUN_ID" --target "$TARGET_LUFS" --weeks "$WEEKS"
 
       - name: Word card clips for a listen (MP3 + report)
         if: ${{ inputs.mode == 'vocab-generate' && !inputs.dry_run }}
@@ -370,12 +383,19 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Generate all speaking clips, unreleased in private review storage
+      - name: Show the planned speaking clips
         if: ${{ inputs.mode == 'speaking-generate' }}
-        run: node scripts/generate-course-audio.mjs --speaking-generate
         env:
+          WEEKS: ${{ inputs.weeks }}
+        run: node scripts/generate-course-audio.mjs --speaking-generate --weeks "$WEEKS" --dry-run
+
+      - name: Generate the speaking clips, unreleased in private review storage
+        if: ${{ inputs.mode == 'speaking-generate' && !inputs.dry_run }}
+        env:
+          WEEKS: ${{ inputs.weeks }}
           ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: node scripts/generate-course-audio.mjs --speaking-generate --weeks "$WEEKS"
 
       - name: Generate only the Week 4 talk, unreleased in private review storage
         if: ${{ inputs.mode == 'speaking-week-4-talk' }}
@@ -385,11 +405,11 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ !inputs.dry_run && secrets.SUPABASE_SERVICE_ROLE_KEY || '' }}
 
       - name: Speaking models and chunks for review (MP3 + WPM report)
-        if: ${{ inputs.mode == 'speaking-generate' || (inputs.mode == 'speaking-week-4-talk' && !inputs.dry_run) }}
+        if: ${{ (inputs.mode == 'speaking-generate' || inputs.mode == 'speaking-week-4-talk') && !inputs.dry_run }}
         uses: actions/upload-artifact@v7
         with:
           name: speaking-review
-          path: audio-out/speaking-01-04/
+          path: audio-out/speaking/
           retention-days: 3
 
       - name: Voice check clips for a listen
@@ -596,18 +616,18 @@ jobs:
       - name: Run the audio pipeline tests
         run: |
           env -u ALLOW_PRODUCTION_RELEASE -u SUPABASE_SERVICE_ROLE_KEY \
-            node --test tests/unit/listening-audio-pipeline.test.mjs tests/unit/listening-trial.test.mjs tests/unit/listening-audio-delete.test.mjs tests/unit/listening-audio-approval.test.mjs tests/unit/say-it-audio.test.mjs tests/unit/say-it-level.test.mjs tests/unit/vocab-audio.test.mjs tests/unit/vocab-level.test.mjs tests/unit/vocab-release.test.mjs tests/unit/week-4-talk-release.test.mjs tests/unit/background-check.test.mjs tests/unit/public-background.test.mjs tests/unit/clean-audio.test.mjs tests/unit/clean-release.test.mjs
+            node --test tests/unit/course-audio-weeks.test.mjs tests/unit/listening-audio-pipeline.test.mjs tests/unit/listening-trial.test.mjs tests/unit/listening-audio-delete.test.mjs tests/unit/listening-audio-approval.test.mjs tests/unit/say-it-audio.test.mjs tests/unit/say-it-level.test.mjs tests/unit/vocab-audio.test.mjs tests/unit/vocab-level.test.mjs tests/unit/vocab-release.test.mjs tests/unit/week-4-talk-release.test.mjs tests/unit/background-check.test.mjs tests/unit/public-background.test.mjs tests/unit/clean-audio.test.mjs tests/unit/clean-release.test.mjs
 
       # MP3 + WebVTT for each generated week, so a week can be listened to (with
       # captions) before anyone approves it.
       # Also when the background sound check stops a track: nothing was uploaded to
       # Storage, but the track is paid for and a person can listen to it here.
       - name: Tracks for a listen (MP3 + captions)
-        if: ${{ !cancelled() && inputs.mode == 'generate' && !inputs.dry_run && hashFiles('audio-out/weeks-01-04/*.mp3') != '' }}
+        if: ${{ !cancelled() && inputs.mode == 'generate' && !inputs.dry_run && hashFiles('audio-out/listening/*.mp3') != '' }}
         uses: actions/upload-artifact@v7
         with:
           name: review
           path: |
-            audio-out/weeks-01-04/*.mp3
-            audio-out/weeks-01-04/*.vtt
+            audio-out/listening/*.mp3
+            audio-out/listening/*.vtt
           retention-days: 3

@@ -1,10 +1,9 @@
 /**
- * Weeks 1–4 listening pipeline: script -> per-speaker AI trial audio -> MP3 +
- * WebVTT -> private review bucket, unreleased.
+ * Listening pipeline: script -> per-speaker AI trial audio -> MP3 + WebVTT ->
+ * private review bucket, unreleased.
  *
  * Split out of scripts/generate-course-audio.mjs so the flow can be tested with
- * fakes. The CLI wrapper reads the authored scripts from
- * supabase-b1-b2/content/curriculum/weeks-01-04-details.json.
+ * fakes. The scripts come from the content loader (./course-text.mjs).
  *
  * Three entry points, in the order they are used:
  *   generateVoiceCheck   a few real lines per speaker, at the course pace and
@@ -31,6 +30,7 @@ import {
   countWords,
   rateForSpeaker,
   encodeMp3,
+  meteredFetch,
   splitSentences,
   stripSpeakerPrefix,
   parseScript,
@@ -54,8 +54,13 @@ import {
 import { DEFAULT_REVIEW_BUCKET, TRIAL_PREFIX, AUDIO_BUCKET, assertTrialWeek, trialObjectKeys } from './delete-guard.mjs';
 import { CLEANED_AUDIO } from '../../../lib/curriculum/cleaned-audio.mjs';
 import { assertQuietBackground } from './background-check.mjs';
+import { readCourse } from './course-text.mjs';
 
-export const DEFAULT_CURRICULUM = 'supabase-b1-b2/content/curriculum/weeks-01-04-details.json';
+/**
+ * For one track, retries included. The longest script so far, Week 5, has 1,760
+ * characters.
+ */
+export const LISTENING_CHARACTER_LIMIT = 2_500;
 
 /**
  * The course pace's default rate, for callers that do not pass one.
@@ -79,13 +84,65 @@ export function defaultSpeakerFor(weekSpec) {
   return first;
 }
 
-export async function readListeningWeeks(file = DEFAULT_CURRICULUM) {
-  const document = JSON.parse(await readFile(file, 'utf8'));
-  const weeks = document?.listening?.weeks;
+export async function readListeningWeeks(file) {
+  const weeks = (await readCourse(file))?.listening?.weeks;
   if (!Array.isArray(weeks) || weeks.length === 0) {
-    throw new Error(`No listening weeks found in ${file}`);
+    throw new Error(`No listening weeks found in ${file ?? 'the course'}`);
   }
   return weeks;
+}
+
+/** "Name:" at the start of a line. */
+const LABEL = /^([A-Z][^:.!?]{0,30}):\s/;
+
+/**
+ * Everything a week's track needs, with the exact number of characters. It needs
+ * no voice, so a dry run works before the voices are chosen: `missing` lists the
+ * speakers without one. A name that is not understood stops the plan, because it
+ * would be read aloud, or in the wrong voice.
+ */
+export function planListeningWeek(weekSpec) {
+  const { week } = weekSpec;
+  const paragraphs = (weekSpec.script ?? '').split(/\n\s*\n/).map((text) => text.trim()).filter(Boolean);
+  if (!paragraphs.length) throw new Error(`Week ${week} has no listening script yet`);
+  const labels = [...new Set(paragraphs.flatMap((text) => text.split('\n')).map((line) => LABEL.exec(line.trim())?.[1]).filter(Boolean))];
+  const strange = labels.filter((name) => !/^[A-Za-z]{2,21}$/.test(name));
+  if (strange.length) throw new Error(`Week ${week}: a speaker needs a name of one word, not "${strange.join('", "')}"`);
+  // With one speaker, one name at the start is enough (Week 4).
+  const open = labels.length > 1 ? paragraphs.find((text) => !LABEL.test(text)) : null;
+  if (open) throw new Error(`Week ${week}: no speaker is named for "${open.slice(0, 40)}…"`);
+  // One person and no names in the script: the first name in the list of speakers.
+  const speaker = labels[0] ?? /^[A-Z][A-Za-z]{1,20}\b/.exec(weekSpec.speakers ?? '')?.[0];
+  if (!speaker) throw new Error(`Week ${week} does not say who is speaking`);
+  const lines = parseScript(weekSpec.script, speaker, (name) => labels.includes(name));
+  const utterances = buildUtterances(lines);
+  const speakers = [...new Set(lines.map((line) => line.speaker))];
+  return {
+    week,
+    title: weekSpec.title,
+    lines,
+    utterances,
+    speakers,
+    missing: speakers.filter((name) => !SPEAKER_VOICES[name]),
+    characters: utterances.reduce((total, { text }) => total + text.length, 0),
+  };
+}
+
+/** Learners would keep hearing the cleaned copy of the old track, with the captions of the new one. */
+function assertNoCleanedCopy(week, cleaned = CLEANED_AUDIO) {
+  if (cleaned[`week-${week}-listening.mp3`]?.released === true) {
+    throw new Error(`Week ${week} plays a cleaned copy. Turn its switch off in lib/curriculum/cleaned-audio.json before you record it again`);
+  }
+}
+
+/** Everything that must be right before the first request of a track. */
+export function assertCanRecord(plan, { limit = LISTENING_CHARACTER_LIMIT, cleaned } = {}) {
+  assertNoCleanedCopy(plan.week, cleaned);
+  if (plan.missing.length) {
+    throw new Error(`Week ${plan.week}: no voice is chosen for ${plan.missing.join(', ')}. Add each one to SPEAKER_VOICES in scripts/lib/course-audio/tts.mjs`);
+  }
+  assertDistinctVoices(plan.lines);
+  if (plan.characters > limit) throw new Error(`Stopped before recording: Week ${plan.week} has ${plan.characters} characters, over the ${limit} limit`);
 }
 
 /**
@@ -363,19 +420,15 @@ export async function generateListeningTrial(options) {
     log = () => {},
   } = options;
   const resolved = resolvePace(pace);
-  // Learners would keep hearing the cleaned copy of the old track, with the captions of the new one.
-  if ((options.cleaned ?? CLEANED_AUDIO)[`week-${weekSpec.week}-listening.mp3`]?.released === true) {
-    throw new Error(`Week ${weekSpec.week} plays a cleaned copy. Turn its switch off in lib/curriculum/cleaned-audio.json before you record it again`);
-  }
-
-  const speakerFallback = defaultSpeakerFor(weekSpec);
-  const lines = parseScript(weekSpec.script, speakerFallback);
-  if (!lines.length) throw new Error(`Week ${weekSpec.week} has an empty listening script`);
-  assertDistinctVoices(lines);
+  assertNoCleanedCopy(weekSpec.week, options.cleaned);
+  const plan = planListeningWeek(weekSpec);
+  const limit = options.limit ?? LISTENING_CHARACTER_LIMIT;
+  assertCanRecord(plan, { limit, cleaned: options.cleaned });
+  const meter = meteredFetch(options.fetchImpl ?? globalThis.fetch, limit);
 
   // One request per sentence: that is the only way the 0.5 s sentence pause can
   // sit inside a line and the 0.7 s speaker pause between turns.
-  const utterances = buildUtterances(lines);
+  const { lines, utterances } = plan;
   const turns = [];
   for (const utterance of utterances) {
     log(`  ${utterance.sentenceIndex}/${utterance.sentenceCount} line ${utterance.lineIndex} ${utterance.speaker}`);
@@ -384,7 +437,7 @@ export async function generateListeningTrial(options) {
       text: utterance.text,
       apiKey,
       rate: rateForSpeaker(utterance.speaker, resolved),
-      fetchImpl: options.fetchImpl,
+      fetchImpl: meter.fetch,
       log,
     });
     turns.push({ ...turn, ...utterance });
@@ -408,6 +461,7 @@ export async function generateListeningTrial(options) {
     voices: Object.fromEntries(lines.map((line) => [line.speaker, SPEAKER_VOICES[line.speaker].voice])),
     lines: lines.length,
     sentences: utterances.length,
+    charactersUsed: meter.sent,
     words,
     cues: timing.cues.length,
     durationSeconds,

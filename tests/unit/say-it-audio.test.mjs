@@ -239,7 +239,7 @@ test('the command line plans without a key, and refuses a production release bef
   const run = (args, env = {}) => spawnSync(process.execPath, ['scripts/generate-course-audio.mjs', ...args], {
     cwd: new URL('../..', import.meta.url), encoding: 'utf8', env: { PATH: process.env.PATH, ...env },
   });
-  const plan = run(['--say-it-generate', '--dry-run']);
+  const plan = run(['--say-it-generate', '--weeks', '1,2,3,4', '--dry-run']);
   assert.equal(plan.status, 0, plan.stderr);
   assert.match(plan.stdout, /28 clips, \d+ characters \(limit 1000\)\. No audio generated/);
   const refused = run(['--say-it-release', '/nowhere', '--only', 'say-it-w1-s1'], { NEXT_PUBLIC_SUPABASE_URL: PRODUCTION });

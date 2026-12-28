@@ -76,7 +76,7 @@ test('58 clips with the approved spoken texts and voices', () => {
 
 test('two cards can never share a file name', () => {
   const card = { target: 'set off', example: 'We set off.' };
-  assert.throws(() => vocabPlan({ weeks: [{ number: 4, vocabulary: { core: [card, { ...card, target: 'set-off' }] } }] }), /share a file name/);
+  assert.throws(() => vocabPlan({ weeks: [{ number: 4, vocabulary: { core: [card, { ...card, target: 'set-off' }] } }] }, [4]), /share a file name/);
 });
 
 test('the approved sample is kept and costs nothing; the other 50 clips are recorded', async (t) => {
@@ -165,7 +165,7 @@ test('the workflow gives the word card steps no Supabase key and no release righ
 
 test('the dry run shows the exact cost without a key', async (t) => {
   const earlierDir = await earlierRun(t);
-  const dry = spawnSync(process.execPath, ['scripts/generate-course-audio.mjs', '--vocab-generate', earlierDir, '--earlier-run', '51683915168', '--dry-run'], {
+  const dry = spawnSync(process.execPath, ['scripts/generate-course-audio.mjs', '--vocab-generate', earlierDir, '--earlier-run', '51683915168', '--weeks', '1,2,3,4', '--dry-run'], {
     cwd: new URL('../..', import.meta.url), encoding: 'utf8', env: { PATH: process.env.PATH },
   });
   assert.equal(dry.status, 0, dry.stderr);

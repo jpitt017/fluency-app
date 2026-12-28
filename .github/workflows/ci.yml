@@ -321,6 +321,9 @@ jobs:
       - run: node --test tests/unit/local-supabase-env.test.mjs tests/unit/e2e-learner-tables-cache.test.mjs
       - run: node --test tests/unit/listening-gloss-save.test.mjs
       - run: node --test tests/unit/listening-audio-pipeline.test.mjs
+      # Recording Weeks 5–32: Weeks 1–4 stay exactly the same, only the named week is
+      # recorded, and every mode has a character limit and a dry run.
+      - run: node --test tests/unit/course-audio-weeks.test.mjs
       # Listen shows on every word card once the clips are switched on, so all of
       # them must be online first. Switched off, this asks for nothing.
       - run: node scripts/check-word-clips.mjs

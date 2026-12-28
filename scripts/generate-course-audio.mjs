@@ -5,14 +5,16 @@
  * Speaking audio (ElevenLabs):
  *   --speaking-voice-check Week 1 model + two shadowing chunks, Aisha at B1;
  *                           padded and measured, with no Storage/approval writes
- *   --speaking-generate     all 16 model/chunk clips, private review upload only
+ *   --speaking-generate --weeks 5  the talk and pieces to repeat of the given
+ *                           weeks, private review upload only; --dry-run shows
+ *                           the texts and characters
  *   --speaking-week-4-talk  only the Week 4 model talk, private review upload;
  *                           --dry-run shows its text and characters
  *   --speaking-release 1,2  copy selected weeks to the public bucket behind the
  *                           existing production two-key approval guard
  *
  * Say it clips (ElevenLabs):
- *   --say-it-generate       the Weeks 1-4 Say it lines and quick-check clips, to
+ *   --say-it-generate --weeks 5  the Say it lines and quick-check clips, to
  *                           ./say-it-review/ only: no Storage or database write.
  *                           --only say-it-w3-s1 re-records named clips;
  *                           --dry-run prints the plan and calls nothing
@@ -24,12 +26,13 @@
  *                           review artifact, behind the two-key approval guard
  *
  * Word card clips (ElevenLabs):
- *   --vocab-generate DIR    the 58 Weeks 1-4 word cards (word, pause, example
+ *   --vocab-generate DIR --weeks 5  the word cards (word, pause, example
  *                           sentence), to ./vocab-review/ only: no Storage or
  *                           database write. Clips in DIR, the files of
- *                           --earlier-run N, are kept unless named in --only;
+ *                           --earlier-run N, are kept unless named in --only.
+ *                           The first run of a week after Week 4 has no earlier run;
  *                           --dry-run prints the plan and calls nothing
- *   --vocab-level DIR       shorten the silence and even out the volume of those
+ *   --vocab-level DIR --weeks 5  shorten the silence and even out the volume of those
  *                           clips into ./vocab-levelled/ (--source-run N,
  *                           --target -18): no key, Storage or database write
  *
@@ -50,7 +53,8 @@
  *                           its own name (production needs the release override);
  *                           --dry-run only checks the file
  *
- * Weeks 1-4 listening (the current production path, ElevenLabs voices):
+ * Listening (the current production path, ElevenLabs voices). --week and --weeks
+ * take any written week from 1 to 32; the other modes know Weeks 1-4:
  *   --voice-check       the reviewed lines -> private review bucket: Tom's first
  *                       two Week 2 lines, Marta's three longest Week 3 turns and
  *                       Ellie's longest Week 1 answer, at the course pace and
@@ -70,7 +74,8 @@
  *                       set audio_url + released = true
  *   --revoke 1          un-approve it again (learners fall back to "Audio coming soon")
  *   --delete-trial      delete a week's files and clear the row (dry run unless --confirm)
- *   --dry-run           parse the scripts and report speakers/length, generate nothing
+ *   --dry-run           parse the scripts and report speakers, length and the exact
+ *                       number of characters, generate nothing
  *
  * Voices come from ElevenLabs (`eleven_multilingual_v2`). The accent is the
  * custom voice, never an instruction, and `speed` sets the B1 pace.
@@ -101,26 +106,27 @@ import {
   AUDIO_BUCKET,
   DEFAULT_REVIEW_BUCKET,
   SPEAKER_VOICES,
+  LISTENING_CHARACTER_LIMIT,
   TTS_MODEL,
-  defaultSpeakerFor,
+  assertCanRecord,
   estimateDurationSeconds,
   generateClip,
   generateListeningTrial,
   generateVoiceCheck,
+  planListeningWeek,
   publishReleasedTrial,
   readListeningWeeks,
   week3SampleLines,
 } from './lib/course-audio/listening-trial.mjs';
 import {
-  buildUtterances,
   encodeMp3Buffer,
-  parseScript,
   resolvePace,
   pcmToWav,
   synthesiseTurn,
 } from './lib/course-audio/tts.mjs';
 import {
-  generateSpeakingTrials,
+  generateSpeakingWeeks,
+  planSpeakingWeeks,
   generateSpeakingVoiceCheck,
   publishSpeakingWeek,
   WEEK_4_TALK_CHARACTER_LIMIT,
@@ -177,6 +183,7 @@ import {
   signReviewUrl,
 } from './lib/course-audio/publish.mjs';
 import { checkApprovalTarget, isApprovalBypassRequested } from './lib/course-audio/environment.mjs';
+import { assertRecordingWeeks, weeksLabel } from './lib/course-audio/course-text.mjs';
 import { PROBE_OBJECTS, assertCourseWeek, assertTrialWeek, isConfirmed, reviewObjectKeys } from './lib/course-audio/delete-guard.mjs';
 import { runTrialDeletion } from './lib/course-audio/delete-plan.mjs';
 
@@ -213,7 +220,7 @@ function listArg(flag) {
   const index = args.indexOf(flag);
   if (index === -1) return null;
   const value = args[index + 1];
-  if (!value || value.startsWith('--')) throw new Error(`${flag} needs a week number`);
+  if (!value || value.startsWith('--')) throw new Error(`${flag} needs a week number. In the workflow, fill in "weeks", such as 5`);
   return value.split(',').map((part) => {
     const trimmed = part.trim();
     if (!/^[0-9]{1,2}$/.test(trimmed)) {
@@ -469,46 +476,58 @@ function requireSupabase() {
   return createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
 }
 
-function describeWeek(weekSpec) {
-  const fallback = defaultSpeakerFor(weekSpec);
-  const lines = parseScript(weekSpec.script, fallback);
-  const speakers = [...new Set(lines.map((line) => line.speaker))];
-  const estimate = estimateDurationSeconds(lines);
-  return {
-    lines,
-    speakers,
-    voices: speakers.map((name) => `${name}=${SPEAKER_VOICES[name].voice} (${SPEAKER_VOICES[name].accent})`),
-    estimate: Math.round(estimate.seconds),
-    estimateWpm: Math.round(estimate.words / (estimate.seconds / 60)),
-    sentences: buildUtterances(lines).length,
-  };
+/**
+ * The weeks a recording mode may record. There is no default and no "all": a
+ * forgotten week must never record Weeks 1–4 again.
+ */
+function recordingWeeks() {
+  const flag = args.includes('--week') ? '--week' : '--weeks';
+  return assertRecordingWeeks(args[args.indexOf(flag) + 1]?.trim() ? listArg(flag) : null);
+}
+
+/** What a dry run found, on the run's page as well as in the log. */
+async function showDryRun(title, lines, total) {
+  for (const line of lines) console.log(line);
+  console.log(`Dry run: ${total} No audio generated.`);
+  if (process.env.GITHUB_STEP_SUMMARY) {
+    await appendSummary(`# ${title} — dry run`, '', `${total} No audio generated.`, '', ...lines.map((line) => `- ${line}`), '');
+  }
+}
+
+function describePlan(plan) {
+  const lines = [`Week ${plan.week}: ${plan.title} — ${plan.characters} characters (limit ${LISTENING_CHARACTER_LIMIT}), ${plan.lines.length} lines / ${plan.utterances.length} sentences`];
+  if (!plan.missing.length) {
+    const { seconds, words } = estimateDurationSeconds(plan.lines);
+    lines.push(`Week ${plan.week}: ~${Math.round(seconds)}s (~${Math.round(words / (seconds / 60))} wpm) at the B1 pace`);
+  }
+  for (const name of plan.speakers) {
+    const voice = SPEAKER_VOICES[name];
+    const characters = plan.utterances.filter((item) => item.speaker === name).reduce((sum, { text }) => sum + text.length, 0);
+    lines.push(`Week ${plan.week}, ${name}: ${characters} characters, ${voice ? `${voice.name}, ${voice.voice} (${voice.accent})` : 'NO VOICE CHOSEN YET, so this week cannot be recorded'}`);
+  }
+  return lines;
 }
 
 async function generateWeeks(weeks) {
   const specs = await readListeningWeeks();
-  const wanted = specs.filter((spec) => weeks.includes(spec.week));
-  if (wanted.length !== weeks.length) {
-    const known = specs.map((spec) => spec.week).join(', ');
-    throw new Error(`Only Weeks ${known} have authored listening scripts; asked for ${weeks.join(', ')}`);
-  }
+  const wanted = weeks.map((week) => {
+    const spec = specs.find((item) => item.week === week);
+    if (!spec) throw new Error(`Week ${week} has no listening script yet. Written: ${specs.map((item) => item.week).join(', ')}`);
+    return spec;
+  });
+  const plans = wanted.map(planListeningWeek);
 
   if (dryRun) {
-    for (const spec of wanted) {
-      const info = describeWeek(spec);
-      console.log(`Week ${spec.week}: ${spec.title}`);
-      console.log(
-        `  ${info.lines.length} lines / ${info.sentences} sentences, ${info.speakers.length} speaker(s), ` +
-          `~${info.estimate}s (~${info.estimateWpm} wpm) at the B1 pace`,
-      );
-      for (const voice of info.voices) console.log(`  voice: ${voice}`);
-    }
-    console.log('Dry run: no audio generated, nothing uploaded, nothing released.');
+    const total = plans.reduce((sum, plan) => sum + plan.characters, 0);
+    await showDryRun('Listening tracks', plans.flatMap(describePlan), `${weeksLabel(weeks)}, ${plans.length} track(s), ${total} characters.`);
     return;
   }
 
+  // All the weeks are checked before the first one is recorded.
+  for (const plan of plans) assertCanRecord(plan);
   if (!elevenLabsKey) throw new Error('Set ELEVENLABS_API_KEY to synthesise the AI trial tracks.');
   const client = requireSupabase();
-  const outputDir = path.join(process.cwd(), 'audio-out', 'weeks-01-04');
+  const outputDir = path.join(process.cwd(), 'audio-out', 'listening');
   await mkdir(outputDir, { recursive: true });
   let uploaded = 0;
 
@@ -525,7 +544,7 @@ async function generateWeeks(weeks) {
     uploaded += 1;
     console.log(
       `  ${result.lines} lines / ${result.sentences} sentences -> ${result.mp3Path} ` +
-        `(${result.durationSeconds}s, ${result.words} words, ${result.wordsPerMinute} wpm, ${result.cues} caption cues)`,
+        `(${result.durationSeconds}s, ${result.words} words, ${result.wordsPerMinute} wpm, ${result.cues} caption cues, ${result.charactersUsed} characters used)`,
     );
     console.log(`  uploaded unreleased: ${result.audioKey}`);
     console.log(`  approved? no - run --review ${spec.week} to listen, then --release ${spec.week}`);
@@ -880,15 +899,21 @@ async function speakingGenerate(week4TalkOnly = false) {
     console.log(`Week 4 talk: ${text.length} characters (limit ${WEEK_4_TALK_CHARACTER_LIMIT}).\n${text}`);
     if (dryRun) return console.log('Dry run: no audio generated.');
   }
+  const weeks = week4TalkOnly ? [4] : recordingWeeks();
+  const plan = week4TalkOnly ? null : await planSpeakingWeeks({ weeks });
+  if (dryRun) {
+    return showDryRun('Speaking clips', plan.specs.map((clip) => `${path.basename(clip.key)} — ${clip.speaker}, ${clip.text.length} characters: ${clip.text}`),
+      `${weeksLabel(weeks)}, ${plan.specs.length} clips, ${plan.characters} characters (limit ${plan.limit}).`);
+  }
   if (!elevenLabsKey) throw new Error('Set ELEVENLABS_API_KEY to generate speaking clips.');
   const client = requireSupabase();
-  const outputDir = path.join(process.cwd(), 'audio-out', 'speaking-01-04');
+  const outputDir = path.join(process.cwd(), 'audio-out', 'speaking');
   const options = { apiKey: elevenLabsKey, client, outputDir, pace: 'b1', log: (message) => console.log(message) };
   const { clips, charactersUsed } = week4TalkOnly
     ? await generateWeek4Talk(options)
-    : { clips: await generateSpeakingTrials(options), charactersUsed: null };
+    : await generateSpeakingWeeks({ ...options, weeks });
   const rows = [
-    week4TalkOnly ? '# Speaking audio review — Week 4 talk' : '# Speaking audio review — Weeks 1–4',
+    week4TalkOnly ? '# Speaking audio review — Week 4 talk' : `# Speaking audio review — ${weeksLabel(weeks)}`,
     '',
     'All clips are unreleased in the private `course-audio-review` bucket. No approval rows or public URLs were changed.',
     '',
@@ -897,7 +922,7 @@ async function speakingGenerate(week4TalkOnly = false) {
     ...clips.map((clip) => `| ${clip.week} | ${clip.title} | ${clip.speaker} (${clip.voice}) | ${clip.words} | ${clip.durationSeconds}s | ${clip.wordsPerMinute} | ${clip.speakingWordsPerMinute} | \`${clip.key}\` |`),
     '',
     'ElevenLabs `eleven_multilingual_v2`; B1 speed 0.8; 0.5s silence before and after every model/chunk clip.',
-    ...(charactersUsed === null ? [] : [`${charactersUsed} characters used (limit ${WEEK_4_TALK_CHARACTER_LIMIT}).`]),
+    `${charactersUsed} characters used (limit ${plan?.limit ?? WEEK_4_TALK_CHARACTER_LIMIT}).`,
     'Nothing has been released. To publish a week later, use `speaking-release` with the existing production two-key acknowledgement when appropriate.',
   ];
   await writeFile(path.join(outputDir, 'review.md'), `${rows.join('\n')}\n`, 'utf8');
@@ -993,13 +1018,13 @@ async function speakingVoiceCheck() {
 
 /** Say it clips as a review artifact. Never opens a Supabase client. */
 async function sayItGenerate(only) {
-  const plan = await readSayItPlan();
+  const weeks = recordingWeeks();
+  const plan = await readSayItPlan(undefined, weeks);
   const wanted = selectSayItClips(plan.clips, only);
   const planned = assertWithinCharacterLimit(wanted);
   if (dryRun) {
-    for (const clip of wanted) console.log(`${clip.name}.mp3 — ${clip.speaker}, ${clip.characters} characters: ${clip.parts.join(' | ')}`);
-    console.log(`Dry run: ${wanted.length} clips, ${planned} characters (limit ${SAY_IT_CHARACTER_LIMIT}). No audio generated.`);
-    return;
+    return showDryRun('Say it clips', wanted.map((clip) => `${clip.name}.mp3 — ${clip.speaker}, ${clip.characters} characters: ${clip.parts.join(' | ')}`),
+      `${weeksLabel(weeks)}, ${wanted.length} clips, ${planned} characters (limit ${SAY_IT_CHARACTER_LIMIT}).`);
   }
   if (!elevenLabsKey) throw new Error('Set ELEVENLABS_API_KEY to record the Say it clips.');
   const outputDir = path.join(process.cwd(), 'say-it-review');
@@ -1007,12 +1032,13 @@ async function sayItGenerate(only) {
     apiKey: elevenLabsKey,
     outputDir,
     only,
+    weeks,
     log: (message) => console.log(message),
   });
   const reused = Object.entries(plan.checkClips).filter(([, name]) => /-s\d$/.test(name) && clips.some((clip) => clip.name === name));
   const cell = (value) => String(value).replaceAll('|', '\\|');
   const rows = [
-    '# Say it clips for review — Weeks 1–4',
+    `# Say it clips for review — ${weeksLabel(weeks)}`,
     '',
     'Download the `say-it-review` artifact from this run. Nothing was uploaded to Storage, saved in the database or released.',
     '',
@@ -1031,12 +1057,14 @@ async function sayItGenerate(only) {
 
 const vocabRows = (clips) => [...clips].sort((a, b) => (a.name < b.name ? -1 : 1));
 
-/** The 58 word card clips, as files only. Never opens a Supabase client. */
+/** The word card clips, as files only. Never opens a Supabase client. */
 async function vocabGenerate(earlierDir, earlierRun, only) {
-  const options = { earlierDir, earlierRun, only };
+  const weeks = recordingWeeks();
+  const options = { earlierDir, earlierRun, only, weeks };
   const { record, keep } = await planVocabRun(options);
   const planned = assertWithinCharacterLimit(record, VOCAB_CHARACTER_LIMIT);
-  const cost = `${record.length} clips to record, ${planned} characters (limit ${VOCAB_CHARACTER_LIMIT}). ${keep.length} clips kept from run ${earlierRun}, 0 characters.`;
+  const kept = earlierRun ? ` ${keep.length} clips kept from run ${earlierRun}, 0 characters.` : '';
+  const cost = `${weeksLabel(weeks)}, ${record.length} clips to record, ${planned} characters (limit ${VOCAB_CHARACTER_LIMIT}).${kept}`;
   if (dryRun) {
     for (const clip of vocabRows(record)) console.log(`${clip.name}.mp3 — ${clip.speaker}, ${clip.characters} characters: ${clip.parts.join(' | ')}`);
     for (const clip of vocabRows(keep)) console.log(`${clip.name}.mp3 — kept`);
@@ -1057,12 +1085,13 @@ async function vocabGenerate(earlierDir, earlierRun, only) {
 /** Shorter silence and even volume for the word cards. No API key, no Supabase. */
 async function vocabLevel(sourceDir, sourceRun, target) {
   const outputDir = path.join(process.cwd(), 'vocab-levelled');
-  const { manifest, silences } = await finishVocabClips({ sourceDir, outputDir, sourceRun, target, log: (message) => console.log(message) });
+  const weeks = recordingWeeks();
+  const { manifest, silences } = await finishVocabClips({ weeks, sourceDir, outputDir, sourceRun, target, log: (message) => console.log(message) });
   const clips = vocabRows(manifest.clips);
   const loudness = clips.map((clip) => clip.loudnessLufs);
   const total = `${clips.length} clips, ${Math.min(...loudness)} to ${Math.max(...loudness)} LUFS (target ${target}).`;
   const rows = [
-    '# Word card clips for review — Weeks 1–4',
+    `# Word card clips for review — ${weeksLabel(weeks)}`,
     '',
     `${total} Download the \`vocab-levelled\` artifact from this run and listen to every clip. Nothing was uploaded to Storage, saved in the database or released.`,
     '',
@@ -1217,7 +1246,7 @@ async function main() {
   if (args.includes('--clean-release')) return cleanRelease(args[args.indexOf('--clean-release') + 1], nameListArg('--only'));
   if (args.includes('--clean-audio')) return cleanAudio(args[args.indexOf('--clean-audio') + 1]);
   if (args.includes('--background-check')) return backgroundCheck();
-  if (args.includes('--vocab-generate')) return vocabGenerate(args[args.indexOf('--vocab-generate') + 1], args[args.indexOf('--earlier-run') + 1], nameListArg('--only'));
+  if (args.includes('--vocab-generate')) return vocabGenerate(args[args.indexOf('--vocab-generate') + 1], args.includes('--earlier-run') ? args[args.indexOf('--earlier-run') + 1] : null, nameListArg('--only'));
   if (args.includes('--speaking-week-4-release')) return week4TalkRelease(args[args.indexOf('--speaking-week-4-release') + 1]);
   if (args.includes('--vocab-release')) return vocabRelease(args[args.indexOf('--vocab-release') + 1]);
   if (args.includes('--vocab-level')) return vocabLevel(args[args.indexOf('--vocab-level') + 1], args[args.indexOf('--source-run') + 1], parseTargetLufs(args[args.indexOf('--target') + 1]));
@@ -1263,7 +1292,7 @@ async function main() {
     if (reviewWeekList) return reviewWeek(reviewWeekList);
     if (releaseWeekList) return releaseWeek(releaseWeekList);
     if (revokeWeekList) return revokeWeek(revokeWeekList);
-    return generateWeeks(weekList ?? []);
+    return generateWeeks(recordingWeeks());
   }
 
   if (exportScripts) {

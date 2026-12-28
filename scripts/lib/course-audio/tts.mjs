@@ -258,9 +258,11 @@ export const PARAGRAPH_PAUSE_SECONDS = PACE_PROFILES.b1.paragraphPauseSeconds;
  * single-voice monologue written without any prefix; it becomes one speaker,
  * Joanne, split at paragraph breaks so no single request is too large.
  *
+ * `isSpeaker` lets a plan read a script whose voices are not chosen yet.
+ *
  * @returns {{speaker: string, text: string, index: number, newParagraph: boolean}[]}
  */
-export function parseScript(script, fallbackSpeaker) {
+export function parseScript(script, fallbackSpeaker, isSpeaker = (name) => Boolean(SPEAKER_VOICES[name])) {
   const paragraphs = script
     .split(/\n\s*\n/)
     .map((paragraph) => paragraph.trim())
@@ -277,7 +279,7 @@ export function parseScript(script, fallbackSpeaker) {
     for (const piece of pieces) {
       const match = /^([A-Z][A-Za-z]{1,20}):\s*([\s\S]+)$/.exec(piece);
       const name = match?.[1];
-      if (name && SPEAKER_VOICES[name]) {
+      if (name && isSpeaker(name)) {
         sawSpeakerPrefix = true;
         lines.push({ speaker: name, text: match[2].trim(), index: 0, newParagraph: true });
       } else if (sawSpeakerPrefix) {
