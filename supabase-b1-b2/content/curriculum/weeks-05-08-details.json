@@ -1332,7 +1332,7 @@
       "linkers": [
         {
           "target": "apparently",
-          "cefr": "B2*",
+          "cefr": "B2",
           "function": "what you heard",
           "taughtIn": "vocabulary cards",
           "example": "Apparently, the new phone has a much better camera.",
@@ -1343,7 +1343,7 @@
         },
         {
           "target": "at first",
-          "cefr": "B1*",
+          "cefr": "B1",
           "function": "sequence, contrast",
           "taughtIn": "vocabulary cards",
           "example": "At first, I found the app difficult, but now I use it every day.",

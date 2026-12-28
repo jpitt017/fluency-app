@@ -146,7 +146,7 @@ word families, linkers, "Words to know" and explained words).
   - *Log in* is two words when it is a verb.
   - *Switch off* can be separated: *switch off the computer, switch it off* (not *switch off it*).
 - **Word families:** warn – warning; attach – attachment; install – installation; convince – convincing.
-- **Linkers:** *apparently* (B2\*: I heard this, but I'm not sure) and *at first* (B1\*). The star means that the level is not checked in the EVP yet.
+- **Linkers:** *apparently* (B2: I heard this, but I'm not sure) and *at first* (B1). Both levels were checked in the EVP on 27 December 2026.
 - **Words to know in the texts (not main cards):** reading: *parcel, delivery fee, sender, bank details, suspicious*.
   Listening: *smart speaker, timer, caller, helpline, device, update*. That is 11 extra words; the weekly limit is 15.
 - **Exercises, same types and amounts as in Weeks 1–4:**
