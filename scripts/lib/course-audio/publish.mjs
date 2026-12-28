@@ -1,5 +1,5 @@
 /**
- * Storage and approval state for the Weeks 1–4 listening tracks.
+ * Storage and approval state for the course recordings.
  *
  * Two buckets, two jobs:
  *
@@ -36,6 +36,7 @@ import {
   assertWeek4TalkKey,
   isTrialFileName,
   reviewObjectKeys,
+  trialFolder,
   trialObjectKeys,
 } from './delete-guard.mjs';
 import { checkApprovalTarget, isApprovalBypassRequested } from './environment.mjs';
@@ -76,7 +77,7 @@ export function voiceCheckKeys(speaker) {
  * Removes a week's files from the review bucket.
  *
  * The week and every key are checked against ./delete-guard.mjs before the call,
- * so this cannot be pointed outside `weeks-01-04/ai-trial/` even if a caller
+ * so this cannot be pointed outside the week folders even if a caller
  * passes a crafted value. Returns the keys Storage confirmed as removed, and
  * throws if anything it reported back is still listed.
  */
@@ -102,8 +103,15 @@ export async function deleteReviewFiles(client, week, bucket = DEFAULT_REVIEW_BU
 /**
  * Removes a released week's public LISTENING copies from `course-audio`, so a
  * revoke can take the audio off the public bucket instead of leaving it lying there.
+ * Revoke knows Weeks 1–4 only.
  */
 export async function deleteReleasedFiles(client, week) {
+  assertTrialWeek(week);
+  return deletePublicListeningFiles(client, week);
+}
+
+/** The public listening copies of any course week: for `delete`, after its released check. */
+export async function deletePublicListeningFiles(client, week) {
   const keys = assertDeletableKeys(trialObjectKeys(week), AUDIO_BUCKET);
   const { data, error } = await client.storage.from(AUDIO_BUCKET).remove(keys);
   if (error) throw new Error(`Could not delete week ${week} from ${AUDIO_BUCKET}: ${JSON.stringify(error)}`);
@@ -159,8 +167,7 @@ export async function deleteProbeObjects(client, log = () => {}) {
 
 /** Confirms what is actually left in the review bucket for a week. */
 export async function listReviewFiles(client, week, bucket = DEFAULT_REVIEW_BUCKET) {
-  assertTrialWeek(week);
-  const { data, error } = await client.storage.from(bucket).list(TRIAL_PREFIX.replace(/\/$/, ''), {
+  const { data, error } = await client.storage.from(bucket).list(trialFolder(week).replace(/\/$/, ''), {
     limit: 100,
   });
   if (error) throw new Error(`Could not list ${bucket}: ${JSON.stringify(error)}`);
@@ -258,6 +265,7 @@ export async function recordUnreleasedTrial(record) {
  * @returns {Promise<{audioUrl: string, captionsUrl: string|null}>}
  */
 export async function publishToPublicBucket(client, week, files) {
+  assertTrialWeek(week);
   const keys = assertDeletableKeys(trialObjectKeys(week), AUDIO_BUCKET);
   const audioUrl = await uploadToBucket(client, {
     bucket: AUDIO_BUCKET,

@@ -7,14 +7,18 @@
  * 1. Buckets: only `course-audio-review` (private, the working copy) and
  *    `course-audio` (public, released copies) are ever touched. A bucket name
  *    from a caller is checked against that list, not interpolated.
- * 2. Paths: an object may only be deleted from
- *    `<bucket>/weeks-01-04/ai-trial/`. Anything else is refused, including
- *    traversal (`..`), absolute paths, backslashes, NUL bytes, empty segments
- *    and percent-encoded separators. Weeks are whole numbers.
+ * 2. Paths: an object may only be deleted from the folder of its group of four
+ *    weeks: `<bucket>/weeks-01-04/ai-trial/`, `<bucket>/weeks-05-08/ai-trial/`
+ *    and so on to Week 32. Anything else is refused, including traversal (`..`),
+ *    absolute paths, backslashes, NUL bytes, empty segments and percent-encoded
+ *    separators. Weeks are whole numbers.
  * 3. Dry run: a delete never touches Storage unless `confirm: true` is passed.
  *    Anything other than the literal `true`/`'true'` counts as not confirmed.
  * 4. Released weeks: a week that is live for learners is never deleted. Revoke
  *    it first, so the files cannot vanish underneath a live page.
+ *
+ * Weeks 5–32 can be recorded and deleted, but not released yet: every rule for a
+ * public file still knows Weeks 1–4 only.
  */
 import { CLEANED_AUDIO, cleanedFileName } from '../../../lib/curriculum/cleaned-audio.mjs';
 import { WEEK_4_TALK_FILE } from '../../../lib/curriculum/word-clips.mjs';
@@ -23,8 +27,26 @@ export const AUDIO_BUCKET = 'course-audio';
 export const DEFAULT_REVIEW_BUCKET = 'course-audio-review';
 /** Both buckets keep the same key layout, so release is a straight copy. */
 export const TRIAL_PREFIX = 'weeks-01-04/ai-trial/';
-/** The only weeks this pipeline generates. */
+/** The only weeks that the release, revoke and clean modes know. */
 export const TRIAL_WEEKS = [1, 2, 3, 4];
+/** Every week that can be recorded, and deleted before its release. */
+export const COURSE_WEEKS = Array.from({ length: 32 }, (_, index) => index + 1);
+
+export function assertCourseWeek(week) {
+  if (typeof week !== 'number' || !Number.isInteger(week)) {
+    throw new Error(`Refusing week "${String(week)}": the week must be a whole number`);
+  }
+  if (!COURSE_WEEKS.includes(week)) throw new Error(`Refusing week ${week}: the course has Weeks 1 to ${COURSE_WEEKS.length}`);
+  return week;
+}
+
+/** The folder of a week's group of four: Week 5 is in "weeks-05-08/ai-trial/". */
+export function trialFolder(week) {
+  const first = Math.floor((assertCourseWeek(week) - 1) / 4) * 4 + 1;
+  return `weeks-${[first, first + 3].map((number) => String(number).padStart(2, '0')).join('-')}/ai-trial/`;
+}
+
+const TRIAL_FOLDERS = [...new Set(COURSE_WEEKS.map(trialFolder))];
 
 export const ALLOWED_BUCKETS = [DEFAULT_REVIEW_BUCKET, AUDIO_BUCKET];
 
@@ -85,10 +107,10 @@ export function assertTrialWeek(week) {
   return week;
 }
 
-/** Everything the pipeline writes for one week, inside the trial prefix. */
+/** The listening files of one week, inside the folder of its group. */
 export function trialObjectKeys(week) {
-  assertTrialWeek(week);
-  return [`${TRIAL_PREFIX}week-${week}-listening.mp3`, `${TRIAL_PREFIX}week-${week}-listening.vtt`];
+  const folder = trialFolder(week);
+  return [`${folder}week-${week}-listening.mp3`, `${folder}week-${week}-listening.vtt`];
 }
 
 /** The review copy has the same layout as the released copy. */
@@ -97,20 +119,22 @@ export function reviewObjectKeys(week) {
 }
 
 /**
- * Accepts an object key only when it is a plain name inside the trial prefix.
- * Returns the key, or throws with the reason.
+ * Accepts an object key only when it is a plain name inside one of the week
+ * folders, or inside `folders` when a caller allows fewer. Returns the key, or
+ * throws with the reason.
  */
-export function assertTrialObjectKey(key, bucket = DEFAULT_REVIEW_BUCKET) {
+export function assertTrialObjectKey(key, bucket = DEFAULT_REVIEW_BUCKET, folders = TRIAL_FOLDERS) {
   assertKnownBucket(bucket);
   if (typeof key !== 'string' || !key) throw new Error('Refusing to delete an empty object key');
   if (key.includes('\\')) throw new Error(`Refusing "${key}": backslashes are not allowed`);
   if (key.includes('\0')) throw new Error(`Refusing "${key}": NUL bytes are not allowed`);
   if (/%(2e|2f|5c)/i.test(key)) throw new Error(`Refusing "${key}": percent-encoded separators are not allowed`);
   if (key.startsWith('/')) throw new Error(`Refusing "${key}": absolute paths are not allowed`);
-  if (!key.startsWith(TRIAL_PREFIX)) {
-    throw new Error(`Refusing "${key}": only ${bucket}/${TRIAL_PREFIX} may be deleted`);
+  const folder = folders.find((prefix) => key.startsWith(prefix));
+  if (!folder) {
+    throw new Error(`Refusing "${key}": only files in ${folders.map((prefix) => `${bucket}/${prefix}`).join(', ')} are allowed`);
   }
-  const name = key.slice(TRIAL_PREFIX.length);
+  const name = key.slice(folder.length);
   if (name.includes('..')) throw new Error(`Refusing "${key}": ".." is not allowed`);
   if (name.includes('/')) throw new Error(`Refusing "${key}": nested paths are not allowed`);
   const segments = key.split('/');
@@ -123,20 +147,23 @@ export function assertTrialObjectKey(key, bucket = DEFAULT_REVIEW_BUCKET) {
   return key;
 }
 
-/** Refuses every key unless all of them are inside the trial prefix. */
+/** Refuses every key unless all of them are inside a week folder. */
 export function assertDeletableKeys(keys, bucket = DEFAULT_REVIEW_BUCKET) {
   if (!Array.isArray(keys) || keys.length === 0) throw new Error('Refusing to delete nothing');
   return keys.map((key) => assertTrialObjectKey(key, bucket));
 }
 
+/** The public bucket takes Weeks 1–4 only: no release mode knows another week yet. */
+const weeksIn = (bucket) => (bucket === AUDIO_BUCKET ? TRIAL_WEEKS : COURSE_WEEKS);
+
 /**
- * The only files a week may own inside the prefix: its MP3 and its WebVTT.
- * Anything else is refused even if the name is otherwise well formed.
+ * The only listening files a week may own: its MP3 and its WebVTT, in the folder
+ * of its own group. Anything else is refused even if the name is well formed.
  */
 export function assertTrialTrackKey(key, bucket = AUDIO_BUCKET) {
   assertTrialObjectKey(key, bucket);
-  const allowed = TRIAL_WEEKS.flatMap((week) => [`week-${week}-listening.mp3`, `week-${week}-listening.vtt`]);
-  if (!allowed.includes(key.slice(TRIAL_PREFIX.length))) {
+  const allowed = weeksIn(bucket).flatMap(trialObjectKeys);
+  if (!allowed.includes(key)) {
     throw new Error(`Refusing "${key}": it is not one of the trial track files (${allowed.length} allowed)`);
   }
   return key;
@@ -144,7 +171,7 @@ export function assertTrialTrackKey(key, bucket = AUDIO_BUCKET) {
 
 /** The newer Week 4 talk: one exact file, in the public bucket only. */
 export function assertWeek4TalkKey(key, bucket = AUDIO_BUCKET) {
-  assertTrialObjectKey(key, bucket);
+  assertTrialObjectKey(key, bucket, [TRIAL_PREFIX]);
   if (bucket !== AUDIO_BUCKET || key !== `${TRIAL_PREFIX}${WEEK_4_TALK_FILE}`) {
     throw new Error(`Refusing "${bucket}/${key}": it is not the newer Week 4 talk`);
   }
@@ -153,19 +180,24 @@ export function assertWeek4TalkKey(key, bucket = AUDIO_BUCKET) {
 
 /** A cleaned copy: only of a recording named in cleaned-audio.json. Public bucket only. */
 export function assertCleanedKey(key, bucket = AUDIO_BUCKET) {
-  assertTrialObjectKey(key, bucket);
+  assertTrialObjectKey(key, bucket, [TRIAL_PREFIX]);
   if (bucket !== AUDIO_BUCKET || !Object.keys(CLEANED_AUDIO).some((name) => key === `${TRIAL_PREFIX}${cleanedFileName(name)}`)) {
     throw new Error(`Refusing "${bucket}/${key}": it is not a cleaned copy named in cleaned-audio.json`);
   }
   return key;
 }
 
-/** Exact Week 1–4 speaking model/chunk paths, valid only in course audio buckets. */
+/** The four speaking clips of a week: the talk and three pieces to repeat. */
+export function speakingObjectKeys(week) {
+  const folder = trialFolder(week);
+  return ['model', 'shadowing-1', 'shadowing-2', 'shadowing-3'].map((clip) => `${folder}speaking-week-${week}-${clip}.mp3`);
+}
+
+/** Exact speaking talk/piece paths, valid only in the course audio buckets. */
 export function assertSpeakingTrackKey(key, bucket = DEFAULT_REVIEW_BUCKET) {
   assertTrialObjectKey(key, bucket);
-  const name = key.slice(TRIAL_PREFIX.length);
-  if (!/^speaking-week-[1-4]-(?:model|shadowing-[1-3])\.mp3$/.test(name)) {
-    throw new Error(`Refusing "${key}": it is not an authored Week 1–4 speaking clip`);
+  if (!weeksIn(bucket).flatMap(speakingObjectKeys).includes(key)) {
+    throw new Error(`Refusing "${key}": it is not an authored speaking clip for ${bucket}`);
   }
   return key;
 }
@@ -174,7 +206,7 @@ export function assertSpeakingTrackKey(key, bucket = DEFAULT_REVIEW_BUCKET) {
 export const SAY_IT_FILE = /^say-it-w[1-4]-(?:s[1-6]|c[12])\.mp3$/;
 
 export function assertSayItKey(key, bucket = AUDIO_BUCKET) {
-  assertTrialObjectKey(key, bucket);
+  assertTrialObjectKey(key, bucket, [TRIAL_PREFIX]);
   if (bucket !== AUDIO_BUCKET || !SAY_IT_FILE.test(key.slice(TRIAL_PREFIX.length))) {
     throw new Error(`Refusing "${bucket}/${key}": it is not a Week 1–4 Say it clip`);
   }
@@ -185,7 +217,7 @@ export function assertSayItKey(key, bucket = AUDIO_BUCKET) {
 export const VOCAB_FILE = /^vocab-w[1-4]-[a-z]+(?:-[a-z]+)*\.mp3$/;
 
 export function assertVocabKey(key, bucket = AUDIO_BUCKET) {
-  assertTrialObjectKey(key, bucket);
+  assertTrialObjectKey(key, bucket, [TRIAL_PREFIX]);
   if (bucket !== AUDIO_BUCKET || !VOCAB_FILE.test(key.slice(TRIAL_PREFIX.length))) {
     throw new Error(`Refusing "${bucket}/${key}": it is not a Week 1–4 word card clip`);
   }
@@ -194,22 +226,22 @@ export function assertVocabKey(key, bucket = AUDIO_BUCKET) {
 
 /**
  * Anything the pipeline uploads to, or signs from, the review bucket: listening
- * track files, audition clips, and the exact Week 1–4 speaking model/chunk keys.
+ * track files, audition clips, and the exact speaking talk/piece keys.
  * Listening samples remain audition-only and are never released.
  */
 export function assertReviewKey(key, bucket = DEFAULT_REVIEW_BUCKET) {
   assertTrialObjectKey(key, bucket);
-  const name = key.slice(TRIAL_PREFIX.length);
+  const name = key.split('/').pop();
   // Audition clips only exist in the private review bucket: a voice check or a
-  // sample is never a learner-facing file.
-  const audition = /^voice-check-[A-Za-z]+\.mp3$/.test(name) || AUDITION_CLIP_NAMES.includes(name);
+  // sample is never a learner-facing file. They are made from Weeks 1–4.
+  const audition = key.startsWith(TRIAL_PREFIX) && (/^voice-check-[A-Za-z]+\.mp3$/.test(name) || AUDITION_CLIP_NAMES.includes(name));
   if (audition) {
     if (bucket !== DEFAULT_REVIEW_BUCKET) {
       throw new Error(`Refusing "${key}": audition clips only live in ${DEFAULT_REVIEW_BUCKET}`);
     }
     return key;
   }
-  if (/^speaking-week-[1-4]-(?:model|shadowing-[1-3])\.mp3$/.test(name)) {
+  if (name.startsWith('speaking-')) {
     if (bucket !== DEFAULT_REVIEW_BUCKET) {
       throw new Error(`Refusing "${key}": speaking review clips only live in ${DEFAULT_REVIEW_BUCKET}`);
     }

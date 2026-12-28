@@ -51,7 +51,7 @@ import {
   reviewObjectKeys,
   uploadToBucket,
 } from './publish.mjs';
-import { DEFAULT_REVIEW_BUCKET, TRIAL_PREFIX, AUDIO_BUCKET } from './delete-guard.mjs';
+import { DEFAULT_REVIEW_BUCKET, TRIAL_PREFIX, AUDIO_BUCKET, assertTrialWeek, trialObjectKeys } from './delete-guard.mjs';
 import { CLEANED_AUDIO } from '../../../lib/curriculum/cleaned-audio.mjs';
 import { assertQuietBackground } from './background-check.mjs';
 
@@ -64,11 +64,11 @@ export const DEFAULT_CURRICULUM = 'supabase-b1-b2/content/curriculum/weeks-01-04
 export const COURSE_RATE = B1_SPEECH_RATE;
 
 export function listeningTrialAudioKey(week) {
-  return `${TRIAL_PREFIX}week-${week}-listening.mp3`;
+  return trialObjectKeys(week)[0];
 }
 
 export function listeningTrialCaptionsKey(week) {
-  return `${TRIAL_PREFIX}week-${week}-listening.vtt`;
+  return trialObjectKeys(week)[1];
 }
 
 /** The single voice of a one-person script (Week 4) is the guide. */
@@ -471,6 +471,7 @@ export async function generateListeningTrial(options) {
  * for that step.
  */
 export async function publishReleasedTrial(client, week, bucket = DEFAULT_REVIEW_BUCKET) {
+  assertTrialWeek(week);
   const [audioKey, captionsKey] = reviewObjectKeys(week);
   const audio = await downloadFromReview(client, audioKey, bucket);
   let captions = null;

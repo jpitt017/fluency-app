@@ -177,7 +177,7 @@ import {
   signReviewUrl,
 } from './lib/course-audio/publish.mjs';
 import { checkApprovalTarget, isApprovalBypassRequested } from './lib/course-audio/environment.mjs';
-import { PROBE_OBJECTS, assertTrialWeek, isConfirmed, reviewObjectKeys } from './lib/course-audio/delete-guard.mjs';
+import { PROBE_OBJECTS, assertCourseWeek, assertTrialWeek, isConfirmed, reviewObjectKeys } from './lib/course-audio/delete-guard.mjs';
 import { runTrialDeletion } from './lib/course-audio/delete-plan.mjs';
 
 const args = process.argv.slice(2);
@@ -573,13 +573,14 @@ async function listTrialState() {
  * the URLs on the approval row, so the week keeps saying "Audio coming soon."
  *
  * Three guards, enforced in scripts/lib/course-audio/delete-guard.mjs:
- *   - only Weeks 1-4 and only paths under weeks-01-04/ai-trial/ (no `..`);
+ *   - only Weeks 1-32, and only paths in the folder of the week's group, such as
+ *     weeks-05-08/ai-trial/ (no `..`);
  *   - a dry run unless `--confirm` is passed;
  *   - a released week is refused, because deleting it would break a live page.
  */
 async function deleteTrialFiles(weeks, confirmed) {
   if (!weeks.length) throw new Error('--delete-trial needs at least one week');
-  for (const week of weeks) assertTrialWeek(week);
+  for (const week of weeks) assertCourseWeek(week);
   const client = requireSupabase();
   const result = await runTrialDeletion(weeks, client, { confirmed });
 

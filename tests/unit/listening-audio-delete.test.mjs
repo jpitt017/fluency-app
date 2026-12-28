@@ -5,6 +5,7 @@ import {
   PROBE_OBJECTS,
   TRIAL_PREFIX,
   assertDeletableKeys,
+  assertCourseWeek,
   assertProbeObject,
   assertNotReleased,
   assertTrialObjectKey,
@@ -13,11 +14,17 @@ import {
   isConfirmed,
   isTrialFileName,
   trialObjectKeys,
+  assertCleanedKey,
   assertReviewKey,
+  assertSayItKey,
   assertSpeakingTrackKey,
+  assertVocabKey,
+  speakingObjectKeys,
+  trialFolder,
 } from '../../scripts/lib/course-audio/delete-guard.mjs';
+import { publishReleasedTrial } from '../../scripts/lib/course-audio/listening-trial.mjs';
 import { planTrialDeletion, runTrialDeletion } from '../../scripts/lib/course-audio/delete-plan.mjs';
-import { deleteProbeObjects } from '../../scripts/lib/course-audio/publish.mjs';
+import { deleteProbeObjects, deleteReleasedFiles, deleteReleasedSpeakingFiles, publishToPublicBucket, uploadToBucket } from '../../scripts/lib/course-audio/publish.mjs';
 
 const workflow = readFileSync(new URL('../../.github/workflows/course-audio.yml', import.meta.url), 'utf8');
 const cli = readFileSync(new URL('../../scripts/generate-course-audio.mjs', import.meta.url), 'utf8');
@@ -91,7 +98,7 @@ const seed = (week) => Object.fromEntries(trialObjectKeys(week).map((key) => [ke
 
 // ---------------------------------------------------------------- paths (1)
 
-test('object keys are confined to weeks-01-04/ai-trial and reject traversal', () => {
+test('object keys are confined to the week folders and reject traversal', () => {
   assert.equal(TRIAL_PREFIX, 'weeks-01-04/ai-trial/');
   assert.deepEqual(trialObjectKeys(2), [
     'weeks-01-04/ai-trial/week-2-listening.mp3',
@@ -272,12 +279,14 @@ test('a probe delete that Storage does not confirm is an error', async () => {
   await assert.rejects(() => deleteProbeObjects(client), /Storage did not delete/);
 });
 
-test('a week must be a whole number from 1 to 4, so it cannot smuggle a path', () => {
+test('a week must be a whole number from 1 to 32, so it cannot smuggle a path', () => {
   for (const good of [1, 2, 3, 4]) assert.equal(assertTrialWeek(good), good);
+  for (const good of [1, 4, 5, 32]) assert.equal(assertCourseWeek(good), good);
+  // Release and revoke still know Weeks 1–4 only.
+  for (const later of [5, 32]) assert.throws(() => assertTrialWeek(later), /Refusing week/);
   const bad = [
     0,
-    5,
-    32,
+    33,
     -1,
     1.5,
     Number.NaN,
@@ -292,6 +301,7 @@ test('a week must be a whole number from 1 to 4, so it cannot smuggle a path', (
   ];
   for (const week of bad) {
     assert.throws(() => assertTrialWeek(week), /Refusing week/, `should refuse ${String(week)}`);
+    assert.throws(() => assertCourseWeek(week), /Refusing week/, `should refuse ${String(week)}`);
     assert.throws(() => trialObjectKeys(week), /Refusing week/, `trialObjectKeys should refuse ${String(week)}`);
   }
 });
@@ -388,6 +398,75 @@ test('a week with no approval row counts as unreleased and can be cleaned up', a
   assert.equal(plan[0].present.length, 2);
   const result = await runTrialDeletion([3], fake.client, { confirmed: true });
   assert.equal(result.deleted.length, 2);
+});
+
+// ------------------------------------------------------------- Weeks 5–32
+
+test('each group of four weeks has its own folder', () => {
+  assert.deepEqual([1, 4, 5, 8, 9, 12, 13, 29, 32].map(trialFolder), [
+    'weeks-01-04/ai-trial/', 'weeks-01-04/ai-trial/', 'weeks-05-08/ai-trial/', 'weeks-05-08/ai-trial/', 'weeks-09-12/ai-trial/',
+    'weeks-09-12/ai-trial/', 'weeks-13-16/ai-trial/', 'weeks-29-32/ai-trial/', 'weeks-29-32/ai-trial/',
+  ]);
+  assert.deepEqual(trialObjectKeys(5), ['weeks-05-08/ai-trial/week-5-listening.mp3', 'weeks-05-08/ai-trial/week-5-listening.vtt']);
+});
+
+test('a later week can be deleted before its release, and only its own two files', async () => {
+  for (const week of [5, 8, 9, 32]) {
+    const files = { ...seed(week), ...seed(1), [`${trialFolder(week)}speaking-week-${week}-model.mp3`]: 'bytes' };
+    const dry = fakeSupabase({ [week]: { week, released: false } }, files);
+    assert.match((await runTrialDeletion([week], dry.client, {})).previews.join(), new RegExp(`Week ${week}: would delete 2 file`));
+    assert.deepEqual([dry.calls.remove, dry.calls.update], [[], []]);
+    const fake = fakeSupabase({ [week]: { week, released: false } }, files);
+    assert.deepEqual((await runTrialDeletion([week], fake.client, { confirmed: true })).deleted, trialObjectKeys(week));
+    assert.deepEqual([...fake.objects.keys()], [...trialObjectKeys(1), `${trialFolder(week)}speaking-week-${week}-model.mp3`]);
+  }
+});
+
+test('a released later week is never deleted, alone or with others', async () => {
+  for (const weeks of [[5], [5, 6], [6, 5]]) {
+    const fake = fakeSupabase({ 5: { week: 5, released: true }, 6: { week: 6, released: false } }, { ...seed(5), ...seed(6) });
+    await assert.rejects(runTrialDeletion(weeks, fake.client, { confirmed: true }), /Refusing to delete released week\(s\) 5\b/);
+    assert.deepEqual([fake.calls.remove, fake.calls.update, fake.objects.size], [[], [], 4]);
+  }
+});
+
+test('a week in the folder of another group, and every other path, is refused', () => {
+  for (const key of [
+    'weeks-05-08/ai-trial/week-1-listening.mp3',
+    'weeks-05-08/ai-trial/week-9-listening.mp3',
+    'weeks-09-12/ai-trial/week-5-listening.mp3',
+    'weeks-05-08/ai-trial/speaking-week-1-model.mp3',
+    'weeks-05-08/ai-trial/speaking-week-5-model-2.mp3',
+    'weeks-05-08/ai-trial/voice-check-Marta.mp3',
+    'weeks-05-08/ai-trial/week-3-sample-Dan.mp3',
+  ]) assert.throws(() => assertReviewKey(key), /Refusing/, key);
+  for (const key of [
+    'weeks-33-36/ai-trial/week-33-listening.mp3',
+    'weeks-05-09/ai-trial/week-5-listening.mp3',
+    'weeks-5-8/ai-trial/week-5-listening.mp3',
+    'weeks-05-08/week-5-listening.mp3',
+    'weeks-05-08/ai-trial/../../speaking-recordings/x.webm',
+    'weeks-05-08/ai-trial/nested/week-5-listening.mp3',
+    'weeks-05-08/ai-trial/week%2e%2e%2fx.mp3',
+    '/weeks-05-08/ai-trial/week-5-listening.mp3',
+    'weeks-05-08/ai-trial/',
+  ]) assert.throws(() => assertDeletableKeys([trialObjectKeys(5)[0], key]), /Refusing/, key);
+  for (const key of [...trialObjectKeys(5), ...speakingObjectKeys(5)]) assert.equal(assertReviewKey(key), key);
+});
+
+test('nothing from Weeks 5–32 can be put in the public bucket, and release and revoke still refuse those weeks', async () => {
+  const client = new Proxy({}, { get: () => { throw new Error('no service may be called'); } });
+  for (const key of [...trialObjectKeys(5), ...speakingObjectKeys(5), 'weeks-05-08/ai-trial/say-it-w5-s1.mp3', 'weeks-05-08/ai-trial/vocab-w5-scam.mp3', 'weeks-05-08/ai-trial/week-5-listening-cleaned.mp3']) {
+    await assert.rejects(uploadToBucket(client, { bucket: 'course-audio', key, body: '' }), /Refusing/, key);
+  }
+  // Both folder names have the same length, so a Week 1–4 name in the new folder must be refused too.
+  assert.throws(() => assertSayItKey('weeks-05-08/ai-trial/say-it-w1-s1.mp3'), /Refusing/);
+  assert.throws(() => assertVocabKey('weeks-05-08/ai-trial/vocab-w1-regret.mp3'), /Refusing/);
+  assert.throws(() => assertCleanedKey('weeks-05-08/ai-trial/week-4-listening-cleaned.mp3'), /Refusing/);
+  await assert.rejects(publishReleasedTrial(client, 5), /Refusing week 5/);
+  await assert.rejects(publishToPublicBucket(client, 5, { audio: '' }), /Refusing week 5/);
+  await assert.rejects(deleteReleasedFiles(client, 5), /Refusing week 5/);
+  await assert.rejects(deleteReleasedSpeakingFiles(client, 5), /Refusing week 5/);
 });
 
 // ------------------------------------------------------------- wiring checks
