@@ -181,5 +181,16 @@
       "tests/unit/course-text-source.test.mjs"
     ],
     "overlap_notes": "0111 changes the example text of five vocab_items rows and nothing else: no table, column, policy, grant, function or learner row. Old app on new schema: Review shows vocab_items.example as plain text, and weekly practice finds a card by deck and term, so a shorter example works as before. New app on old schema: Review shows the old example, with its note, until 0111 applies; no other screen reads it. The app change in the same pull request (course text only from the repo) reads no vocab_items text and works on both sides; it takes only the speaking-clip addresses from syllabus_week_details_safe, which 0111 does not touch. Risk during overlap: a card opened before the change shows the old example until the page is loaded again. 0111 locks five course rows for a moment, checks every text and stops, changing nothing, when one is neither old nor new. Re-applying it changes nothing. tests/database/review-card-examples-0111.mjs proves this, the unchanged grants and policies, and the undo (docs/rollouts/review-card-examples-0111-undo.sql). Apply it live only through the reviewed-migration workflow."
+  },
+  "0112_week_limits_1_32.sql": {
+    "old_app_new_schema": [
+      "tests/unit/week-limits-0112-compat.test.mjs",
+      "tests/unit/week-speaking-recordings.test.mjs"
+    ],
+    "new_app_old_schema": [
+      "tests/unit/week-limits-0112-compat.test.mjs",
+      "tests/unit/week-access-routes.test.mjs"
+    ],
+    "overlap_notes": "0112 widens the week_number CHECK of nine tables from 1-4 to 1-32, the same limit in claim_week_sentence_check, reserve_week_speaking_take and guard_week_speaking_storage_object, and shortens the Week 5 can-do in syllabus_weeks and syllabus_course. No table, column, signature, policy, grant, trigger or deletion rule changes, and no learner row is touched. Old app on new schema: it sends only Weeks 1-4, which get the same answers as before; it reads the can-do from its own course file. New app on old schema: this pull request changes only that course file, so it also sends only Weeks 1-4. The app change that sends Week 5 (PR 7 of docs/plans/week-5-plan.md) must go live after 0112 is applied; before that the old database refuses Week 5 with an error (22023 or 23514) and saves nothing. Overlap risk: each table is locked for a moment while its rows are checked; after five seconds of waiting 0112 stops and changes nothing, and can be run again. Permissions, Storage and deletion: tests/database/week-limits-0112.mjs compares every function, grant, policy and trigger before and after, tries to read and save another learner's Week 5 work and recordings, and deletes one learner's Week 5 work. Undo: docs/rollouts/week-limits-0112-undo.sql, rehearsed in CI; it stops when work is saved in Weeks 5-32 and never deletes it. Re-applying 0059 after 0112 would bring the 1-4 limit back; that order happens only in CI's re-apply block, which re-applies 0112 last."
   }
 }
