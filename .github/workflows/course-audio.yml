@@ -17,6 +17,9 @@
 #   speaking-generate   generate the talk and three pieces to repeat of each week in
 #                       `weeks` into the private review bucket, unreleased, with
 #                       WPM report. Stops at 2,000 characters a week.
+#                       From Week 5, this mode and `generate` record a very quiet
+#                       sentence again and even out the volume; if it stays quiet,
+#                       the run stops and uploads nothing of it.
 #   speaking-week-4-talk record only the Week 4 model talk into the private review
 #                       bucket, unreleased; the other 15 clips stay as they are.
 #                       Stops at 1,400 characters. Then speaking-release, week 4.
