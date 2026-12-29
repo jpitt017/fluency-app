@@ -7,7 +7,8 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import YAML from 'yaml';
-import { CLEANED_AUDIO, COURSE_AUDIO_FOLDER, cleanedFileName, playedAudioUrl } from '../../lib/curriculum/cleaned-audio.mjs';
+import { CLEANED_AUDIO, cleanedFileName, playedAudioUrl } from '../../lib/curriculum/cleaned-audio.mjs';
+import { COURSE_AUDIO, weekAudioFolder } from '../../lib/curriculum/course-audio-address.mjs';
 import { missingWordClips } from '../../scripts/check-word-clips.mjs';
 import { readApprovedCleaned, releaseCleaned } from '../../scripts/lib/course-audio/clean-release.mjs';
 import { assertCleanedKey, assertReviewKey } from '../../scripts/lib/course-audio/delete-guard.mjs';
@@ -20,6 +21,7 @@ import { loadAppModule } from '../helpers/load-app-module.mjs';
 const root = new URL('../..', import.meta.url);
 const PRODUCTION = `https://${PRODUCTION_PROJECT_REF}.supabase.co`;
 const FOLDER = 'weeks-01-04/ai-trial/';
+const COURSE_AUDIO_FOLDER = `${COURSE_AUDIO}${weekAudioFolder(1)}`;
 const NAME = 'week-4-listening.mp3';
 const CLEANED = 'week-4-listening-cleaned.mp3';
 const steps = YAML.parse(readFileSync(new URL('.github/workflows/course-audio.yml', root), 'utf8')).jobs.run.steps;
@@ -125,7 +127,7 @@ test('every entry names an exact source, and an entry is switched on only when i
 
 test('CI refuses the switch while the copy is not online', async () => {
   const check = (status) => missingWordClips({
-    config: { released: false }, talk: { released: false }, cleaned: { [NAME]: { released: true } }, wait: async () => {},
+    config: {}, talk: { released: false }, cleaned: { [NAME]: { released: true } }, wait: async () => {},
     fetchImpl: async (url) => { assert.ok(url.endsWith(`/${CLEANED}`)); return new Response('', { status, headers: { 'content-type': 'audio/mpeg' } }); },
   });
   assert.deepEqual(await check(200), []);
@@ -150,10 +152,16 @@ test('the workflow: both confirmations, no voice key, and a dry run with no Supa
 test('the workflow finds the approved run of each kind, and stops when there is none', async (t) => {
   // The lines that read the approval, run for real with the committed files.
   const script = step('Fetch the approved clips').run.split('[ -z "$REVIEW_RUN" ]')[0];
-  const run = (env, cwd = root) => spawnSync('bash', ['-e', '-c', `${script}\necho "$run $hash $artifact"`], { cwd, encoding: 'utf8', env: { PATH: process.env.PATH, ONLY: '', ...env } });
+  const run = (env, cwd = root) => spawnSync('bash', ['-e', '-c', `${script}\necho "$run $hash $artifact"`], { cwd, encoding: 'utf8', env: { PATH: process.env.PATH, ONLY: '', WEEKS: '', ...env } });
   if (spawnSync('jq', ['--version']).status !== 0) return t.skip('jq is not installed');
   assert.match(run({ MODE: 'speaking-week-4-release' }).stdout, /^\d+ [0-9a-f]{64} speaking-review\n$/);
-  assert.match(run({ MODE: 'vocab-release' }).stdout, /^\d+ [0-9a-f]{64} vocab-levelled\n$/);
+  assert.match(run({ MODE: 'vocab-release', WEEKS: '1, 2, 3, 4' }).stdout, /^\d+ [0-9a-f]{64} vocab-levelled\n$/);
+  // Week 5 has no approved run yet, and a part of a set is not a set.
+  for (const WEEKS of ['5', '1', '1,2,3,4,5', '']) {
+    const refused = run({ MODE: 'vocab-release', WEEKS });
+    assert.equal(refused.status, 1, WEEKS);
+    assert.match(refused.stdout, /::error::No approved run.*For vocab-release, give weeks/, WEEKS);
+  }
   const dir = await folder(t);
   await mkdir(path.join(dir, 'lib/curriculum'), { recursive: true });
   await writeFile(path.join(dir, 'lib/curriculum/cleaned-audio.json'), JSON.stringify({ ...config, 'a.mp3': { ...approved, run: null } }));

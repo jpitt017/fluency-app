@@ -7,18 +7,22 @@ import path from 'node:path';
 import {
   SPEAKER_VOICES,
   TTS_MODEL,
+  assembleTrack,
+  buildUtterances,
   encodeMp3,
   meteredFetch,
   pcmToWav,
   resolvePace,
+  scheduleTrack,
   silence,
   synthesiseTurn,
   wordsPerMinute,
   countWords,
 } from './tts.mjs';
 import { readCourse, weekSpeaker } from './course-text.mjs';
-import { DEFAULT_REVIEW_BUCKET, TRIAL_WEEKS, assertTrialWeek, trialFolder } from './delete-guard.mjs';
+import { DEFAULT_REVIEW_BUCKET, TRIAL_WEEKS, assertWrittenWeek, trialFolder } from './delete-guard.mjs';
 import { downloadFromReview, uploadToBucket } from './publish.mjs';
+import { changedSentences, evenOut, logWarnings, tooQuietError, usesEvenVolume, volumeReportLines } from './even-volume.mjs';
 
 export const SPEAKING_PAUSE_SECONDS = 0.5;
 export const SPEAKING_WEEK_SPEAKERS = Object.freeze({ 1: 'Aisha', 2: 'Host', 3: 'Aisha', 4: 'Host' });
@@ -82,15 +86,20 @@ async function synthesizeClip(spec, options) {
     fetchImpl,
     log,
   });
+  return saveClip(spec, turn.pcm, { outputDir, encoder, resolvedPace });
+}
+
+/** Adds the silence around the speech, writes the MP3 and describes the clip. */
+async function saveClip(spec, speech, { outputDir, encoder, resolvedPace }) {
   const pcm = Buffer.concat([
     silence(SPEAKING_PAUSE_SECONDS),
-    turn.pcm,
+    speech,
     silence(SPEAKING_PAUSE_SECONDS),
   ]);
   const mp3Path = path.join(outputDir, path.basename(spec.key));
   await encoder(pcmToWav(pcm), mp3Path);
   const words = countWords(spec.text);
-  const speechSeconds = turn.pcm.length / (2 * 24_000);
+  const speechSeconds = speech.length / (2 * 24_000);
   const durationSeconds = pcm.length / (2 * 24_000);
   return {
     ...spec,
@@ -106,6 +115,38 @@ async function synthesizeClip(spec, options) {
     leadingAndTrailingSilenceSeconds: SPEAKING_PAUSE_SECONDS,
     mp3Path,
   };
+}
+
+/**
+ * The clips of one week from Week 5, one request for each sentence, so that a
+ * quiet sentence can be recorded again on its own. A piece to repeat is only one
+ * sentence, so the talk and the pieces are compared together: they have the same
+ * voice. Uploads nothing: the caller does that when every week has passed.
+ */
+async function recordEvenWeek(week, specs, options) {
+  const { apiKey, outputDir, pace = 'b1', fetchImpl, encoder = encodeMp3, log = () => {} } = options;
+  const resolvedPace = resolvePace(pace);
+  const record = ({ speaker, text }) => synthesiseTurn({ speaker, text, apiKey, rate: resolvedPace.speed, fetchImpl, log });
+  const recorded = [];
+  for (const spec of specs) {
+    log(`  ${spec.title} — ${spec.speaker}`);
+    for (const utterance of buildUtterances([{ speaker: spec.speaker, text: spec.text, index: 1 }])) {
+      recorded.push({ ...(await record(utterance)), ...utterance, spec });
+    }
+  }
+  const volume = await evenOut(recorded, { record, log });
+  const clips = [];
+  const changed = [];
+  for (const spec of specs) {
+    const turns = volume.turns.filter((turn) => turn.spec === spec);
+    clips.push(await saveClip(spec, assembleTrack(turns, resolvedPace), { outputDir, encoder, resolvedPace }));
+    const clip = spec.kind === 'model' ? 'Talk' : `Piece ${spec.index}`;
+    changed.push(...changedSentences(turns, scheduleTrack(turns, { pace: resolvedPace }).cues, { clip, offset: SPEAKING_PAUSE_SECONDS }));
+  }
+  const title = `Week ${week} speaking`;
+  if (volume.stopped) throw tooQuietError(title, changed, { ...volume, notUploaded: options.notUploaded });
+  logWarnings(changed, log);
+  return { clips, volumeReport: volumeReportLines(title, changed) };
 }
 
 /** The Week 4 talk once, and once more if the service fails. Nothing passes this. */
@@ -147,11 +188,16 @@ async function recordWithinLimit(specs, options) {
   const { fetchImpl = globalThis.fetch, limit } = options;
   assertSpeakingLimit(specs, limit);
   const meter = meteredFetch(fetchImpl, limit);
-  const clips = await generateSpeakingTrials({ ...options, fetchImpl: meter.fetch, specs });
-  return { clips, charactersUsed: meter.sent };
+  const volumeReport = [];
+  const clips = await generateSpeakingTrials({ ...options, fetchImpl: meter.fetch, specs, volumeReport });
+  return { clips, charactersUsed: meter.sent, volumeReport };
 }
 
-/** Generate the 16 clips of Weeks 1–4, or the given ones; the private bucket is the only Storage destination. */
+/**
+ * Generate the 16 clips of Weeks 1–4, or the given ones; the private bucket is the only Storage destination.
+ * From Week 5 every week is recorded and checked before the first of those clips is uploaded.
+ * `volumeReport` (a list) gets the lines for the run's report.
+ */
 export async function generateSpeakingTrials(options) {
   const { apiKey, outputDir, client, curriculum, pace = 'b1', log = () => {} } = options;
   if (!apiKey) throw new Error('ELEVENLABS_API_KEY is not set');
@@ -159,9 +205,7 @@ export async function generateSpeakingTrials(options) {
   const specs = options.specs ?? await readSpeakingClipSpecs(curriculum);
   await mkdir(outputDir, { recursive: true });
   const results = [];
-  for (const spec of specs) {
-    log(`  ${spec.title} — ${spec.speaker}`);
-    const result = await synthesizeClip(spec, { ...options, pace });
+  const upload = async (result) => {
     const body = await readFile(result.mp3Path);
     await uploadToBucket(client, {
       bucket: DEFAULT_REVIEW_BUCKET,
@@ -170,13 +214,26 @@ export async function generateSpeakingTrials(options) {
       body,
     });
     results.push(result);
+  };
+  for (const spec of specs.filter(({ week }) => !usesEvenVolume(week))) {
+    log(`  ${spec.title} — ${spec.speaker}`);
+    await upload(await synthesizeClip(spec, { ...options, pace }));
   }
+  const checked = [];
+  const evenWeeks = [...new Set(specs.map((spec) => spec.week).filter(usesEvenVolume))];
+  const notUploaded = `No clip of Week ${evenWeeks.join(', ')} was uploaded`;
+  for (const week of evenWeeks) {
+    const made = await recordEvenWeek(week, specs.filter((spec) => spec.week === week), { ...options, pace, notUploaded });
+    checked.push(...made.clips);
+    options.volumeReport?.push(...made.volumeReport);
+  }
+  for (const clip of checked) await upload(clip);
   return results;
 }
 
 /** Copy one reviewed week's four clips from private review to the public bucket. */
 export async function publishSpeakingWeek(client, week, log = () => {}) {
-  assertTrialWeek(week);
+  assertWrittenWeek(week, 'speaking');
   const clips = [
     speakingClipKey(week, 'model'),
     ...[1, 2, 3].map((index) => speakingClipKey(week, 'shadowing', index)),

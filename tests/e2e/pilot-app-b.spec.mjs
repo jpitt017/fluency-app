@@ -1,6 +1,6 @@
 import { expect as baseExpect, test } from './helpers/isolated-test.mjs';
 import { createClient } from '@supabase/supabase-js';
-import { WORD_CLIPS } from '../../lib/curriculum/word-clips.mjs';
+import { wordClipsReleased } from '../../lib/curriculum/word-clips.mjs';
 import { assertE2ESupabaseApiTarget } from '../../scripts/assert-e2e-supabase-target.mjs';
 import { acquireTestUser, releaseTestUser } from '../../scripts/lib/e2e-user-pool.mjs';
 import { canUseReadingGateFixture, signInExistingLearnerForE2E } from './helpers/reading-gate.mjs';
@@ -69,9 +69,9 @@ test.describe('pilot check fixes, group B', () => {
     await page.goto('/week/1/vocabulary');
     const vocabulary = page.getByRole('region', { name: 'Vocabulary practice', exact: true });
     // Week 1 has a few older recordings, and all of them once the switch is on.
-    const line = WORD_CLIPS.released ? 'Read the new words for this week. Tap Listen to hear each one.' : 'Read the new words for this week.';
+    const line = wordClipsReleased(1) ? 'Read the new words for this week. Tap Listen to hear each one.' : 'Read the new words for this week.';
     await expect(vocabulary.getByText(line, { exact: true })).toBeVisible();
-    if (WORD_CLIPS.released) {
+    if (wordClipsReleased(1)) {
       const words = vocabulary.getByRole('article');
       expect(await words.count()).toBeGreaterThan(0);
       await expect(words.getByRole('button', { name: 'Listen', exact: true })).toHaveCount(await words.count());
