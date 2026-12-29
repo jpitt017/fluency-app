@@ -1154,7 +1154,7 @@ test('speaking release copies only one week from private to public and does not 
     ['upload', 'course-audio', key],
   ]));
   assert.throws(() => speakingClipKey(33, 'model'), /Refusing week 33/);
-  await assert.rejects(publishSpeakingWeek(client, 5), /Refusing week 5/);
+  await assert.rejects(publishSpeakingWeek(client, 6), /Refusing week 6: it has no speaking text yet/);
 });
 
 /** A fake Supabase on this computer. It keeps the public files and one week's payload, and lists every write. */

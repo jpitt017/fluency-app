@@ -3,10 +3,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import YAML from 'yaml';
-import { WORD_CLIP_FOLDER } from '../../lib/curriculum/word-clips.mjs';
+import { COURSE_AUDIO, weekAudioFolder } from '../../lib/curriculum/course-audio-address.mjs';
 import { checkPublicAudio, publicRecordings, reportLines, reportNotice, speakerCues } from '../../scripts/lib/course-audio/public-background.mjs';
 import { track } from '../helpers/fake-speech.mjs';
 
+const FOLDER = `${COURSE_AUDIO}${weekAudioFolder(1)}`;
 // No test here reaches a real service: fetch is a fake, and a "file" only names its sound.
 const steps = YAML.parse(readFileSync(new URL('../../.github/workflows/course-audio.yml', import.meta.url), 'utf8')).jobs.run.steps;
 const step = (name) => steps.find((item) => item.name === name);
@@ -25,14 +26,14 @@ const from = (files) => async (url, { method, headers }) => {
   const body = files[url.split('/').pop()];
   return body === undefined ? new Response('', { status: 404 }) : new Response(body);
 };
-const item = (kind, name, speaker = 'Host') => ({ kind, week: 1, speaker, name, url: `${WORD_CLIP_FOLDER}${name}` });
+const item = (kind, name, speaker = 'Host') => ({ kind, week: 1, speaker, name, url: `${FOLDER}${name}` });
 
-test('the check covers the 4 tracks, 4 talks, 12 phrases and 58 word cards that learners hear', async () => {
-  const recordings = await publicRecordings();
+test('the check covers the 4 tracks, 4 talks, 12 phrases and 58 word cards of Weeks 1–4', async () => {
+  const recordings = (await publicRecordings()).filter(({ week }) => week <= 4);
   const count = (kind) => recordings.filter((recording) => recording.kind === kind).length;
   assert.deepEqual(['listening', 'talk', 'phrase', 'word'].map(count), [4, 4, 12, 58]);
   assert.equal(new Set(recordings.map((recording) => recording.url)).size, 78);
-  for (const { url } of recordings) assert.ok(url.startsWith(WORD_CLIP_FOLDER), url);
+  for (const { url } of recordings) assert.ok(url.startsWith(FOLDER), url);
 });
 
 test('each speaker of a listening track gets a result, and the noisy one is named with times', async () => {

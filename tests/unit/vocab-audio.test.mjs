@@ -9,7 +9,8 @@ import path from 'node:path';
 import YAML from 'yaml';
 import { assertWithinCharacterLimit, recordClips } from '../../scripts/lib/course-audio/say-it-trial.mjs';
 import { SPEAKER_VOICES } from '../../scripts/lib/course-audio/tts.mjs';
-import { VOCAB_CHARACTER_LIMIT, VOCAB_FILE, generateVocabClips, planVocabRun, readVocabPlan, vocabPlan } from '../../scripts/lib/course-audio/vocab-trial.mjs';
+import { recordingFile } from '../../lib/curriculum/course-audio-address.mjs';
+import { VOCAB_CHARACTER_LIMIT, generateVocabClips, planVocabRun, readVocabPlan, vocabPlan } from '../../scripts/lib/course-audio/vocab-trial.mjs';
 
 // No test here reaches a real service: fetch and the MP3 encoder are fakes.
 const read = (file) => readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8');
@@ -58,7 +59,7 @@ test('58 clips with the approved spoken texts and voices', () => {
   assert.deepEqual([1, 2, 3, 4].map((week) => plan.filter((clip) => clip.week === week)).map((clips) => [clips.length, sum(clips)]), [[14, 849], [15, 914], [15, 849], [14, 885]]);
   for (const clip of plan) {
     assert.equal(clip.speaker, clip.week % 2 ? 'Aisha' : 'Host', clip.name);
-    assert.match(`${clip.name}.mp3`, VOCAB_FILE);
+    assert.equal(recordingFile(`${clip.name}.mp3`), `weeks-01-04/ai-trial/${clip.name}.mp3`);
     assert.equal(clip.parts.length, 2, clip.name);
   }
   for (const [name, parts] of Object.entries(SAMPLE)) assert.deepEqual(plan.find((clip) => clip.name === name).parts, parts);

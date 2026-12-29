@@ -4,7 +4,9 @@
 # vocab-generate) take any written week from 1 to 32. `weeks` has no default: they
 # record the weeks that you type, and stop when it is empty. Each has a character
 # limit, and `dry_run` shows the exact number of characters first.
-# Every release, revoke and clean mode knows Weeks 1–4 only.
+# The release, revoke, level and clean modes take any written week too. A week with
+# no text stops with a message, before anything is copied. Releasing the audio of a
+# draft week does not open the week.
 #
 # Manual only: nothing here runs on a push or a pull request.
 #
@@ -19,6 +21,7 @@
 #                       bucket, unreleased; the other 15 clips stay as they are.
 #                       Stops at 1,400 characters. Then speaking-release, week 4.
 #   speaking-release    copy one reviewed speaking week into the public bucket; update its curriculum audio URLs.
+#                       The week needs its row in syllabus_week_details first.
 #   speaking-revoke     remove one week's public speaking clips and clear its curriculum audio URLs.
 #                       production requires the same two-key acknowledgement.
 #   say-it-generate     record the "Say it" lines of the weeks in `weeks` and quick-check clips
@@ -43,15 +46,16 @@
 #                       at 3,500 characters, retries included. `dry_run` shows
 #                       the exact cost first. Then the silence is shortened and
 #                       the volume evened out: listen to `vocab-levelled`.
-#   vocab-release       upload the 58 approved word card clips to the public
-#                       bucket. The run and the SHA-256 of its download are
-#                       fixed in lib/curriculum/word-clips.json. Records nothing,
-#                       writes no database row; same two-key approval. `dry_run`
+#   vocab-release       upload the approved word card clips of one set of weeks to
+#                       the public bucket. `weeks` is the name of the set in
+#                       lib/curriculum/word-clips.json: 1,2,3,4 (58 clips) or 5
+#                       (15 clips). The run and the SHA-256 of its download are
+#                       fixed there. Records nothing, writes no database row; same two-key approval. `dry_run`
 #                       checks the files and uploads nothing.
 #   speaking-week-4-release  the same for the approved Week 4 talk, under a new
 #                       file name (lib/curriculum/week-4-talk.json). It never
 #                       writes the older talk or the other three Week 4 clips.
-#   background-check    measure the background sound in all the public Weeks 1–4
+#   background-check    measure the background sound in all the public
 #                       listening tracks (each speaker), talks, phrases and word
 #                       cards. Reads and reports only: no key, no change.
 #   clean-audio         clean the one public recording named in `only`, such as
@@ -111,7 +115,7 @@ on:
         options: [speaking-voice-check, speaking-generate, speaking-week-4-talk, speaking-week-4-release, speaking-release, speaking-revoke, say-it-generate, say-it-level, say-it-release, vocab-generate, vocab-release, background-check, clean-audio, clean-release, voice-check, voice-sample, generate, review, release, revoke, delete, delete-probes, list]
         default: voice-check
       weeks:
-        description: 'Weeks to act on, such as 5 or 5,6. generate / speaking-generate / say-it-generate / vocab-generate / delete: 1–32. The other modes: 1–4, one week only for voice-sample and speaking release/revoke'
+        description: 'Weeks to act on, such as 5 or 5,6. Any written week from 1 to 32. speaking-release / speaking-revoke: one week only. voice-sample: one of Weeks 1–4. vocab-release: 1,2,3,4 or 5, the clips approved together. Not used by the say-it-level, say-it-release, background-check and clean modes'
         type: string
         default: ''
       pace:
@@ -124,7 +128,7 @@ on:
         type: boolean
         default: false
       only:
-        description: 'voice-check / say-it-generate: named clips to re-record (e.g. tom-two-lines or say-it-w3-s1,say-it-w2-c1); empty = all of them. vocab-generate: clips to record again. say-it-release: the approved clips (required). clean-audio / clean-release: one file, such as week-4-listening.mp3'
+        description: 'voice-check / say-it-generate: named clips to re-record (e.g. tom-two-lines or say-it-w3-s1,say-it-w2-c1); empty = all of them. vocab-generate: clips to record again. say-it-release: the approved clips (required). clean-audio / clean-release: one file, such as week-4-listening.mp3 or week-5-listening.mp3'
         type: string
         default: ''
       review_run:
@@ -462,7 +466,7 @@ jobs:
         env:
           WEEKS: ${{ inputs.weeks }}
         run: |
-          [[ "$WEEKS" =~ ^[1-4]$ ]] || { echo 'Speaking release/revoke acts on exactly one week (1–4).'; exit 1; }
+          [[ "$WEEKS" =~ ^([1-9]|[12][0-9]|3[0-2])$ ]] || { echo '::error::Speaking release/revoke acts on exactly one week (1–32).'; exit 1; }
 
       # Same recordings, even volume. No API key and no Supabase key here: the
       # eight comparison files are plain downloads of public audio.
@@ -499,15 +503,16 @@ jobs:
           MODE: ${{ inputs.mode }}
           REVIEW_RUN: ${{ inputs.review_run }}
           ONLY: ${{ inputs.only }}
+          WEEKS: ${{ inputs.weeks }}
         run: |
-          entry=''
+          entry=''; name=''
           case "$MODE" in
-            vocab-release) approved=lib/curriculum/word-clips.json; artifact=vocab-levelled ;;
+            vocab-release) approved=lib/curriculum/word-clips.json; artifact=vocab-levelled; entry='.[$name]'; name="${WEEKS// /}" ;;
             speaking-week-4-release) approved=lib/curriculum/week-4-talk.json; artifact=speaking-review ;;
-            clean-release) approved=lib/curriculum/cleaned-audio.json; artifact=cleaned-audio; entry='.[$name]' ;;
+            clean-release) approved=lib/curriculum/cleaned-audio.json; artifact=cleaned-audio; entry='.[$name]'; name="$ONLY" ;;
           esac
-          run=$(jq -er --arg name "$ONLY" "$entry.run" "$approved") && hash=$(jq -er --arg name "$ONLY" "$entry.artifactSha256" "$approved") \
-            || { echo "::error::No approved run in $approved. For clean-release, give only: one file name with an approved copy, such as week-4-listening.mp3."; exit 1; }
+          run=$(jq -er --arg name "$name" "$entry.run" "$approved") && hash=$(jq -er --arg name "$name" "$entry.artifactSha256" "$approved") \
+            || { echo "::error::No approved run in $approved. For vocab-release, give weeks: a whole approved set, such as 1,2,3,4. For clean-release, give only: one file name with an approved copy, such as week-4-listening.mp3."; exit 1; }
           [ -z "$REVIEW_RUN" ] || [ "$REVIEW_RUN" = "$run" ] || { echo "::error::The approved run is $run, not $REVIEW_RUN."; exit 1; }
           id=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/artifacts" --jq ".artifacts[] | select(.name == \"$artifact\" and (.expired | not)) | .id")
           [ -n "$id" ] || { echo "::error::The clips of run $run are no longer available."; exit 1; }
@@ -521,8 +526,9 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ !inputs.dry_run && secrets.SUPABASE_SERVICE_ROLE_KEY || '' }}
           ALLOW_PRODUCTION_RELEASE: ${{ inputs.allow_production_release && inputs.production_ack == 'release to learners' && '1' || '' }}
           DRY_RUN: ${{ inputs.dry_run }}
+          WEEKS: ${{ inputs.weeks }}
         run: |
-          options=(--vocab-release approved-clips)
+          options=(--vocab-release approved-clips --weeks "$WEEKS")
           if [ "$DRY_RUN" = "true" ]; then options+=(--dry-run); fi
           node scripts/generate-course-audio.mjs "${options[@]}"
 
@@ -616,7 +622,7 @@ jobs:
       - name: Run the audio pipeline tests
         run: |
           env -u ALLOW_PRODUCTION_RELEASE -u SUPABASE_SERVICE_ROLE_KEY \
-            node --test tests/unit/course-audio-weeks.test.mjs tests/unit/listening-audio-pipeline.test.mjs tests/unit/listening-trial.test.mjs tests/unit/listening-audio-delete.test.mjs tests/unit/listening-audio-approval.test.mjs tests/unit/say-it-audio.test.mjs tests/unit/say-it-level.test.mjs tests/unit/vocab-audio.test.mjs tests/unit/vocab-level.test.mjs tests/unit/vocab-release.test.mjs tests/unit/week-4-talk-release.test.mjs tests/unit/background-check.test.mjs tests/unit/public-background.test.mjs tests/unit/clean-audio.test.mjs tests/unit/clean-release.test.mjs
+            node --test tests/unit/course-audio-weeks.test.mjs tests/unit/course-audio-release-weeks.test.mjs tests/unit/listening-audio-pipeline.test.mjs tests/unit/listening-trial.test.mjs tests/unit/listening-audio-delete.test.mjs tests/unit/listening-audio-approval.test.mjs tests/unit/say-it-audio.test.mjs tests/unit/say-it-level.test.mjs tests/unit/vocab-audio.test.mjs tests/unit/vocab-level.test.mjs tests/unit/vocab-release.test.mjs tests/unit/week-4-talk-release.test.mjs tests/unit/background-check.test.mjs tests/unit/public-background.test.mjs tests/unit/clean-audio.test.mjs tests/unit/clean-release.test.mjs
 
       # MP3 + WebVTT for each generated week, so a week can be listened to (with
       # captions) before anyone approves it.

@@ -77,11 +77,12 @@ export function assertSameTiming(before, after) {
 export async function cleanPublicRecording({ name, outputDir, config = CLEANED_AUDIO, fetchImpl = globalThis.fetch, clean = cleanWithFfmpeg, decode = decodeClip, recordings }) {
   const all = recordings ?? await publicRecordings();
   const target = all.find((item) => item.name === name);
-  if (!target) throw new Error(`"${name}" is not one of the public Weeks 1–4 recordings. Give one file name from the background sound report, such as week-4-listening.mp3`);
+  if (!target) throw new Error(`"${name}" is not one of the public recordings. Give one file name from the background sound report, such as week-4-listening.mp3`);
   // A short clip is judged with the other clips of its voice.
   const group = all.filter((item) => item === target || (item.kind === target.kind && item.speaker === target.speaker && ['phrase', 'word'].includes(item.kind)));
   const before = await checkPublicAudio({ recordings: group, fetchImpl, decode });
   const measured = before.results.find((item) => item.name === name);
+  if (!measured) throw new Error(`${name} is not online, so there is nothing to clean`);
   if (measured.error) throw new Error(`${name} could not be read: ${measured.error}`);
   if (measured.outcome !== 'fail') {
     throw new Error(`${name} did not fail (${measured.gapDb} dB, ${measured.outcome}), so it is not cleaned. Only a recording below ${FAIL_BELOW_DB} dB is`);

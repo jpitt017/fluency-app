@@ -10,9 +10,9 @@ import YAML from 'yaml';
 import { weekDetails } from '../../lib/curriculum/content/week-details.mjs';
 import { assertRecordingWeeks } from '../../scripts/lib/course-audio/course-text.mjs';
 import { LISTENING_CHARACTER_LIMIT, assertCanRecord, generateListeningTrial, planListeningWeek, readListeningWeeks } from '../../scripts/lib/course-audio/listening-trial.mjs';
-import { readSayItPlan, releaseSayItClips } from '../../scripts/lib/course-audio/say-it-trial.mjs';
+import { readSayItPlan } from '../../scripts/lib/course-audio/say-it-trial.mjs';
 import { SPEAKING_CHARACTER_LIMIT, generateSpeakingWeeks, planSpeakingWeeks } from '../../scripts/lib/course-audio/speaking-trial.mjs';
-import { RECORDED_VOCAB_FILE, VOCAB_FILE, planVocabRun, readVocabPlan } from '../../scripts/lib/course-audio/vocab-trial.mjs';
+import { RECORDED_VOCAB_FILE, planVocabRun, readVocabPlan } from '../../scripts/lib/course-audio/vocab-trial.mjs';
 import { recordingFingerprints } from '../helpers/course-audio-fingerprint.mjs';
 
 // No test here reaches a real service: every request goes to a fake.
@@ -85,7 +85,6 @@ test('Week 5 comes from the course text: 1 track, 4 speaking clips, 7 Say it cli
   assert.deepEqual([...new Set([...specs, ...clips, ...cards].map(({ speaker }) => speaker))], ['Aisha'], 'Aisha reads everything except the listening');
   for (const { name, parts } of cards) {
     assert.match(`${name}.mp3`, RECORDED_VOCAB_FILE);
-    assert.doesNotMatch(`${name}.mp3`, VOCAB_FILE, 'the release knows Weeks 1–4 only');
     assert.doesNotMatch(parts[0], /\b(?:to|of)\.$/, 'no clip ends on a strong "to" or "of"');
   }
 });
@@ -142,11 +141,6 @@ test('the first word card run of a later week needs no earlier run; Weeks 1–4 
   assert.deepEqual([record.length, keep.length], [15, 0]);
   for (const weeks of [[1], [4, 5]]) await assert.rejects(planVocabRun({ weeks, earlierRun: '' }), /Give review_run/);
   await assert.rejects(planVocabRun({ weeks: [5], earlierRun: 'x' }), /Give review_run/);
-});
-
-test('Week 5 clips cannot be released yet', async () => {
-  const client = new Proxy({}, { get: () => { throw new Error('no service may be called'); } });
-  await assert.rejects(releaseSayItClips({ client, url: 'https://previewprojectref.supabase.co', artifactDir: '/nowhere', approved: ['say-it-w5-s1'], allowProductionRelease: false }), /Unknown Say it clip/);
 });
 
 // ------------------------------------------------------------- the owner chooses the week
