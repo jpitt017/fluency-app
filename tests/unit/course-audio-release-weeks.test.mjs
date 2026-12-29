@@ -12,7 +12,7 @@ import { WORD_CLIPS, wordClipUrl, wordClipWeeks } from '../../lib/curriculum/wor
 import { missingWordClips } from '../../scripts/check-word-clips.mjs';
 import { releaseCleaned } from '../../scripts/lib/course-audio/clean-release.mjs';
 import { cleanPublicRecording } from '../../scripts/lib/course-audio/clean-audio.mjs';
-import { COURSE_WEEKS, writtenFiles } from '../../scripts/lib/course-audio/delete-guard.mjs';
+import { COURSE_WEEKS, assertCleanedSwitchOff, cleanedObjectKeys, writtenFiles } from '../../scripts/lib/course-audio/delete-guard.mjs';
 import { PRODUCTION_PROJECT_REF } from '../../scripts/lib/course-audio/environment.mjs';
 import { checkPublicAudio, publicRecordings, reportLines } from '../../scripts/lib/course-audio/public-background.mjs';
 import { levelSayItClips } from '../../scripts/lib/course-audio/say-it-level.mjs';
@@ -105,7 +105,7 @@ test('release and revoke of the Week 5 listening use its own folder and its own 
   const revoked = await runRelease(['--revoke', '5']);
   assert.deepEqual(writes(revoked.requests).map(({ path: address, body }) => [address, body]), [
     ['/rest/v1/listening_audio_trials?week=eq.5', { released: false, audio_url: null, released_at: null }],
-    ['/storage/v1/object/course-audio', { prefixes: files.map((name) => `${FOLDER}${name}`) }],
+    ['/storage/v1/object/course-audio', { prefixes: [...files, 'week-5-listening-cleaned.mp3'].map((name) => `${FOLDER}${name}`) }],
   ]);
 });
 
@@ -123,7 +123,21 @@ test('speaking release and revoke of Week 5 use its own folder, also in the save
 
   const revoked = writes((await runRelease(['--speaking-revoke', '5'])).requests);
   assert.deepEqual(revoked.map(({ method }) => method), ['PATCH', 'DELETE'], 'the addresses go first');
-  assert.deepEqual(revoked[1].body.prefixes, clips.map((name) => `${FOLDER}${name}`));
+  assert.deepEqual(revoked[1].body.prefixes, [...clips, ...clips.map(cleanedFileName)].map((name) => `${FOLDER}${name}`));
+});
+
+test('revoke takes a cleaned copy away after Week 4 only, and a switch left on stops the next release', async () => {
+  for (const week of [1, 2, 3, 4]) for (const kind of ['listening', 'speaking']) assert.deepEqual(cleanedObjectKeys(week, kind), []);
+  assert.deepEqual(cleanedObjectKeys(5, 'listening'), [`${FOLDER}week-5-listening-cleaned.mp3`]);
+  assert.deepEqual(cleanedObjectKeys(6, 'listening'), [], 'a week with no text has no files');
+  const { requests } = await runRelease(['--revoke', '4']);
+  assert.ok(!JSON.stringify(requests).includes('-cleaned'), 'the Week 4 copy stays');
+
+  const on = { 'week-5-listening.mp3': { released: true }, 'week-4-listening.mp3': { released: true } };
+  assert.throws(() => assertCleanedSwitchOff(5, 'listening', on), /the cleaned copy of week-5-listening\.mp3 is switched on.*Nothing was copied/);
+  assert.equal(assertCleanedSwitchOff(5, 'speaking', on), 5);
+  assert.equal(assertCleanedSwitchOff(5, 'listening', { 'week-5-listening.mp3': { released: false } }), 5);
+  assert.equal(assertCleanedSwitchOff(4, 'listening', on), 4, 'Weeks 1–4 as before');
 });
 
 test('speaking release stops before any copy when the week has no complete row', async () => {

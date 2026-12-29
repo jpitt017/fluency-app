@@ -206,6 +206,30 @@ export function assertCleanedKey(key, bucket = AUDIO_BUCKET, config = CLEANED_AU
   return key;
 }
 
+/**
+ * The cleaned copies that a week can have, for revoke. They go by exact name, also
+ * when cleaned-audio.json no longer names them. Weeks 1–4 have none here: their
+ * copies stay in place.
+ */
+export function cleanedObjectKeys(week, kind) {
+  if (TRIAL_WEEKS.includes(assertCourseWeek(week))) return [];
+  return writtenFiles(week)[kind].filter((key) => key.endsWith('.mp3')).map((key) => {
+    const name = key.split('/').pop();
+    return assertCleanedKey(recordingFile(cleanedFileName(name)), AUDIO_BUCKET, { [name]: {} });
+  });
+}
+
+/**
+ * For release. After Week 4, revoke deletes the cleaned copies, so a switch that is
+ * still on would send learners to a file that is gone.
+ */
+export function assertCleanedSwitchOff(week, kind, config = CLEANED_AUDIO) {
+  if (TRIAL_WEEKS.includes(assertCourseWeek(week))) return week;
+  const on = writtenFiles(week)[kind].map((key) => key.split('/').pop()).filter((name) => Object.hasOwn(config, name) && config[name].released === true);
+  if (on.length) throw new Error(`Refusing to release week ${week}: the cleaned copy of ${on.join(', ')} is switched on, and revoke deletes that copy. Set "released" to false in lib/curriculum/cleaned-audio.json and deploy it first. Nothing was copied or changed`);
+  return week;
+}
+
 /** The four speaking clips of a week: the talk and three pieces to repeat. */
 export function speakingObjectKeys(week) {
   const folder = trialFolder(week);

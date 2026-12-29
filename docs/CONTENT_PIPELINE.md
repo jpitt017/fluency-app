@@ -341,6 +341,13 @@ written week, also while it is a draft. The texts come from the content loaders
    characters. It needs no key.
 3. Run it again without `dry_run`.
 
+The box `mode` starts on `list`, which only reads. So a run with a forgotten box costs
+and changes nothing.
+
+`generate` never hides live audio. Before the first recording it reads the rows of all the
+chosen weeks. If learners can hear one of them now, or the rows can't be read, the whole run
+stops. Run `revoke` for that week first. The dry run doesn't check this: it needs no key.
+
 | Mode | Limit, retries included | Result |
 | --- | --- | --- |
 | `generate` | 2,500 characters a track | private review bucket, an unreleased row, `review` artifact |
@@ -563,7 +570,8 @@ otherwise, because learners rely on the voices to tell speakers apart.
 4. `mode: revoke` un-approves a track: the public URLs are cleared, the public
    copy is removed from `course-audio`, and learners go back to "Audio coming
    soon." The private review copy is kept, so `mode: release` can put it back
-   without re-recording.
+   without re-recording. After Week 4, `revoke` and `speaking-revoke` also delete a
+   cleaned copy (`-cleaned.mp3`). In Weeks 1–4 that copy stays.
 5. `mode: delete` deletes a week's MP3 and WebVTT from **both** buckets and
    clears the URLs on the row. The row itself stays, unreleased, so the week
    keeps saying "Audio coming soon." Deletion goes through the Storage API
@@ -761,7 +769,12 @@ never written or deleted, and no database row changes.
    the copy is not online. Learners hear it after the deployment.
 
 To undo it, set `released` to `false`, merge and deploy: the current file plays again.
-Leave the cleaned copy in Storage. No other mode deletes it, revoke included.
+Leave the cleaned copy in Storage. In Weeks 1–4 no other mode deletes it.
+
+After Week 4, `revoke` and `speaking-revoke` delete the cleaned copy too. If its switch is
+on, set `released` to `false` in the same way: CI fails until then, and `release` or
+`speaking-release` refuses the week. To use a cleaned copy again, release the week and
+then run `clean-release`.
 
 Turn the switch off before you record that listening track again: `generate` refuses the
 week while it is on, because learners would hear the old sound with new captions.

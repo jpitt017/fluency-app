@@ -32,7 +32,7 @@ async function folder(t) {
 }
 
 /** The real command line with fake services and a fake MP3 encoder. */
-async function commandLine(t) {
+async function commandLine(t, env = {}) {
   const cwd = await folder(t);
   const bin = path.join(cwd, 'bin');
   await mkdir(bin);
@@ -44,7 +44,7 @@ async function commandLine(t) {
     const { status, output } = await new Promise((resolve) => {
       execFile(process.execPath, ['--import', path.join(root, 'tests/helpers/fake-audio-services.mjs'), path.join(root, 'scripts/generate-course-audio.mjs'), ...args], {
         cwd,
-        env: { PATH: `${bin}:${process.env.PATH}`, FAKE_REQUESTS: log, ELEVENLABS_API_KEY: 'fake', NEXT_PUBLIC_SUPABASE_URL: 'http://127.0.0.1:1', SUPABASE_SERVICE_ROLE_KEY: 'fake' },
+        env: { PATH: `${bin}:${process.env.PATH}`, FAKE_REQUESTS: log, ELEVENLABS_API_KEY: 'fake', NEXT_PUBLIC_SUPABASE_URL: 'http://127.0.0.1:1', SUPABASE_SERVICE_ROLE_KEY: 'fake', ...env },
       }, (error, stdout, stderr) => resolve({ status: error ? error.code : 0, output: stdout + stderr }));
     });
     const requests = (await readFile(log, 'utf8')).split('\n').filter(Boolean).map((line) => JSON.parse(line));
@@ -103,6 +103,41 @@ test('a Week 5 track goes to the private bucket, unreleased, in its own folder',
   const [[table, row]] = rows;
   assert.deepEqual([table, row.week, row.released, row.audio_url, row.captions_url], ['listening_audio_trials', 5, false, null, null]);
   assert.equal(made.charactersUsed, planListeningWeek(week5).characters);
+});
+
+test('generate stops before the first recording when learners can hear one of the weeks, or nobody can tell', async (t) => {
+  const row = (week, released) => ({ week, released });
+  for (const [trials, message] of [
+    [[row(1, false), row(5, true)], /Week 5: learners can hear this listening track now.*Revoke it first/],
+    [[row(5, null)], /Revoke it first/],
+    ['error', /Could not read listening_audio_trials for Weeks 1, 5: no permission/],
+  ]) {
+    const FAKE_TRIALS = typeof trials === 'string' ? trials : JSON.stringify(trials);
+    const { status, output, texts, others } = await (await commandLine(t, { FAKE_TRIALS }))('--weeks', '1,5');
+    assert.equal(status, 1);
+    assert.match(output, message);
+    assert.match(output, /Nothing was recorded or changed/);
+    assert.deepEqual(texts, [], 'no text was sent to ElevenLabs');
+    assert.equal(others.length, 1, 'one read of all the weeks, and no upload or row');
+    assert.match(others[0], /listening_audio_trials\?select=week%2Creleased&week=in\.%281%2C5%29$/);
+  }
+  // A week that was never recorded has no row, and an unreleased one may be recorded again.
+  for (const FAKE_TRIALS of ['[]', JSON.stringify([row(5, false)])]) {
+    const { texts, others } = await (await commandLine(t, { FAKE_TRIALS }))('--weeks', '5');
+    assert.match(others[0], /listening_audio_trials/, 'the read comes first');
+    assert.ok(texts.length > 0, 'then it records');
+  }
+  // The dry run reads nothing and needs no key.
+  const dry = await (await commandLine(t, { FAKE_TRIALS: 'error', ELEVENLABS_API_KEY: '', SUPABASE_SERVICE_ROLE_KEY: '' }))('--weeks', '5', '--dry-run');
+  assert.deepEqual([dry.status, dry.texts, dry.others], [0, [], []]);
+});
+
+test('a workflow run with a forgotten box only lists the tracks', () => {
+  const { mode } = workflow.on.workflow_dispatch.inputs;
+  assert.equal(mode.default, 'list');
+  assert.ok(mode.options.includes('list'));
+  // Steps that run a paid mode name that mode, so the default starts none of them.
+  for (const { name, if: when, run = '' } of steps) if (run.includes('generate-course-audio.mjs') && !run.includes('--list')) assert.doesNotMatch(when, /'list'/, name);
 });
 
 test('a speaker without a voice, or a name that is not understood, stops before any request', async (t) => {

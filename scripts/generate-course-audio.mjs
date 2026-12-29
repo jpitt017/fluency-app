@@ -178,6 +178,7 @@ function describedVoiceSettings() {
 }
 import {
   REVIEW_LINK_SECONDS,
+  assertNoneReleased,
   deleteProbeObjects,
   deleteReleasedFiles,
   deleteReleasedSpeakingFiles,
@@ -187,7 +188,7 @@ import {
 } from './lib/course-audio/publish.mjs';
 import { checkApprovalTarget, isApprovalBypassRequested } from './lib/course-audio/environment.mjs';
 import { assertRecordingWeeks, weeksLabel } from './lib/course-audio/course-text.mjs';
-import { PROBE_OBJECTS, assertCourseWeek, assertWrittenWeek, isConfirmed, reviewObjectKeys, speakingObjectKeys } from './lib/course-audio/delete-guard.mjs';
+import { PROBE_OBJECTS, assertCleanedSwitchOff, assertCourseWeek, assertWrittenWeek, isConfirmed, reviewObjectKeys, speakingObjectKeys } from './lib/course-audio/delete-guard.mjs';
 import { runTrialDeletion } from './lib/course-audio/delete-plan.mjs';
 
 const args = process.argv.slice(2);
@@ -530,6 +531,7 @@ async function generateWeeks(weeks) {
   for (const plan of plans) assertCanRecord(plan);
   if (!elevenLabsKey) throw new Error('Set ELEVENLABS_API_KEY to synthesise the AI trial tracks.');
   const client = requireSupabase();
+  await assertNoneReleased(client, weeks);
   const outputDir = path.join(process.cwd(), 'audio-out', 'listening');
   await mkdir(outputDir, { recursive: true });
   let uploaded = 0;
@@ -859,7 +861,7 @@ async function releaseWeek(weeks) {
   const verdict = checkApprovalTarget({ url: supabaseUrl, bypass: isApprovalBypassRequested() });
   if (!verdict.ok) throw new Error(verdict.reason);
   // Every week is checked before the first one is released.
-  for (const week of weeks) assertWrittenWeek(week, 'listening');
+  for (const week of weeks) assertCleanedSwitchOff(assertWrittenWeek(week, 'listening'), 'listening');
   const client = requireSupabase();
   for (const week of weeks) {
     const { data, error } = await client
@@ -945,7 +947,7 @@ async function speakingGenerate(week4TalkOnly = false) {
 
 async function releaseSpeaking(weeks) {
   if (weeks.length !== 1) throw new Error('--speaking-release requires exactly one week per run');
-  weeks.forEach((week) => assertWrittenWeek(week, 'speaking'));
+  weeks.forEach((week) => assertCleanedSwitchOff(assertWrittenWeek(week, 'speaking'), 'speaking'));
   // It copies all four clips over the ones that learners hear. For Week 4 that
   // would put the newer talk in the older one's place, and leave no way back.
   if (weeks.includes(4)) throw new Error('The Week 4 talk has its own release: use speaking-week-4-release');

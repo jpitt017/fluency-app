@@ -77,7 +77,9 @@
 #                2,500 characters each), upload them to `course-audio-review`
 #                (private) as UNRELEASED (source "ai-trial", no live audioUrl),
 #                attach them as the `review` artifact (MP3 + WebVTT, 3 days) and
-#                print the state. Never prints a signed link.
+#                print the state. Never prints a signed link. Stops before the
+#                first recording if learners can hear one of the weeks now:
+#                revoke it first.
 #   voice-sample re-audition one week on each speaker's three longest lines, at
 #                a given pace (default `b1`: speed 0.8, 0.5/0.7/1.0 s pauses),
 #                with that week's voice settings. Nothing is re-recorded or
@@ -89,12 +91,12 @@
 #                bucket, set audio_url + released = true, so /week/[n] shows the
 #                player labelled "AI voice – trial recording"
 #   revoke       un-approve: learners go back to "Audio coming soon.", and the
-#                public copy is removed again
+#                public copy is removed again (after Week 4, a cleaned copy too)
 #   delete       delete a week's MP3 + VTT from both buckets and clear its URLs;
 #                the row stays unreleased. Dry run unless `confirm` is set;
 #                refuses released weeks and any path outside the week folders, such as
 #                weeks-05-08/ai-trial/. Weeks 1–32
-#   list         show the approval state of every track
+#   list         show the approval state of every track. Reads only. The default
 #
 # release and revoke are refused on the production project: a week is never
 # marked released there, not even briefly for a test. Rehearse against a preview
@@ -113,7 +115,8 @@ on:
         description: 'speaking-voice-check | speaking-generate | speaking-week-4-talk | speaking-week-4-release | speaking-release | speaking-revoke | say-it-generate | say-it-level | say-it-release | vocab-generate | vocab-release | background-check | clean-audio | clean-release | voice-check | voice-sample | generate | review | release | revoke | delete | delete-probes | list'
         type: choice
         options: [speaking-voice-check, speaking-generate, speaking-week-4-talk, speaking-week-4-release, speaking-release, speaking-revoke, say-it-generate, say-it-level, say-it-release, vocab-generate, vocab-release, background-check, clean-audio, clean-release, voice-check, voice-sample, generate, review, release, revoke, delete, delete-probes, list]
-        default: voice-check
+        # It only reads, so a run with a forgotten box costs and changes nothing.
+        default: list
       weeks:
         description: 'Weeks to act on, such as 5 or 5,6. Any written week from 1 to 32. speaking-release / speaking-revoke: one week only. voice-sample: one of Weeks 1–4. vocab-release: 1,2,3,4 or 5, the clips approved together. Not used by the say-it-level, say-it-release, background-check and clean modes'
         type: string
