@@ -1,5 +1,5 @@
 /**
- * Recorded clips for the "Say it" panel, Weeks 1–4 (task 49c-audio).
+ * Recorded clips for the "Say it" panel (task 49c-audio).
  *
  * Generation writes MP3s and a manifest to a local folder only: the workflow
  * hands them over as an artifact, and nothing reaches Storage or the database.
@@ -21,13 +21,12 @@ import {
   silence,
   synthesiseTurn,
 } from './tts.mjs';
-import { AUDIO_BUCKET, TRIAL_PREFIX } from './delete-guard.mjs';
+import { readCourse, weekSpeaker } from './course-text.mjs';
+import { AUDIO_BUCKET, TRIAL_WEEKS, trialFolder } from './delete-guard.mjs';
 import { checkApprovalTarget, isApprovalBypassRequested } from './environment.mjs';
 import { clientProjectUrl, uploadToBucket } from './publish.mjs';
-import { SPEAKING_PAUSE_SECONDS, SPEAKING_WEEK_SPEAKERS } from './speaking-trial.mjs';
+import { SPEAKING_PAUSE_SECONDS } from './speaking-trial.mjs';
 
-export const SAY_IT_CURRICULUM = 'supabase-b1-b2/content/curriculum/weeks-01-04-details.json';
-export const SAY_IT_WEEK_SPEAKERS = SPEAKING_WEEK_SPEAKERS;
 export const SAY_IT_CHARACTER_LIMIT = 1_000;
 export const SAY_IT_MANIFEST = 'say-it-review.json';
 
@@ -55,28 +54,28 @@ export function spokenParts(written) {
 }
 
 /**
- * Every clip the panel needs, plus where each quick check gets its sound. A
+ * Every clip the panel needs in the given weeks, plus where each quick check gets its sound. A
  * check whose text is one of the week's lines reuses that line's clip.
  *
  * @returns {{clips: object[], checkClips: Record<string, string>}}
  */
-export function sayItPlan(document) {
+export function sayItPlan(document, weeks = TRIAL_WEEKS) {
   const clips = [];
   const checkClips = {};
-  for (const number of [1, 2, 3, 4]) {
+  for (const number of weeks) {
     const grammar = document?.weeks?.find((week) => week.number === number)?.grammar;
-    if (!grammar?.sayIt?.length) throw new Error(`Week ${number} has no Say it lines`);
+    if (!grammar?.sayIt?.length) throw new Error(`Week ${number} has no Say it lines yet`);
     const clip = (name, text, listenFor) => {
       const parts = spokenParts(text);
       return {
         name,
         week: number,
-        speaker: SAY_IT_WEEK_SPEAKERS[number],
+        speaker: weekSpeaker(number),
         text,
         parts,
         characters: parts.reduce((sum, part) => sum + part.length, 0),
         listenFor,
-        key: `${TRIAL_PREFIX}${name}.mp3`,
+        key: `${trialFolder(number)}${name}.mp3`,
       };
     };
     const lines = grammar.sayIt.map((entry, index) => clip(`say-it-w${number}-s${index + 1}`, entry.written, entry.tip.replaceAll('**', '')));
@@ -97,8 +96,8 @@ export function sayItPlan(document) {
   return { clips, checkClips };
 }
 
-export async function readSayItPlan(curriculum = SAY_IT_CURRICULUM) {
-  return sayItPlan(JSON.parse(await readFile(curriculum, 'utf8')));
+export async function readSayItPlan(curriculum, weeks) {
+  return sayItPlan(await readCourse(curriculum), weeks);
 }
 
 /** The named clips, or all of them. An unknown name is an error, not a skip. */
@@ -123,7 +122,7 @@ export function assertWithinCharacterLimit(clips, limit = SAY_IT_CHARACTER_LIMIT
 /** Records the Say it clips to `outputDir`. Takes no Supabase client. */
 export async function generateSayItClips(options) {
   if (!options.apiKey) throw new Error('ELEVENLABS_API_KEY is not set');
-  const plan = selectSayItClips((await readSayItPlan(options.curriculum)).clips, options.only);
+  const plan = selectSayItClips((await readSayItPlan(options.curriculum, options.weeks)).clips, options.only);
   return recordClips({ limit: SAY_IT_CHARACTER_LIMIT, ...options, plan, manifestFile: SAY_IT_MANIFEST });
 }
 

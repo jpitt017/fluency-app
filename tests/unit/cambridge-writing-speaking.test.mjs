@@ -315,8 +315,10 @@ test('improved-tts is feature-flagged OFF by default, enforces 2/day and 40k/mon
     Object.fromEntries(
       Object.entries(improvedTtsConfig.APPROVED_BRITISH_VOICES).map(([k, v]) => [k, v.voice]),
     ),
-    Object.fromEntries(Object.entries(SPEAKER_VOICES).map(([k, v]) => [k, v.voice])),
+    // The Week 5 speakers are for the course recordings only: the app never reads an answer in Denise's voice.
+    Object.fromEntries(Object.entries(SPEAKER_VOICES).filter(([k]) => !['Kirsty', 'Gareth', 'Denise'].includes(k)).map(([k, v]) => [k, v.voice])),
   );
+  assert.equal(improvedTtsConfig.resolveApprovedBritishVoice(SPEAKER_VOICES.Denise.voice).voiceId, SPEAKER_VOICES.Host.voice);
 
   const defaultVoice = improvedTtsConfig.resolveApprovedBritishVoice(undefined);
   assert.equal(defaultVoice.voiceId, 'sp7QaEHmiNEd5HgrXuOo');

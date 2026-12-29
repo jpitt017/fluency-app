@@ -178,9 +178,6 @@ test('no browser component reaches a loader', () => {
 
 /** These read a week file by its name, and why. Everything else uses a loader. */
 const BY_NAME = {
-  'scripts/lib/course-audio/listening-trial.mjs': 'audio scripts: a later step of the Week 5 plan',
-  'scripts/lib/course-audio/say-it-trial.mjs': 'audio scripts',
-  'scripts/lib/course-audio/speaking-trial.mjs': 'audio scripts',
   'scripts/real-model-eval/run-providers.mjs': 'a test with the real AI, on Week 4',
   'scripts/real-model-eval/run-writing.mjs': 'a test with the real AI, on Week 4',
   'scripts/real-model-eval/run.mjs': 'a test with the real AI, on Week 4',

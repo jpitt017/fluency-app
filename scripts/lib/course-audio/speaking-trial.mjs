@@ -1,5 +1,5 @@
 /**
- * Speaking model clips for Weeks 1–4. Generation stores files only in the
+ * Speaking clips: a week's talk and three pieces to repeat. Generation stores files only in the
  * private review bucket; it does not create approval rows or public URLs.
  */
 import { mkdir, readFile } from 'node:fs/promises';
@@ -16,34 +16,31 @@ import {
   wordsPerMinute,
   countWords,
 } from './tts.mjs';
-import { DEFAULT_REVIEW_BUCKET, TRIAL_PREFIX } from './delete-guard.mjs';
+import { readCourse, weekSpeaker } from './course-text.mjs';
+import { DEFAULT_REVIEW_BUCKET, TRIAL_WEEKS, assertTrialWeek, trialFolder } from './delete-guard.mjs';
 import { downloadFromReview, uploadToBucket } from './publish.mjs';
 
-export const SPEAKING_CURRICULUM = 'supabase-b1-b2/content/curriculum/weeks-01-04-details.json';
 export const SPEAKING_PAUSE_SECONDS = 0.5;
 export const SPEAKING_WEEK_SPEAKERS = Object.freeze({ 1: 'Aisha', 2: 'Host', 3: 'Aisha', 4: 'Host' });
 
 export function speakingClipKey(week, kind, index = null) {
-  if (![1, 2, 3, 4].includes(week)) throw new Error(`Refusing speaking audio for week ${week}`);
-  if (kind === 'model') return `${TRIAL_PREFIX}speaking-week-${week}-model.mp3`;
+  if (kind === 'model') return `${trialFolder(week)}speaking-week-${week}-model.mp3`;
   if (kind === 'shadowing' && Number.isInteger(index) && index >= 1 && index <= 3) {
-    return `${TRIAL_PREFIX}speaking-week-${week}-shadowing-${index}.mp3`;
+    return `${trialFolder(week)}speaking-week-${week}-shadowing-${index}.mp3`;
   }
   throw new Error(`Refusing unknown speaking clip: week=${week}, kind=${kind}, index=${index}`);
 }
 
-/** Returns authored clip text and voice assignments for every week. */
-export async function readSpeakingClipSpecs(curriculum = SPEAKING_CURRICULUM) {
-  const document = JSON.parse(await readFile(curriculum, 'utf8'));
-  const weeks = document?.weeks;
-  if (!Array.isArray(weeks)) throw new Error(`No speaking weeks found in ${curriculum}`);
-  return [1, 2, 3, 4].flatMap((weekNumber) => {
-    const week = weeks.find((item) => item.number === weekNumber);
-    const speaking = week?.speaking;
-    if (!speaking?.model || !Array.isArray(speaking.shadowingChunks) || speaking.shadowingChunks.length < 3) {
+/** The clip texts and voices of the given weeks. */
+export async function readSpeakingClipSpecs(curriculum, weeks = TRIAL_WEEKS) {
+  const course = await readCourse(curriculum);
+  return weeks.flatMap((weekNumber) => {
+    const speaking = course?.weeks?.find((item) => item.number === weekNumber)?.speaking;
+    if (!speaking) throw new Error(`Week ${weekNumber} has no speaking text yet`);
+    if (!speaking.model || !Array.isArray(speaking.shadowingChunks) || speaking.shadowingChunks.length < 3) {
       throw new Error(`Week ${weekNumber} needs a model answer and three shadowing chunks`);
     }
-    const speaker = SPEAKING_WEEK_SPEAKERS[weekNumber];
+    const speaker = SPEAKING_WEEK_SPEAKERS[weekNumber] ?? weekSpeaker(weekNumber);
     const modelText = speaking.model.replace(/^>\s*/, '').replace(/\s+/g, ' ').trim();
     return [
       { week: weekNumber, kind: 'model', index: null, speaker, title: `Week ${weekNumber} speaking model`, text: modelText },
@@ -115,24 +112,48 @@ async function synthesizeClip(spec, options) {
 export const WEEK_4_TALK_CHARACTER_LIMIT = 1_400;
 
 /** Only the Week 4 model talk, with its year written the way it is said. */
-export async function readWeek4Talk(curriculum = SPEAKING_CURRICULUM) {
+export async function readWeek4Talk(curriculum) {
   const talk = (await readSpeakingClipSpecs(curriculum)).find((clip) => clip.week === 4 && clip.kind === 'model');
   return { ...talk, text: talk.text.replace(/\b1890\b/g, 'eighteen ninety') };
 }
 
 /** Records the Week 4 talk to private review; the other 15 clips stay as they are. */
 export async function generateWeek4Talk(options) {
-  const { fetchImpl = globalThis.fetch, limit = WEEK_4_TALK_CHARACTER_LIMIT } = options;
-  const talk = await readWeek4Talk(options.curriculum);
-  if (talk.text.length > limit) throw new Error(`Stopped before recording: ${talk.text.length} characters is over the ${limit} limit`);
+  return recordWithinLimit([await readWeek4Talk(options.curriculum)], { limit: WEEK_4_TALK_CHARACTER_LIMIT, ...options });
+}
+
+/** For each week, retries included. A week has about 700 to 900 characters. */
+export const SPEAKING_CHARACTER_LIMIT = 2_000;
+
+/** What `speaking-generate` will record, or an error when it is over the limit. */
+export async function planSpeakingWeeks({ weeks, curriculum, limit = SPEAKING_CHARACTER_LIMIT * weeks.length }) {
+  const specs = await readSpeakingClipSpecs(curriculum, weeks);
+  return { specs, limit, characters: assertSpeakingLimit(specs, limit) };
+}
+
+/** Records the talk and the pieces to repeat of the given weeks, to private review. */
+export async function generateSpeakingWeeks(options) {
+  const { specs, limit } = await planSpeakingWeeks(options);
+  return recordWithinLimit(specs, { ...options, limit });
+}
+
+function assertSpeakingLimit(specs, limit) {
+  const total = specs.reduce((sum, { text }) => sum + text.length, 0);
+  if (total > limit) throw new Error(`Stopped before recording: ${total} characters is over the ${limit} limit`);
+  return total;
+}
+
+async function recordWithinLimit(specs, options) {
+  const { fetchImpl = globalThis.fetch, limit } = options;
+  assertSpeakingLimit(specs, limit);
   const meter = meteredFetch(fetchImpl, limit);
-  const clips = await generateSpeakingTrials({ ...options, fetchImpl: meter.fetch, specs: [talk] });
+  const clips = await generateSpeakingTrials({ ...options, fetchImpl: meter.fetch, specs });
   return { clips, charactersUsed: meter.sent };
 }
 
-/** Generate all 16 clips, or the given ones; the private bucket is the only Storage destination. */
+/** Generate the 16 clips of Weeks 1–4, or the given ones; the private bucket is the only Storage destination. */
 export async function generateSpeakingTrials(options) {
-  const { apiKey, outputDir, client, curriculum = SPEAKING_CURRICULUM, pace = 'b1', log = () => {} } = options;
+  const { apiKey, outputDir, client, curriculum, pace = 'b1', log = () => {} } = options;
   if (!apiKey) throw new Error('ELEVENLABS_API_KEY is not set');
   if (!client) throw new Error('Generating speaking trials requires a Supabase client for private review upload');
   const specs = options.specs ?? await readSpeakingClipSpecs(curriculum);
@@ -155,6 +176,7 @@ export async function generateSpeakingTrials(options) {
 
 /** Copy one reviewed week's four clips from private review to the public bucket. */
 export async function publishSpeakingWeek(client, week, log = () => {}) {
+  assertTrialWeek(week);
   const clips = [
     speakingClipKey(week, 'model'),
     ...[1, 2, 3].map((index) => speakingClipKey(week, 'shadowing', index)),

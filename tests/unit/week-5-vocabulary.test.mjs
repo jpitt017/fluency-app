@@ -62,8 +62,8 @@ test('the 15 agreed cards, with level, meaning, Spanish, British IPA, stress and
   }
   assert.deepEqual(week.vocabulary.families.map(({ base, forms }) => [base, ...forms]), [['warn', 'warning'], ['attach', 'attachment'], ['install', 'installation'], ['convince', 'convincing']]);
   for (const { forms } of week.vocabulary.families) assert.ok(definitions.some((entry) => entry.target === forms[0] && entry.kind === 'family'));
-  // The star: the level is not checked in the English Vocabulary Profile yet.
-  assert.deepEqual(week.linkers.map(({ target, cefr }) => [target, cefr]), [['apparently', 'B2*'], ['at first', 'B1*']]);
+  // Both levels were checked in the English Vocabulary Profile on 27 December 2026, so there is no star.
+  assert.deepEqual(week.linkers.map(({ target, cefr }) => [target, cefr]), [['apparently', 'B2'], ['at first', 'B1']]);
   for (const { target } of bank.careful) assert.ok(cards.some((card) => card.target === target), target);
 });
 

@@ -28,6 +28,9 @@ test.setTimeout(120_000);
 
 const LEARNER_EMAIL = 'teacher-feedback-e2e-learner@example.test';
 const TEACHER_EMAIL = 'teacher-feedback-e2e-teacher@example.test';
+// The teacher's pages list every learner, and other specs' learners have the same
+// kind of work. So each row is found by this learner's name and its title.
+const LEARNER_NAME = 'E2E Learner';
 const PASSWORD = 'teacher-feedback-e2e-password';
 const CHUNK = 'comment waiting for the learner';
 // 500 characters exactly: the longest comment the database will store.
@@ -74,12 +77,12 @@ test('teacher comments on writing and a Part 3 turn, and the learner sees them',
   test.skip(!url || !key, 'the isolated E2E project is required');
   const admin = createClient(url, key, { auth: { persistSession: false } });
 
-  const learner = await ensureUser(admin, LEARNER_EMAIL, { full_name: 'E2E Learner' });
+  const learner = await ensureUser(admin, LEARNER_EMAIL, { full_name: LEARNER_NAME });
   const teacher = await ensureUser(admin, TEACHER_EMAIL, { full_name: 'E2E Teacher' });
   await admin.from('profiles').update({ role: 'teacher', full_name: 'E2E Teacher' }).eq('id', teacher.id);
   // A reused account must start with no marker and no stale work, or the
   // badge assertions below would depend on a previous run.
-  await admin.from('profiles').update({ full_name: 'E2E Learner', teacher_feedback_seen_at: null }).eq('id', learner.id);
+  await admin.from('profiles').update({ full_name: LEARNER_NAME, teacher_feedback_seen_at: null }).eq('id', learner.id);
   await admin.from('teacher_feedback').delete().eq('owner_id', learner.id);
   await admin.from('error_review_cards').delete().eq('user_id', learner.id);
   await admin.from('learner_errors').delete().eq('user_id', learner.id);
@@ -150,14 +153,14 @@ test('teacher comments on writing and a Part 3 turn, and the learner sees them',
       .find((item) => /^sb-.*-auth-token$/.test(item.name)).name;
     // Part 3 on the learner's card: the week number and a player.
     await page.goto('/teacher');
-    await page.locator('aside button').filter({ hasText: 'E2E Learner' }).first().click();
+    await page.locator('aside button').filter({ hasText: LEARNER_NAME }).click();
     await expect(page.getByText('Week 4 · Part 3 discussion', { exact: true })).toBeVisible();
     await expect(page.getByTestId(`part3-recording-${turnId}`)).toBeVisible();
 
     await page.goto('/teacher?tab=feedback');
     // …and on the turn in the queue. The page holds no Storage key and no
     // signed link: the 60-second link is made when the teacher presses Play.
-    const turnRow = page.getByTestId('teacher-feedback-item').filter({ hasText: 'Week 4 · Part 3 turn 1' });
+    const turnRow = page.getByTestId('teacher-feedback-item').filter({ hasText: `${LEARNER_NAME} · Week 4 · Part 3 turn 1` });
     const player = turnRow.getByTestId(`part3-recording-${turnId}`);
     // British dates, Madrid time.
     await expect(turnRow).toContainText(/\d{1,2} [A-Z][a-z]+ 20\d\d, \d\d:\d\d/);
@@ -171,7 +174,7 @@ test('teacher comments on writing and a Part 3 turn, and the learner sees them',
     const played = await player.evaluate(async (audio) => { audio.muted = true; await audio.play(); audio.pause(); return audio.error === null; });
     expect(played).toBe(true);
     await expect(page.getByTestId('teacher-feedback-queue')).toBeVisible();
-    const writingRow = page.getByTestId('teacher-feedback-item').filter({ hasText: 'Week 4 writing' }).first();
+    const writingRow = page.getByTestId('teacher-feedback-item').filter({ hasText: `${LEARNER_NAME} · Week 4 writing` });
     await expect(writingRow).toContainText('Not reviewed');
     // The teacher reads the learner's own words before commenting.
     await expect(writingRow).toContainText('I go to work by bike');
@@ -186,7 +189,7 @@ test('teacher comments on writing and a Part 3 turn, and the learner sees them',
     // the Reviewed tab; that tab is where its state is asserted.
     await writingRow.waitFor({ state: 'detached', timeout: 30_000 });
     await page.getByRole('button', { name: /^Reviewed \(/ }).click();
-    const reviewedRow = page.getByTestId('teacher-feedback-item').filter({ hasText: 'Week 4 writing' }).first();
+    const reviewedRow = page.getByTestId('teacher-feedback-item').filter({ hasText: `${LEARNER_NAME} · Week 4 writing` });
     await expect(reviewedRow).toContainText('Reviewed');
     await expect(reviewedRow).toContainText(CHUNK);
 

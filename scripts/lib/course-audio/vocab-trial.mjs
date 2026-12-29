@@ -1,6 +1,6 @@
 /**
- * Recorded clips for the 58 word cards of Weeks 1–4: the word, a 0.8 s pause,
- * then the card's example sentence.
+ * Recorded clips for the word cards, 58 of them in Weeks 1–4: the word, a 0.8 s
+ * pause, then the card's example sentence.
  *
  * Clips are recorded to a local folder that the workflow hands over as an
  * artifact: nothing here reaches Storage, the database or a learner page. The
@@ -11,13 +11,16 @@ import { copyFile, mkdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { VOCABULARY_STRESS } from '../../../lib/curriculum/vocabulary-stress.mjs';
 import { wordClipName } from '../../../lib/curriculum/word-clips.mjs';
-import { VOCAB_FILE } from './delete-guard.mjs';
-import { SAY_IT_CURRICULUM, SAY_IT_WEEK_SPEAKERS, recordClips, spokenParts } from './say-it-trial.mjs';
+import { isFirstWeek, readCourse, weekSpeaker } from './course-text.mjs';
+import { TRIAL_WEEKS, VOCAB_FILE } from './delete-guard.mjs';
+import { recordClips, spokenParts } from './say-it-trial.mjs';
 
 /** All 58 cards are 3,497 characters. Retries count, and nothing passes this. */
 export const VOCAB_CHARACTER_LIMIT = 3_500;
 export const VOCAB_MANIFEST = 'vocab-review.json';
 export { VOCAB_FILE };
+/** A recorded clip of any week. VOCAB_FILE is for the release: Weeks 1–4 only. */
+export const RECORDED_VOCAB_FILE = /^vocab-w(?:[1-9]|[12]\d|3[0-2])-[a-z]+(?:-[a-z]+)*\.mp3$/;
 /** The run whose eight clips the owner approved on 24 December 2026. */
 export const APPROVED_SAMPLE_RUN = '51683915168';
 
@@ -37,6 +40,8 @@ export const SPOKEN_WORDS = {
   'catch up (with)': 'catch up',
   'fall out (with)': 'fall out',
   'awkward (situation)': 'awkward situation',
+  'run out of': 'run out of something',
+  'get rid of': 'get rid of something',
 };
 
 /** The date is written out, and a colon becomes the end of a sentence. */
@@ -54,47 +59,56 @@ const LISTEN_FOR = {
   'aim to': '"to" is weak',
   'plan to': '"to" is weak',
   'get on with': '"close" in the sentence has an s sound, not z',
+  'run out of': '"of" is weak',
+  'get rid of': '"of" is weak',
   'awkward (situation)': 'the strongest stress in the phrase may fall on "situAtion"',
 };
 
-/** Every word card with its clip, in the order of the cards. */
-export function vocabPlan(document) {
-  const plan = (document?.weeks ?? []).filter((week) => SAY_IT_WEEK_SPEAKERS[week.number]).flatMap((week) =>
-    ['core', 'collocations', 'optional'].flatMap((group) => week.vocabulary?.[group] ?? []).map((card) => {
+/** Every word card of the given weeks with its clip, in the order of the cards. */
+export function vocabPlan(document, weeks = TRIAL_WEEKS) {
+  const plan = weeks.flatMap((number) => {
+    const week = document?.weeks?.find((item) => item.number === number);
+    const cards = ['core', 'collocations', 'optional'].flatMap((group) => week?.vocabulary?.[group] ?? []);
+    if (!cards.length) throw new Error(`Week ${number} has no word cards yet`);
+    return cards.map((card) => {
       const parts = [SPOKEN_WORDS[card.target] ?? card.target, spokenSentence(card.example)].flatMap(spokenParts);
       return {
-        name: wordClipName(week.number, card.target),
-        week: week.number,
-        speaker: SAY_IT_WEEK_SPEAKERS[week.number],
+        name: wordClipName(number, card.target),
+        week: number,
+        speaker: weekSpeaker(number),
         text: card.target,
         parts,
         characters: parts.reduce((sum, part) => sum + part.length, 0),
         listenFor: [card.ipa, VOCABULARY_STRESS[card.target], LISTEN_FOR[card.target]].filter(Boolean).join('; '),
       };
-    }));
-  if (!plan.length) throw new Error('There are no word cards to record');
+    });
+  });
   if (new Set(plan.map((clip) => clip.name)).size !== plan.length) throw new Error('Two word cards would share a file name');
   return plan;
 }
 
-export async function readVocabPlan(curriculum = SAY_IT_CURRICULUM) {
-  return vocabPlan(JSON.parse(await readFile(curriculum, 'utf8')));
+export async function readVocabPlan(curriculum, weeks) {
+  return vocabPlan(await readCourse(curriculum), weeks);
 }
 
 /**
  * Splits the plan into clips to record and clips to keep from an earlier run. A
  * clip is kept when its text and voice are unchanged and it is not named in
  * `only`. A file that is not the one that run made stops everything.
+ *
+ * Weeks 1–4 were recorded before, so they need the earlier run. The first run of
+ * a later week has none: then every clip is recorded.
  */
-export async function planVocabRun({ earlierDir, earlierRun, only = null, curriculum }) {
-  const plan = await readVocabPlan(curriculum);
-  if (!earlierDir || !/^\d+$/.test(String(earlierRun ?? ''))) {
+export async function planVocabRun({ earlierDir, earlierRun, only = null, curriculum, weeks = TRIAL_WEEKS }) {
+  const plan = await readVocabPlan(curriculum, weeks);
+  const firstRun = !earlierRun && !weeks.some(isFirstWeek);
+  if (!firstRun && (!earlierDir || !/^\d+$/.test(String(earlierRun ?? '')))) {
     throw new Error(`Give review_run: the run whose clips to use again. The approved sample is ${APPROVED_SAMPLE_RUN}`);
   }
   const again = new Set((only ?? []).map((name) => name.replace(/\.mp3$/, '')));
   const unknown = [...again].filter((name) => !plan.some((clip) => clip.name === name));
   if (unknown.length) throw new Error(`Unknown word card clip: ${unknown.join(', ')}`);
-  const earlier = JSON.parse(await readFile(path.join(earlierDir, VOCAB_MANIFEST), 'utf8'));
+  const earlier = firstRun ? { clips: [] } : JSON.parse(await readFile(path.join(earlierDir, VOCAB_MANIFEST), 'utf8'));
   const record = [];
   const keep = [];
   for (const spec of plan) {

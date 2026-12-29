@@ -11,12 +11,12 @@
  * would stay playable from a URL that the row no longer points at.
  */
 
-import { deleteReleasedFiles, deleteReviewFiles, listReviewFiles } from './publish.mjs';
+import { deletePublicListeningFiles, deleteReviewFiles, listReviewFiles } from './publish.mjs';
 import {
   AUDIO_BUCKET,
   DEFAULT_REVIEW_BUCKET,
+  assertCourseWeek,
   assertNotReleased,
-  assertTrialWeek,
   isConfirmed,
   trialObjectKeys,
 } from './delete-guard.mjs';
@@ -41,7 +41,7 @@ export async function planTrialDeletion(weeks, client) {
   if (!Array.isArray(weeks) || weeks.length === 0) throw new Error('Deletion needs at least one week');
   const plan = [];
   for (const rawWeek of weeks) {
-    const week = assertTrialWeek(rawWeek);
+    const week = assertCourseWeek(rawWeek);
     const expected = trialObjectKeys(week);
     const state = await client
       .from('listening_audio_trials')
@@ -119,7 +119,7 @@ export async function runTrialDeletion(weeks, client, { confirmed } = {}) {
   for (const entry of plan) {
     assertNotReleased(entry.week, entry.released);
     const removed = await deleteReviewFiles(client, entry.week);
-    const publicRemoved = await deleteReleasedFiles(client, entry.week);
+    const publicRemoved = await deletePublicListeningFiles(client, entry.week);
     const { error } = await client
       .from('listening_audio_trials')
       .update({

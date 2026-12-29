@@ -328,6 +328,39 @@ can stand in, clearly labelled and easy to take back down.
 > file lives in the private `course-audio-review` bucket (migration 0039) and is
 > only copied to the public bucket on approval.
 
+### Recording a later week (Weeks 5–32)
+
+`generate`, `speaking-generate`, `say-it-generate` and `vocab-generate` record any
+written week, also while it is a draft. The texts come from the content loaders
+(§4.1a). Recording releases nothing and does not open the week.
+
+1. Type the week in `weeks`, such as `5`. The box has no default: when it is empty,
+   the run stops. Only the weeks that you type are recorded. A week with no text
+   stops with a message.
+2. Run with `dry_run` first. It shows every text or speaker and the exact number of
+   characters. It needs no key.
+3. Run it again without `dry_run`.
+
+| Mode | Limit, retries included | Result |
+| --- | --- | --- |
+| `generate` | 2,500 characters a track | private review bucket, an unreleased row, `review` artifact |
+| `speaking-generate` | 2,000 characters a week | private review bucket, `speaking-review` artifact |
+| `say-it-generate` | 1,000 characters a run | `say-it-review` artifact only |
+| `vocab-generate` | 3,500 characters a run | `vocab-review` and `vocab-levelled` artifacts only |
+
+- **Folders:** each group of four weeks has its own: `weeks-05-08/ai-trial/`,
+  `weeks-09-12/ai-trial/` and so on.
+- **Voices:** every speaker of a listening needs an entry in `SPEAKER_VOICES`
+  (`tts.mjs`). Without it, the dry run says so and a real run stops before the first
+  request. Aisha reads the talk, the Say it lines and the word cards of odd weeks,
+  and the Host those of even weeks.
+- **Word cards:** the first run of a week after Week 4 has no `review_run`.
+- **Not ready yet:** the release, revoke and clean modes and `say-it-level` know Weeks
+  1–4 only. The public bucket refuses every file of a later week.
+
+`tests/unit/course-audio-weeks.test.mjs` compares every recording of Weeks 1–4 with
+the result of the older tool: texts, voices, speeds, pauses, names and addresses.
+
 ### The approval switch
 
 Migration `0038_listening_audio_trials.sql` adds one row per week to
@@ -335,7 +368,7 @@ Migration `0038_listening_audio_trials.sql` adds one row per week to
 
 | column | meaning |
 | --- | --- |
-| `week` | 1–4 |
+| `week` | 1–32 |
 | `audio_url` | the live MP3 URL in `course-audio`. **Empty until a person approves the track.** |
 | `captions_url` | the public WebVTT URL, set on release; not shown yet |
 | `source` | `ai-trial` until a voice-actor recording replaces it |
@@ -404,7 +437,7 @@ way four full tracks would, and a voice that needs replacing is replaced before
 any track depends on it.
 
 **Step 2 — generate the tracks (`mode: generate`).** Runs
-`scripts/generate-course-audio.mjs --weeks 1,2,3,4`, which:
+`scripts/generate-course-audio.mjs --weeks <the weeks you typed>`, which:
 
 1. parses each authored script into speaker turns;
 2. speaks every *sentence* with that speaker's own ElevenLabs voice — Host =
@@ -435,7 +468,7 @@ any track depends on it.
    made, so a stopped track can be listened to. Under 20 s of speech there is no verdict,
    because short clean speech often has too few quiet moments;
 5. uploads both to the **private** `course-audio-review` bucket under
-   `weeks-01-04/ai-trial/` and writes the row **unreleased** with
+   the folder of the week, such as `weeks-01-04/ai-trial/`, and writes the row **unreleased** with
    `source: "ai-trial"` and no `audio_url`;
 6. attaches the week's MP3 and WebVTT files to the run as the **`review`
    artifact** (three days), so a week can be listened to — with captions — before
@@ -467,7 +500,7 @@ nor its approval row. The listening script is never edited to make a sample.
 
 ### Speech model
 
-The voices are ElevenLabs custom voices chosen for the seven regional accents;
+The voices are ElevenLabs custom voices chosen for their regional accents;
 `SPEAKER_VOICES` in `scripts/lib/course-audio/tts.mjs` pins their IDs, and each
 entry also records the voice's display name and accent for reviewers. The model
 is `eleven_multilingual_v2`, called as one plain HTTP request per line:
@@ -525,12 +558,12 @@ otherwise, because learners rely on the voices to tell speakers apart.
    `mode: delete` is guarded in three ways:
 
    - **Only trial paths.** It refuses any bucket other than
-     `course-audio-review` / `course-audio`, and any key that is not exactly
-     `weeks-01-04/ai-trial/week-N-listening.mp3` or `…vtt` for Weeks 1–4, so a
+     `course-audio-review` / `course-audio`, and any key that is not exactly one of
+     the two listening files of a week from 1 to 32, in the folder of its own group
+     (`weeks-05-08/ai-trial/week-5-listening.mp3` or `…vtt`), so a
      `..` segment, an absolute path, a nested or empty segment, an encoded
      traversal (`%2e`, `%2f`) or any other file name is rejected before the
-     Storage API is called. Only Weeks 1–4 have trial tracks, so any other week
-     number is an error as well.
+     Storage API is called. Any other week number is an error as well.
    - **Dry run unless confirmed.** Without `confirm: true` (workflow input
      `confirm`, CLI `--confirm`) the command prints what it _would_ delete and
      exits successfully without removing or updating anything.
@@ -544,9 +577,9 @@ if a link leaks.
 
 ### Say it clips
 
-`mode: say-it-generate` records the Weeks 1–4 "Say it" lines and the quick
-checks that need their own clip (28 clips; Aisha for Weeks 1 and 3, the Host for
-Weeks 2 and 4). The result is the `say-it-review` artifact only, kept for 30
+`mode: say-it-generate` records the "Say it" lines of the weeks in `weeks`, and the
+quick checks that need their own clip (28 clips in Weeks 1–4; Aisha for Weeks 1 and
+3, the Host for Weeks 2 and 4). The result is the `say-it-review` artifact only, kept for 30
 days: MP3s, `review.md` and `say-it-review.json`. `only` re-records named clips.
 
 - Names are `say-it-w<week>-s<line>` or `say-it-w<week>-c<check>`, never the
@@ -570,11 +603,12 @@ writes no database row: learners hear a clip once its URL is in
 
 ### Word card clips
 
-`mode: vocab-generate` records the 58 Weeks 1–4 word cards: the word, a 0.8 s
+`mode: vocab-generate` records the word cards of the weeks in `weeks` (58 in Weeks
+1–4): the word, a 0.8 s
 pause, then the card's example sentence, with the Say it voices. Files only: the
 steps have no Supabase key, and learners hear nothing.
 
-- **`review_run` is required.** The clips of that run are kept and cost nothing.
+- **`review_run` is required for Weeks 1–4.** The clips of that run are kept and cost nothing.
   Start from the approved sample, run `51683915168`. A clip is recorded only if
   that run does not have it, its card has changed, or it is named in `only`.
 - **Use `dry_run` first.** It gives the exact number of clips and characters.

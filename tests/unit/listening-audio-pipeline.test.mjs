@@ -106,7 +106,7 @@ test('the workflow asks for ELEVENLABS_API_KEY and never for OPENAI_API_KEY', ()
   assert.doesNotMatch(workflow, /OPENAI/);
 });
 
-test('SPEAKER_VOICES is exactly the seven approved ElevenLabs voices', () => {
+test('SPEAKER_VOICES uses exactly the eight approved ElevenLabs voices', () => {
   assert.deepEqual(
     Object.fromEntries(Object.entries(SPEAKER_VOICES).map(([role, config]) => [role, config.voice])),
     {
@@ -117,6 +117,10 @@ test('SPEAKER_VOICES is exactly the seven approved ElevenLabs voices', () => {
       Dan: 'sBU90Bu4NCleWDoNkGog',
       Marta: 'piJjfIKBZRMkss1Ifoyo',
       Joanne: 'ZR8ruiC9tbg7bV9RmBmC',
+      // Week 5: Ellie's voice, Dan's voice and a new one.
+      Kirsty: 'VGEVi3E0hARQ99wIXvJG',
+      Gareth: 'sBU90Bu4NCleWDoNkGog',
+      Denise: 'DcADU5DwsQtYalQf4OwN',
     },
   );
   // The accent is carried by the voice: no config may reintroduce a prompt field.
@@ -151,6 +155,9 @@ test('the reviewed characters carry their own voice settings, and Week 1 keeps t
     Marta: { stability: 0.3, style: 0.4 },
     // Reviewed for energy: stability down, style up, speed unchanged.
     Joanne: { stability: 0.25, style: 0.6, speed: 0.75 },
+    Kirsty: { stability: 0.35, style: 0.4 },
+    Gareth: { stability: 0.35, style: 0.2 },
+    Denise: { stability: 0.4, style: 0.2 },
   };
   for (const [speaker, override] of Object.entries(expected)) {
     const request = buildSpeechRequest(speaker, 'Hello there.');
@@ -187,7 +194,7 @@ test("only the voices with their own rate override the pace's speed", () => {
   assert.equal(voiceSettingsFor('Tom', 0.8).speed, 0.95);
   assert.equal(voiceSettingsFor('Tom', 0.9).speed, 0.95, 'his rate wins over any pace');
   assert.equal(rateForSpeaker('Tom', 'b1'), 0.95);
-  for (const speaker of ['Host', 'Ellie', 'Aisha', 'Dan', 'Marta']) {
+  for (const speaker of ['Host', 'Ellie', 'Aisha', 'Dan', 'Marta', 'Kirsty', 'Gareth', 'Denise']) {
     assert.equal(rateForSpeaker(speaker, 'b1'), 0.8, `${speaker} keeps the course speed`);
   }
   // Her energy settings are her own and unrelated to the rate override.
@@ -549,11 +556,11 @@ test('a generate run attaches the tracks (MP3 + captions) as the `review` artifa
   const block = workflow.split('- name: Tracks for a listen (MP3 + captions)')[1]?.split('- name:')[0];
   assert.ok(block, 'generate has an artifact step');
   // Also after a failed background sound check: the track is paid for, and a person can listen to it.
-  assert.match(block, /if: \$\{\{ !cancelled\(\) && inputs\.mode == 'generate' && !inputs\.dry_run && hashFiles\('audio-out\/weeks-01-04\/\*\.mp3'\) != '' \}\}/);
+  assert.match(block, /if: \$\{\{ !cancelled\(\) && inputs\.mode == 'generate' && !inputs\.dry_run && hashFiles\('audio-out\/listening\/\*\.mp3'\) != '' \}\}/);
   assert.match(block, /uses: actions\/upload-artifact@v7/);
   assert.match(block, /name: review\n/);
-  assert.match(block, /audio-out\/weeks-01-04\/\*\.mp3/);
-  assert.match(block, /audio-out\/weeks-01-04\/\*\.vtt/);
+  assert.match(block, /audio-out\/listening\/\*\.mp3/);
+  assert.match(block, /audio-out\/listening\/\*\.vtt/);
   assert.match(block, /retention-days: 3/);
   assert.doesNotMatch(workflow, /weeks-01-04-ai-trial-audio/, 'the old artifact is gone');
 });
@@ -1146,7 +1153,8 @@ test('speaking release copies only one week from private to public and does not 
     ['download', 'course-audio-review', key],
     ['upload', 'course-audio', key],
   ]));
-  assert.throws(() => speakingClipKey(5, 'model'), /Refusing speaking audio/);
+  assert.throws(() => speakingClipKey(33, 'model'), /Refusing week 33/);
+  await assert.rejects(publishSpeakingWeek(client, 5), /Refusing week 5/);
 });
 
 /** A fake Supabase on this computer. It keeps the public files and one week's payload, and lists every write. */
@@ -1219,7 +1227,7 @@ test('speaking-revoke keeps every file when the addresses cannot be cleared', as
 test('the speaking mode exposes private generation and gated release, with a review artifact', () => {
   assert.match(workflow, /options: \[speaking-voice-check, speaking-generate, speaking-week-4-talk, speaking-week-4-release, speaking-release,/);
   assert.match(workflow, /name: speaking-review\n/);
-  assert.match(workflow, /path: audio-out\/speaking-01-04\//);
+  assert.match(workflow, /path: audio-out\/speaking\//);
   assert.match(workflow, /inputs\.mode == 'speaking-release'/);
   assert.match(workflow, /node scripts\/generate-course-audio\.mjs --speaking-release/);
   const releaseStep = workflow.split('- name: Release approved speaking clips')[1]?.split('- name:')[0];
@@ -1235,7 +1243,7 @@ test('the speaking mode exposes private generation and gated release, with a rev
 });
 
 test('the dry-run estimate covers all four weeks and lands in the reviewed pace window', () => {
-  for (const spec of weeks) {
+  for (const spec of [1, 2, 3, 4].map(week)) {
     const lines = parseScript(spec.script, defaultSpeakerFor(spec));
     const estimate = estimateDurationSeconds(lines);
     assert.ok(estimate.seconds > 85 && estimate.seconds < 175, `week ${spec.week} estimates ${Math.round(estimate.seconds)}s`);
