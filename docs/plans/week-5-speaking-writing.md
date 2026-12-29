@@ -82,14 +82,14 @@ Every "on target", "must include", checklist, prompt and model uses these two li
 **Text** (`model`)
 
 <!-- talk -->
-> One evening, I got a strange message from a number I didn't know. It said, "I've got your goat!" It was strange because I live in a small flat, and I've never had a goat. I thought, "It can't be from a friend, because I have all my friends' numbers. It might be a trick, because there's no name." My brother told me that it was probably a scam, so I deleted the message. The next morning, a new colleague came to my desk with my winter coat. I'd left it in her car, and her phone had changed one letter! So it wasn't a scam. It turned out to be a very kind message with one small mistake. If this happens to you, don't click on any links. Ask someone you trust first. And don't leave your coat in the car!
+> One evening, I got a strange message from a number I didn't know. It said, "I've got your goat!" It was strange because I live in a small flat, and I've never had a goat. I thought, "It can't be from a friend, because I have all my friends' numbers. It might be a trick, because there's no name." My brother told me that it was probably a scam, so I deleted the message. The next morning, a new colleague came to my desk with my winter coat. I'd left it in her car, and her phone had changed one letter! So it wasn't a scam. It turned out to be a very kind message with one small mistake. If this happens to you, don't answer straight away. Ask someone you trust first. And don't leave your coat in the car!
 <!-- /talk -->
 
 **What it shows**
 
 - 2 guesses with reasons: *It can't be from a friend, because…* and *It might be a trick, because…*
 - 1 reported statement: *My brother told me that it was probably a scam.*
-- 5 Week 5 words: *trick, scam, delete, turn out, click on a link*
+- 4 Week 5 words: *trick, scam, delete, turn out*
 
 **The purpose of each part** (`modelParts`)
 
@@ -105,7 +105,7 @@ Every "on target", "must include", checklist, prompt and model uses these two li
 | I'd left it in her car, and her phone had changed one letter! | What happened next, and my advice | Explains the mystery. |
 | So it wasn't a scam. | What happened next, and my advice | Corrects the first idea. |
 | It turned out to be a very kind message with one small mistake. | What happened next, and my advice | Says what the message really was. |
-| If this happens to you, don't click on any links. | What happened next, and my advice | Gives safe advice. |
+| If this happens to you, don't answer straight away. | What happened next, and my advice | Gives safe advice. |
 | Ask someone you trust first. | What happened next, and my advice | Adds a second piece of advice. |
 | And don't leave your coat in the car! | What happened next, and my advice | Ends with a joke. |
 
@@ -152,7 +152,7 @@ Feedback: "I'd left it in her car, and her phone had changed one letter!"
 
 **Topic:** Helping your aunt to stay safe online
 
-**Opening line:** Your aunt has her first smartphone, and she's worried about online scams. Let's talk about these five ideas and choose the best two. Which idea do you like most?
+**Opening line:** Your aunt has her first smartphone, and she's worried about online scams. Let's talk about these five ideas and choose the best two. Which idea would you choose first, and why?
 
 **Options**
 
@@ -166,7 +166,7 @@ Feedback: "I'd left it in her car, and her phone had changed one letter!"
 
 **Follow-up questions (Part 4, optional)**
 
-1. Why do people believe online scams?
+1. Why is it sometimes difficult to recognise a scam?
 2. Do people today find it hard to switch off their phones?
 3. Should parents check their children's phones?
 4. Who should warn people about new scams: the banks, the police or the news?
@@ -248,14 +248,14 @@ Learners see these questions before draft 2.
 <!-- post -->
 > Hi everyone. Yesterday evening, I was looking at the photos on my phone when I found ten pictures of a beach. I didn't take them, and I've never been to that beach!
 >
-> At first, I thought my phone had a virus. But it can't be a virus, because the phone works well and I haven't installed anything new. It might be a problem with my account, because I'm still logged in on my old tablet. I gave that tablet to my cousin last month.
+> At first, I thought my phone had a virus. But it can't be a virus, because I've checked my phone with a security app and it found nothing. It might be a problem with my account, because I'm still logged in on my old tablet. I gave that tablet to my cousin last month.
 >
-> I've deleted the photos twice, but they always come back. I've also switched my phone off and on again. My flatmate told me that she had the same problem last year. Apparently, it's quite common.
+> I've deleted the photos twice, but they keep coming back. I've also switched my phone off and on again. My flatmate told me that she had the same problem last year. Apparently, it's quite common.
 >
-> Does anyone know how I can log out of the tablet from my phone? My cousin lives in another city, so I can't use it myself. I'm going to change my password tonight. If the photos come back after that, I'll take my phone to a repair shop. Thanks for your help!
+> Does anyone know how I can use my phone to log out of my account on the tablet? My cousin lives in another city, so I can't use it myself. I'm going to change my password tonight. If the photos come back after that, I'll take my phone to a repair shop. Thanks for your help!
 <!-- /post -->
 
-**What it shows:** 2 guesses with reasons, 1 reported statement, 1 clear question, both linkers, and 6 Week 5 words (*virus, install, log in, delete, switch off, password*).
+**What it shows:** 2 guesses with reasons, 1 reported statement, 1 clear question, both linkers, and 5 Week 5 words (*virus, log in, delete, switch off, password*).
 
 **Paired reading** (`pairedReading`): "Is this parcel message real?" (help forum). The model post is about photos, so it does not repeat the parcel story.
 
@@ -263,8 +263,8 @@ Learners see these questions before draft 2.
 
 **No.** It is good preparation, but it can't fill the `modelAnswer` field:
 
-- The app needs one text from one writer. The reading is a page with five posts by four people (290 words).
-- Nuria's first post is 95 words. With her second post it is 146. The task asks for 150–180.
+- The app needs one text from one writer. The reading is a page with five posts by four people (311 words).
+- Nuria's first post is 95 words. With her second post it is 148. The task asks for 150–180.
 - She solves the problem herself in the second post, so there is no next step with *If…, I'll…*. The posts also don't follow P1–P4.
 - Learners read it before they write, but the app keeps the model hidden until the first check.
 
