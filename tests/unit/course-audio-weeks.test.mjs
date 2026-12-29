@@ -24,8 +24,6 @@ const encoder = async (wav, file) => writeFile(file, wav);
 const listening = await readListeningWeeks();
 const week5 = listening.find(({ week }) => week === 5);
 const details5 = weekDetails.weeks.find(({ number }) => number === 5);
-/** Denise has no voice yet: here Marta reads her lines, so the track can be made. */
-const voiced = { ...week5, script: week5.script.replaceAll('Denise: ', 'Marta: ') };
 
 async function folder(t) {
   const dir = await mkdtemp(path.join(tmpdir(), 'audio-weeks-'));
@@ -67,7 +65,8 @@ test('Weeks 1–4: every text, voice, speed, pause, caption, file name and addre
 test('Week 5 comes from the course text: 1 track, 4 speaking clips, 7 Say it clips and 15 word cards', async () => {
   const plan = planListeningWeek(week5);
   assert.deepEqual(plan.speakers, ['Kirsty', 'Gareth', 'Denise']);
-  assert.deepEqual(plan.missing, ['Denise'], 'the owner has not chosen her voice yet');
+  assert.deepEqual(plan.missing, [], 'every speaker has a voice');
+  assertCanRecord(plan);
   // No name is read aloud, and no word of the script is lost.
   const spoken = plan.utterances.map(({ text }) => text).join(' ');
   assert.equal(spoken, week5.script.replace(/^(?:Kirsty|Gareth|Denise): /gm, '').replace(/\s+/g, ' ').trim());
@@ -99,35 +98,35 @@ test('a Week 5 track goes to the private bucket, unreleased, in its own folder',
     from: (table) => ({ upsert: async (row) => { rows.push([table, row]); return { error: null }; } }),
   };
   const fetchImpl = async () => new Response(Buffer.alloc(4_800, 1));
-  const made = await generateListeningTrial({ weekSpec: voiced, outputDir: await folder(t), apiKey: 'fake', client, upload: true, encoder, fetchImpl, checkBackground: async () => ({}) });
+  const made = await generateListeningTrial({ weekSpec: week5, outputDir: await folder(t), apiKey: 'fake', client, upload: true, encoder, fetchImpl, checkBackground: async () => ({}) });
   assert.deepEqual(uploads, ['mp3', 'vtt'].map((type) => `course-audio-review/weeks-05-08/ai-trial/week-5-listening.${type}`));
   assert.equal(rows.length, 1);
   const [[table, row]] = rows;
   assert.deepEqual([table, row.week, row.released, row.audio_url, row.captions_url], ['listening_audio_trials', 5, false, null, null]);
-  assert.equal(made.charactersUsed, planListeningWeek(voiced).characters);
+  assert.equal(made.charactersUsed, planListeningWeek(week5).characters);
 });
 
 test('a speaker without a voice, or a name that is not understood, stops before any request', async (t) => {
   let calls = 0;
   const fetchImpl = async () => { calls += 1; return new Response(Buffer.alloc(4_800, 1)); };
   const record = async (weekSpec, more) => generateListeningTrial({ weekSpec, outputDir: await folder(t), apiKey: 'fake', encoder, fetchImpl, checkBackground: async () => ({}), ...more });
-  await assert.rejects(record({ ...voiced, script: voiced.script.replaceAll('Marta: ', 'Denise: ') }), /no voice is chosen for Denise\./);
-  await assert.rejects(record({ ...voiced, script: `Dr Smith: Hello.\n\n${voiced.script}` }), /name of one word, not "Dr Smith"/);
-  await assert.rejects(record({ ...voiced, script: `${voiced.script}\n\nAnd that is all.` }), /no speaker is named for "And that is all/);
-  await assert.rejects(record({ ...voiced, script: ' ' }), /Week 5 has no listening script yet/);
-  const { characters } = planListeningWeek(voiced);
-  await assert.rejects(record(voiced, { limit: characters - 1 }), new RegExp(`has ${characters} characters, over the ${characters - 1} limit`));
+  await assert.rejects(record({ ...week5, script: week5.script.replaceAll('Denise: ', 'Sheila: ') }), /no voice is chosen for Sheila\./);
+  await assert.rejects(record({ ...week5, script: `Dr Smith: Hello.\n\n${week5.script}` }), /name of one word, not "Dr Smith"/);
+  await assert.rejects(record({ ...week5, script: `${week5.script}\n\nAnd that is all.` }), /no speaker is named for "And that is all/);
+  await assert.rejects(record({ ...week5, script: ' ' }), /Week 5 has no listening script yet/);
+  const { characters } = planListeningWeek(week5);
+  await assert.rejects(record(week5, { limit: characters - 1 }), new RegExp(`has ${characters} characters, over the ${characters - 1} limit`));
   assert.equal(calls, 0);
   // Retries count: the last request may not be sent a second time.
   const busy = async (url, init) => { calls += 1; return calls < 50 ? fetchImplOk() : new Response('busy', { status: 503 }, init); };
   const fetchImplOk = () => new Response(Buffer.alloc(4_800, 1));
-  await assert.rejects(record(voiced, { limit: characters, fetchImpl: busy }), /would pass the \d+-character limit/);
+  await assert.rejects(record(week5, { limit: characters, fetchImpl: busy }), /would pass the \d+-character limit/);
   assert.equal(calls, 50);
 });
 
 test('every mode has a limit, and every written week fits in it', async (t) => {
   assert.deepEqual([LISTENING_CHARACTER_LIMIT, SPEAKING_CHARACTER_LIMIT], [2_500, 2_000]);
-  for (const spec of listening) assertCanRecord({ ...planListeningWeek(spec), missing: [], lines: [] }, { cleaned: {} });
+  for (const spec of listening) assertCanRecord(planListeningWeek(spec), { cleaned: {} });
   for (const { number } of weekDetails.weeks) await planSpeakingWeeks({ weeks: [number] });
   let calls = 0;
   const fetchImpl = async () => { calls += 1; return new Response('busy', { status: 503 }); };
@@ -177,14 +176,13 @@ test('recording Week 5 sends Week 5 texts only, to private storage or to files',
   }
 });
 
-test('no week, an unwritten week or a missing voice stops every mode with a clear message and no request', async (t) => {
+test('no week, or an unwritten week, stops every mode with a clear message and no request', async (t) => {
   const run = await commandLine(t);
   const vocab = ['--vocab-generate', 'earlier', '--earlier-run', '7'];
   const cases = [
     [['--weeks', ''], /fill in "weeks"/],
-    [['--weeks', '5'], /Week 5: no voice is chosen for Denise\./],
     // The first week is not recorded either when a later one cannot be.
-    [['--weeks', '1,5'], /Week 5: no voice is chosen/],
+    [['--weeks', '5,6'], /Week 6 has no listening script yet/],
     [['--weeks', '6'], /Week 6 has no listening script yet/],
     [['--weeks', '33'], /Refusing week 33: the course has Weeks 1 to 32/],
     [['--speaking-generate'], /Give the week to record/],

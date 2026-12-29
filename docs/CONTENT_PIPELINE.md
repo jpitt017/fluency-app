@@ -500,7 +500,7 @@ nor its approval row. The listening script is never edited to make a sample.
 
 ### Speech model
 
-The voices are ElevenLabs custom voices chosen for the seven regional accents;
+The voices are ElevenLabs custom voices chosen for their regional accents;
 `SPEAKER_VOICES` in `scripts/lib/course-audio/tts.mjs` pins their IDs, and each
 entry also records the voice's display name and accent for reviewers. The model
 is `eleven_multilingual_v2`, called as one plain HTTP request per line:

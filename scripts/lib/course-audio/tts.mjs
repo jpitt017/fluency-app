@@ -13,7 +13,7 @@
  * PCM output matters: it keeps the per-line boundaries the captions are built
  * from, and the existing PCM -> WAV -> loudnorm MP3 steps work unchanged.
  *
- * The accent is the voice, not an instruction. Each speaker is one of seven
+ * The accent is the voice, not an instruction. Each speaker is one of eight
  * custom ElevenLabs voices with its own British/Irish regional accent
  * (`accent` below is documentation for reviewers), so no prompt tries to talk
  * the model into an accent, and the recorded accent stays consistent across
@@ -60,7 +60,7 @@ export const PCM_SAMPLE_RATE = 24_000;
 export const PCM_BYTES_PER_SAMPLE = 2;
 
 /**
- * One entry per speaker, from seven British and Irish voices with different
+ * One entry per speaker, from eight British and Irish voices with different
  * regional accents. Speakers in different weeks may have the same voice, but no
  * two speakers share a voice inside one track.
  *
@@ -139,8 +139,7 @@ export const SPEAKER_VOICES = {
   },
   // Week 5, "Switched On". Kirsty has Ellie's voice and Gareth has Dan's, with
   // their own settings, so a change here never touches Weeks 1-4. The settings
-  // are a first choice, not yet heard. Denise has no entry until the owner
-  // chooses her voice, and the Week 5 track cannot be recorded before that.
+  // are a first choice, not yet heard. Denise has a voice of her own.
   Kirsty: {
     voice: 'VGEVi3E0hARQ99wIXvJG',
     name: 'Jenny',
@@ -155,6 +154,13 @@ export const SPEAKER_VOICES = {
     // Middle-aged, a little worried, then happy at the end: low stability lets
     // the feeling follow the words, and he is calmer than the presenter.
     settings: { stability: 0.35, style: 0.2 },
+  },
+  Denise: {
+    voice: 'DcADU5DwsQtYalQf4OwN',
+    name: 'Eleanor',
+    accent: 'light Midlands',
+    // An older, warm radio caller.
+    settings: { stability: 0.4, style: 0.2 },
   },
 };
 
