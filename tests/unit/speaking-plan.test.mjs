@@ -312,7 +312,7 @@ test('the shared speaking wording rules are fixed copy', () => {
   );
   assert.equal(PART1_HEADER(2), "Part 1 · Optional warm-up · Doesn't count for Week 2");
   assert.equal(PART1_WARMUP_COPY, 'Answer each question aloud for about 30 seconds. Give one reason or example.');
-  assert.equal(PART1_GOOD_ANSWER, 'A good answer says: what / where, one detail, and why.');
+  assert.equal(PART1_GOOD_ANSWER, 'A good answer covers every part of the question, adds one detail and says why.');
   // The replaced copy must be gone from the week surfaces.
   assert.doesNotMatch(PART2_PLAN_COPY, /unlocks/);
 });

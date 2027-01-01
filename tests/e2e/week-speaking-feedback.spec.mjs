@@ -586,7 +586,7 @@ test('the plan card shows the week route, a skippable timer and keeps notes on s
     const part1 = page.locator('section[aria-label="Part 1 optional warm-up"]');
     await expect(part1.getByText("Part 1 · Optional warm-up · Doesn't count for Week 1", { exact: true })).toBeVisible();
     await expect(part1.getByText('Answer each question aloud for about 30 seconds. Give one reason or example.', { exact: true })).toBeVisible();
-    await expect(part1.getByText('A good answer says: what / where, one detail, and why.').first()).toBeVisible();
+    await expect(part1.getByText('A good answer covers every part of the question, adds one detail and says why.').first()).toBeVisible();
 
     // Part 1 precedes the Part 2 plan; Part 3 keeps options, a closed notes
     // strip, key phrases and its recorder together on desktop and a 375 px phone.
