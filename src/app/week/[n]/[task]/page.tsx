@@ -85,7 +85,8 @@ async function loadSavedWork(week: number) {
   if (!client || !user) return { writing: [], recordings: [] as Awaited<ReturnType<typeof loadRecordings>>, feedback: [] as Awaited<ReturnType<typeof loadTeacherFeedback>>['items'] };
   const [writings, recordings, comments] = await Promise.all([
     loadWritings(client, user.id, { weekNumber: week, limit: 10 }),
-    loadRecordings(client, user.id, { weekNumber: week, limit: 20 }),
+    // As many as My work: a full Part 3 (12 turns) must not push out an older answer.
+    loadRecordings(client, user.id, { weekNumber: week, limit: 100 }),
     // Teacher feedback for this week, read through the learner's own client:
     // RLS shows only comments about their own work.
     loadTeacherFeedback(client, user.id, { weekNumber: week, limit: 40 }),
@@ -215,6 +216,7 @@ async function speakingTask(number: number, viewer: Viewer, details: WeekDetails
   const recordingComments = savedWork.recordings.flatMap(
     (item) => (item.targetKey ? feedbackByTarget.get(item.targetKey) ?? [] : []),
   );
+  const footer = <><WeekSavedSpeaking items={weekSavedSpeakingItems(savedWork.recordings)} />{recordingComments.length > 0 && <TeacherFeedbackCard items={recordingComments.map((item) => ({ id: item.id, comment: item.comment, teacherName: item.teacherName, age: item.age }))} />}</>;
   return {
     heading: 'Speaking',
     regionLabel: 'Speaking practice',
@@ -241,8 +243,8 @@ async function speakingTask(number: number, viewer: Viewer, details: WeekDetails
             })()
           }
           next={next}
-          footer={<><WeekSavedSpeaking items={weekSavedSpeakingItems(savedWork.recordings)} />{recordingComments.length > 0 && <TeacherFeedbackCard items={recordingComments.map((item) => ({ id: item.id, comment: item.comment, teacherName: item.teacherName, age: item.age }))} />}</>}
-        /> : <div className="space-y-3"><p>{details.speakingPrompt}</p><p><strong>Your notes: </strong>{details.cueCard}</p><Link href={`/labs/speaking?week=${number}`} className={ACTION_BUTTON_CLASS}>Start speaking task</Link></div>,
+          footer={footer}
+        /> : <div className="space-y-3"><p>{details.speakingPrompt}</p><p><strong>Your notes: </strong>{details.cueCard}</p><Link href={`/labs/speaking?week=${number}`} className={ACTION_BUTTON_CLASS}>Start speaking task</Link>{footer}</div>,
   };
 }
 

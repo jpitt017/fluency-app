@@ -226,6 +226,8 @@ jobs:
       # marker with no submission behind it is not a ✓, drafts are per
       # learner/week/source, and the storage layer degrades on the old schema.
       - run: node --test tests/unit/week-work-done.test.mjs tests/unit/week-work-storage.test.mjs tests/unit/week-input-reflection-route.test.mjs
+      # Saved speaking on the week page: the feedback of My work, once per discussion.
+      - run: node --test tests/unit/week-saved-feedback.test.mjs
       # Finishing grammar and vocabulary: what counts, what may be skipped, and
       # that the score comes from saved rows rather than the browser.
       - run: node --test tests/unit/week-practice-finish.test.mjs
