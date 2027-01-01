@@ -135,3 +135,74 @@ test('a noun, or a verb with its own subject or time, is not joined', () => {
     assert.equal(writtenBetter(said, 6), fixed);
   }
 });
+
+/** The text after our repairs, in every week, in speaking and in writing. */
+function becomes(said, fixed) {
+  for (const week of WEEKS) {
+    assert.equal(better(said, week), fixed, `week ${week}, speaking`);
+    assert.equal(writtenBetter(said, week), fixed, `week ${week}, writing`);
+  }
+}
+
+test('a verb of an infinitive or of another person keeps its base form', () => {
+  for (const text of [
+    'Yesterday I let my son stay up and watch TV.',
+    'Last night we let the kids stay up late and eat pizza.',
+    'Yesterday I let my dog run and play in the park.',
+    'Yesterday I set the alarm to wake up and go running.',
+    'Yesterday I put on my coat to go out and meet my friends.',
+    'Yesterday I let you go out and play.',
+    'Yesterday I saw you get up and leave.',
+    'Yesterday I helped you move house.',
+    'Last week I heard you sing.',
+  ]) becomes(text, text);
+  for (const [said, fixed] of [
+    ['Yesterday I want to go out and see my friends.', 'Yesterday I wanted to go out and see my friends.'],
+    ['Yesterday I decide to stay at home and watch TV.', 'Yesterday I decided to stay at home and watch TV.'],
+    ['Yesterday I ask him to come and help me.', 'Yesterday I asked him to come and help me.'],
+    ['Yesterday I tell my brother to wait and call me later.', 'Yesterday I told my brother to wait and call me later.'],
+    ['Yesterday I go to the park to run and meet my friends.', 'Yesterday I went to the park to run and meet my friends.'],
+    ['Yesterday I make my son get up and eat breakfast.', 'Yesterday I made my son get up and eat breakfast.'],
+    ['Yesterday I see him get up and leave.', 'Yesterday I saw him get up and leave.'],
+    ['Yesterday I hear Anna sing and play the piano.', 'Yesterday I heard Anna sing and play the piano.'],
+    ['Yesterday I help clean the house and cook dinner.', 'Yesterday I helped clean the house and cook dinner.'],
+    ['Yesterday I want to photograph birds and eat outside.', 'Yesterday I wanted to photograph birds and eat outside.'],
+    ['Yesterday I wake up, decide to stay in and watch TV.', 'Yesterday I woke up, decided to stay in and watch TV.'],
+    // The other rules with joined verbs.
+    ['I am used to ask him to come and help me.', 'I am used to asking him to come and help me.'],
+    ['I am used to let my son stay up and watch TV.', 'I am used to letting my son stay up and watch TV.'],
+    ['I love see my son play and laugh.', 'I love seeing my son play and laugh.'],
+    ['I enjoy go to the park to run and meet my friends.', 'I enjoy going to the park to run and meet my friends.'],
+    ['I recommend to ask him to come and help you.', 'I recommend asking him to come and help you.'],
+    ['Before I start my new job, I always ask him to come and help me. Now I do it.', 'Before I started my new job, I always asked him to come and help me. Now I do it.'],
+  ]) becomes(said, fixed);
+  assert.equal(writtenBetter("I'm looking forward to see him get up and leave.", 6), "I'm looking forward to seeing him get up and leave.");
+});
+
+test('a joined verb of the same subject still changes', () => {
+  for (const [said, fixed] of [
+    ['Yesterday I go to the shop and buy some bread.', 'Yesterday I went to the shop and bought some bread.'],
+    ['Yesterday I wake up late and miss the bus.', 'Yesterday I woke up late and missed the bus.'],
+    ['Yesterday I cut my finger and go to the doctor.', 'Yesterday I cut my finger and went to the doctor.'],
+    ['Yesterday I go to work and miss the bus.', 'Yesterday I went to work and missed the bus.'],
+    ['Yesterday I see a play and go home.', 'Yesterday I saw a play and went home.'],
+    ['Yesterday I have a long walk and go home.', 'Yesterday I had a long walk and went home.'],
+    ['Yesterday I make a quick call and go home.', 'Yesterday I made a quick call and went home.'],
+    ['Yesterday I see my friends in the park and go home.', 'Yesterday I saw my friends in the park and went home.'],
+    ['Yesterday I listen to music and read a book.', 'Yesterday I listened to music and read a book.'],
+    ['Yesterday she wants to go out and sees her friends.', 'Yesterday she wanted to go out and saw her friends.'],
+  ]) becomes(said, fixed);
+});
+
+test('after did and other helping verbs the verb keeps its base form', () => {
+  for (const text of [
+    'Did you go out last night?', 'Where did you go last summer?', 'Did you have a good time last week?',
+    'Why did you leave your job last year?', 'When did you move here last year?', "Didn't you go out last night?", 'Didn’t you go out last night?',
+    'Yesterday did you wake up late and miss the bus?', 'Did you not go out last night?', 'Did my sister and I go out last night?',
+    "Why didn't they come and see us last week?", 'Did I wake you up last night?', 'Who did you meet and where did you go last night?',
+    'How long did you stay in York last year, and did you like it?', 'Did we always have to wear a uniform at my old school?',
+    ...['Could', "Couldn't", 'Would', "Wouldn't", 'Should', "Shouldn't", 'Can', "Can't", 'Will', "Won't", 'Do', "Don't", 'Must', 'May', 'Might']
+      .flatMap((helper) => [`${helper} you go back to the hotel last year?`, `${helper} they have lunch and watch a film when they were young?`]),
+    'Does she live in the flat she bought last year?', 'Can you come and tell me what happened yesterday?',
+  ]) becomes(text, text);
+});
