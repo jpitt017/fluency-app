@@ -333,17 +333,19 @@ gap first. Then open Week 5 alone as a pilot.
 
 For each one: the old app must work with the new database, and the new app with the old database. Add compatibility tests, the entry in
 `migration-compatibility.json`, a review of permissions, storage and data deletion, and a rollback plan. Merge, wait for green CI, then the owner
-runs **Apply reviewed migration**. Start the next one only after that. The newest number on `main` is 0111; check `main`, live and open PRs
+runs **Apply reviewed migration**. Start the next one only after that. The newest number on `main` is 0112; check `main`, live and open PRs
 again before choosing a number.
 
-3. **PR 3: week limits, 1–4 to 1–32.** Written as migration 0112, not applied yet ([rollout and undo](../rollouts/week-limits-0112.md)). Nine tables: `week_grammar_attempts`, `week_vocabulary_attempts`, `week_input_answers`,
+3. **PR 3: week limits, 1–4 to 1–32.** Migration 0112, applied on 1 January 2027 ([rollout and undo](../rollouts/week-limits-0112.md)). Nine tables: `week_grammar_attempts`, `week_vocabulary_attempts`, `week_input_answers`,
    `week_skill_completions`, `week_sentence_practice`, `week_speaking_attempts`, `week_speaking_flows`, `week_speaking_takes`, `week_speaking_checks`.
    In the same migration: `claim_week_sentence_check`, `reserve_week_speaking_take` and `guard_week_speaking_storage_object` (the recording
    path rule). Save the live versions of these functions first.
    **Change the can-do in the next Week 5 migration.** The syllabus text ("say how sure I am about what is happening **or has happened**, and
    report what others said") must change to the shorter one in the Week 5 content: "say how sure I am about what is happening, and report what
    others said". Reason: guesses about the past are practised in Week 17. Change `two-stage-syllabus.json` and the database together.
-4. **PR 4: audio addresses.** Written as migration 0113, not applied yet ([rollout and undo](../rollouts/week-5-audio-addresses-0113.md)). Add a Week 5 row in `syllabus_week_details` for the talk and pronunciation clips (`0020` is frozen and has only Weeks 1–4).
+4. **PR 4: audio addresses.** Written as migration 0113, not applied yet ([rollout and undo](../rollouts/weeks-5-32-audio-addresses-0113.md)). It adds an empty row in `syllabus_week_details` for
+   each of Weeks 5–32, for the talk and pronunciation clips (`0020` is frozen and has only Weeks 1–4). `speaking-release` writes the three
+   sentences together with the addresses, so no later week needs its own migration for this.
 5. **PR 5: Week 5 word deck and its 15 cards**, as 0048 and 0108 did. The levels are checked. *Scam* is not in the EVP, so record it as B2 in the app.
 
 **C. App code**
@@ -387,7 +389,7 @@ again before choosing a number.
 
 14. **PR 13: audio scripts and delete protection for Weeks 5–32.** Done for recording and delete
     (`docs/CONTENT_PIPELINE.md` §6, "Recording a later week"). Release, revoke, clean and `say-it-level` take any
-    written week too ("Releasing a later week"). `speaking-release` for Week 5 still needs PR 4 first.
+    written week too ("Releasing a later week"). `speaking-release` from Week 5 needs PR 4 applied first.
 15. Voices, chosen by the owner on 28 and 29 December 2026:
     - Kirsty: Ellie's voice (Jenny, Scottish). A friendly, lively radio presenter.
     - Gareth: Dan's voice (Richard, Welsh). Middle-aged, a little worried, then happy at the end.

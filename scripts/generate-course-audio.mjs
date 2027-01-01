@@ -12,8 +12,10 @@
  *                           --dry-run shows its text and characters
  *   --speaking-release 5    copy one written week to the public bucket behind the
  *                           existing production two-key approval guard. The week
- *                           needs its row in syllabus_week_details first
- *   --speaking-revoke 5     clear that week's addresses and delete its public clips
+ *                           needs its row in syllabus_week_details first. From Week 5
+ *                           it also saves the three sentences from the course file
+ *   --speaking-revoke 5     clear that week's addresses (from Week 5 the sentences
+ *                           too) and delete its public clips
  *
  * Say it clips (ElevenLabs):
  *   --say-it-generate --weeks 5  the Say it lines and quick-check clips, to
@@ -130,6 +132,7 @@ import {
 import {
   generateSpeakingWeeks,
   planSpeakingWeeks,
+  releasedSentences,
   generateSpeakingVoiceCheck,
   publishSpeakingWeek,
   WEEK_4_TALK_CHARACTER_LIMIT,
@@ -188,7 +191,7 @@ import {
 } from './lib/course-audio/publish.mjs';
 import { checkApprovalTarget, isApprovalBypassRequested } from './lib/course-audio/environment.mjs';
 import { assertRecordingWeeks, weeksLabel } from './lib/course-audio/course-text.mjs';
-import { PROBE_OBJECTS, assertCleanedSwitchOff, assertCourseWeek, assertWrittenWeek, isConfirmed, reviewObjectKeys, speakingObjectKeys } from './lib/course-audio/delete-guard.mjs';
+import { PROBE_OBJECTS, TRIAL_WEEKS, assertCleanedSwitchOff, assertCourseWeek, assertWrittenWeek, isConfirmed, reviewObjectKeys, speakingObjectKeys } from './lib/course-audio/delete-guard.mjs';
 import { runTrialDeletion } from './lib/course-audio/delete-plan.mjs';
 
 const args = process.argv.slice(2);
@@ -954,6 +957,7 @@ async function releaseSpeaking(weeks) {
   // It copies all four clips over the ones that learners hear. For Week 4 that
   // would put the newer talk in the older one's place, and leave no way back.
   if (weeks.includes(4)) throw new Error('The Week 4 talk has its own release: use speaking-week-4-release');
+  weeks.forEach((week) => releasedSentences(week));
   const verdict = checkApprovalTarget({ url: supabaseUrl, bypass: isApprovalBypassRequested() });
   if (!verdict.ok) throw new Error(verdict.reason);
   const client = requireSupabase();
@@ -991,19 +995,23 @@ async function readSpeakingPayload(client, week) {
   return data.payload;
 }
 
-/** Persist learner playback URLs in the existing syllabus-week JSON payload. */
+/**
+ * Persist learner playback URLs in the existing syllabus-week JSON payload. Everyone can
+ * read that payload, so from Week 5 the sentences come and go with the addresses.
+ */
 async function setSpeakingWeekPublished(client, week, released) {
   const payload = structuredClone(await readSpeakingPayload(client, week));
   if (released) {
     const publicBase = `${supabaseUrl.replace(/\/$/, '')}/storage/v1/object/public/${AUDIO_BUCKET}/`;
     const [talk, ...pieces] = speakingObjectKeys(week);
+    const sentences = releasedSentences(week);
     payload.speaking.audioUrl = `${publicBase}${talk}`;
     payload.speaking.shadowingChunks = payload.speaking.shadowingChunks.map((chunk, index) => ({
-      ...chunk, audioUrl: `${publicBase}${pieces[index]}`,
+      ...chunk, ...(sentences ? { chunk: sentences[index] } : {}), audioUrl: `${publicBase}${pieces[index]}`,
     }));
   } else {
     delete payload.speaking.audioUrl;
-    payload.speaking.shadowingChunks = payload.speaking.shadowingChunks.map((chunk) => { const clean = { ...chunk }; delete clean.audioUrl; return clean; });
+    payload.speaking.shadowingChunks = payload.speaking.shadowingChunks.map((chunk) => { const clean = { ...chunk }; delete clean.audioUrl; if (!TRIAL_WEEKS.includes(week)) delete clean.chunk; return clean; });
   }
   const update = await client.from('syllabus_week_details').update({ payload }).eq('week_number', week);
   if (update.error) throw new Error(`Could not update Week ${week} speaking URLs: ${JSON.stringify(update.error)}`);

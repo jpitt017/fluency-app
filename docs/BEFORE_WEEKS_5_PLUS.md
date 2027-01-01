@@ -5,10 +5,9 @@ cap below fails closed, so a week outside 1–4 is refused or simply has no stor
 row rather than saving something wrong. But each one has to be dealt with
 **before any week 5+ page, task, attempt or recording is opened to learners.**
 
-> **Migration 0112 changes all twelve database sites below to Weeks 1–32.** It is
-> written and tested, but §1 and §2 stay true for the live database until the
-> owner applies it. See [`rollouts/week-limits-0112.md`](rollouts/week-limits-0112.md).
-> The app limits in §3 are the next step, after that.
+> **Migration 0112 changes all twelve database sites below to Weeks 1–32.** It was
+> applied on 1 January 2027, so §1 and §2 describe the limits before it. See [`rollouts/week-limits-0112.md`](rollouts/week-limits-0112.md).
+> The app limits in §3 are the next step.
 
 This list is exhaustive for the pilot-week cap as of 2026-12-07, audited
 read-only against the live project (`pg_constraint`, `pg_proc`, `pg_trigger`)
