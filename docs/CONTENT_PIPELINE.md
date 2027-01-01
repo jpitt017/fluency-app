@@ -341,6 +341,13 @@ written week, also while it is a draft. The texts come from the content loaders
    characters. It needs no key.
 3. Run it again without `dry_run`.
 
+The box `mode` starts on `list`, which only reads. So a run with a forgotten box costs
+and changes nothing.
+
+`generate` never hides live audio. Before the first recording it reads the rows of all the
+chosen weeks. If learners can hear one of them now, or the rows can't be read, the whole run
+stops. Run `revoke` for that week first. The dry run doesn't check this: it needs no key.
+
 | Mode | Limit, retries included | Result |
 | --- | --- | --- |
 | `generate` | 2,500 characters a track | private review bucket, an unreleased row, `review` artifact |
@@ -355,8 +362,57 @@ written week, also while it is a draft. The texts come from the content loaders
   request. Aisha reads the talk, the Say it lines and the word cards of odd weeks,
   and the Host those of even weeks.
 - **Word cards:** the first run of a week after Week 4 has no `review_run`.
-- **Not ready yet:** the release, revoke and clean modes and `say-it-level` know Weeks
-  1–4 only. The public bucket refuses every file of a later week.
+
+#### Even volume (Weeks 5–32)
+
+`generate` and `speaking-generate` measure every sentence before anything is uploaded
+(`even-volume.mjs`). Weeks 1–4 are recorded exactly as before.
+
+1. **Measure.** The level is the speech only, without silence. It is compared with the
+   median of the same speaker in that recording.
+2. **Record again.** A sentence more than 10 dB below the median is recorded again on its
+   own, at most twice. The recording nearest to the median is kept. These requests count
+   towards the character limit.
+3. **Stop.** If it is still more than 10 dB too quiet, or the limit leaves no room for
+   another try, the run stops. Nothing of that track is uploaded and no row is written. The
+   files are in the `review` or `speaking-review` artifact, with their volume unchanged.
+4. **Even out.** A sentence more than 3 dB from the median is moved to 2 dB from it: 8 dB
+   at most, and never past a peak of -1 dBFS. If that is not enough, the run warns.
+5. **Shorten the start.** More than 0.3 s without speech becomes 0.1 s. Soft sound within
+   30 dB of the speech is never cut, because it could be speech; a long one gives a warning.
+   The captions are made after the cut.
+
+The run's page lists each changed sentence: time, speaker, text, level before and after,
+the median, how many times it was recorded and what changed.
+
+- **Few sentences:** a speaker with fewer than five has no fair median, so they are compared
+  with all the sentences of the recording. With fewer than five in total, the volume is not
+  checked, and the run says so. A sentence with no sound at all is always recorded again.
+- **Speaking clips:** from Week 5 the talk is recorded one sentence at a time, with the
+  course's 0.3 s pause, because one quiet sentence can't be recorded again inside one long
+  request. The talk and the three pieces of a week are compared together.
+- **Several weeks in one run:** `speaking-generate` uploads the clips of Weeks 5–32 only
+  when all those weeks have passed. `generate` finishes and uploads one track at a time, so
+  the tracks before the one that stops are already in private review.
+
+`tests/unit/even-volume.test.mjs` checks all of this with fake sound.
+
+#### Releasing a later week
+
+The release, revoke, clean and `say-it-level` modes take any written week too. The rules
+for approval are the same for every week, and releasing audio does not open a draft week.
+
+- **Files:** the public bucket takes only the exact files that the text of a written week
+  needs, in the folder of that week. It refuses another folder, a week with no text,
+  the private voice samples and every other path (`delete-guard.mjs`).
+- **`speaking-release` needs the week's row in `syllabus_week_details`**, with a speaking
+  section and its three pieces to repeat. It checks this first. Without it, the run stops
+  and copies nothing. Week 5 has no row yet.
+- **Several weeks in one run:** if one of them has no text, nothing is released.
+- **Word cards** are approved in groups of weeks: see "Word card clips", below.
+
+`tests/unit/course-audio-release-weeks.test.mjs` compares every release and revoke of Weeks
+1–4 with the result of the older tool: files, addresses, hashes and database rows.
 
 `tests/unit/course-audio-weeks.test.mjs` compares every recording of Weeks 1–4 with
 the result of the older tool: texts, voices, speeds, pauses, names and addresses.
@@ -394,7 +450,7 @@ learner:
 | ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **unit tests** with a fake Supabase client                 | `resolveTrialAudio()`, `releaseTrial()`, `assertNotReleased()` and the delete guards, with no project involved. This is the default and covers almost everything. |
 | **a preview / branch database**                            | a real `listening_audio_trials` table to release against, with the pipeline pointed at that URL                                                                   |
-| **a fake week number learners cannot open** (e.g. week 31) | the row really becomes `released = true`, but no page path can show it: only Weeks 1–4 are scheduled, and `resolveTrialAudio()` fails closed for anything else    |
+| **a fake week number learners cannot open** (e.g. week 31) | the row really becomes `released = true`, but no page path can show it: only a week with a listening script has a track, and `resolveTrialAudio()` fails closed for any other week. Week 5 has a script, so never use it for this |
 
 Verifying a _guard_ — "does delete refuse a released week?" — never needs a
 production release at all: pass the guard a row that says `released: true` and
@@ -548,7 +604,8 @@ otherwise, because learners rely on the voices to tell speakers apart.
 4. `mode: revoke` un-approves a track: the public URLs are cleared, the public
    copy is removed from `course-audio`, and learners go back to "Audio coming
    soon." The private review copy is kept, so `mode: release` can put it back
-   without re-recording.
+   without re-recording. After Week 4, `revoke` and `speaking-revoke` also delete a
+   cleaned copy (`-cleaned.mp3`). In Weeks 1–4 that copy stays.
 5. `mode: delete` deletes a week's MP3 and WebVTT from **both** buckets and
    clears the URLs on the row. The row itself stays, unreleased, so the week
    keeps saying "Audio coming soon." Deletion goes through the Storage API
@@ -627,24 +684,42 @@ says "get used to" or "put (something) off", so no clip ends on a strong "to" or
 
 #### Release
 
-The approved files are fixed in `lib/curriculum/word-clips.json`: the run, and the
-SHA-256 of its `vocab-levelled` download. `released` in that file is the switch.
-While it is `false`, no card points at a new clip.
+The approved files are fixed in `lib/curriculum/word-clips.json`. It has one entry for
+each group of weeks that was approved together, and the weeks are its name: `"1,2,3,4"`
+(58 clips) and `"5"` (15 clips). Each entry has its own run, the SHA-256 of its
+`vocab-levelled` download, the hash of its texts and its own `released` switch. While
+the switch is `false`, no card of those weeks points at a new clip.
 
-1. Run `mode: vocab-release` with `dry_run`, from the branch of the PR. It checks
+**To approve a new group,** record it with `vocab-generate` and listen to it. Then put the
+run and the two hashes in its entry, and keep `released` as `false`. `sha256sum` of the
+downloaded `vocab-levelled` zip gives `artifactSha256`. For `textSha256`:
+
+```bash
+node --input-type=module -e "
+import { readVocabPlan } from './scripts/lib/course-audio/vocab-trial.mjs';
+import { spokenTextSha256 } from './scripts/lib/course-audio/vocab-release.mjs';
+console.log(spokenTextSha256(await readVocabPlan(undefined, [5])));"
+```
+
+**Weeks 6–8:** add a new entry, `"6,7,8"`. Don't change `"5"` to `"5,6,7,8"`: that would need
+a new approval of Week 5. The files are still in one folder, `weeks-05-08/ai-trial/`. A week
+can be in one entry only.
+
+1. Run `mode: vocab-release` with `dry_run`, from the branch of the PR. In `weeks`, type the
+   name of the entry, such as `5`. It checks
    the download, and then every file and its text. It uploads nothing.
 2. Run it again without `dry_run`, with the same checkbox and phrase as every other
-   release. It uploads all 58 files, then downloads each one as a learner would and
+   release. It uploads all the files of the entry, then downloads each one as a learner would and
    compares it. It records nothing and writes no database row. If it fails, run it
    again: learners notice nothing.
-3. Only after it is green, set `released` to `true` in the PR. CI runs
-   `scripts/check-word-clips.mjs`, which fails while any of the 58 is not online.
+3. Only after it is green, set `released` to `true` for that entry in the PR. CI runs
+   `scripts/check-word-clips.mjs`, which fails while any of its clips is not online.
 4. Merge. The Listen buttons appear with the deployment.
 
 #### Undo
 
 1. Set `released` to `false` in a small PR and merge it. When it is deployed, the
-   new Listen buttons are gone, and four words have their older clip again. For a
+   new Listen buttons are gone, and four words of Weeks 1–4 have their older clip again. For a
    faster undo, first go back to the last deployment in Vercel.
 2. Leave the files in Storage. Nothing points at them, and a page that is still open
    keeps working. Never delete them while the switch is on.
@@ -683,9 +758,11 @@ older one.
 
 ### Background sound
 
-`mode: background-check` measures the 78 public recordings of Weeks 1–4: the listening
-tracks, the talks and phrases, and the word cards. It reads and reports only, and no
-key is given to it. The report is on the run's page and in its `background-check`
+`mode: background-check` measures the public recordings: the listening
+tracks, the talks and phrases, and the word cards (78 in Weeks 1–4). A later week's
+listening or speaking is left out while none of its files are online; the report names it.
+If only some are online, the check fails. Word cards follow their `released` switch. It reads
+and reports only, and no key is given to it. The report is on the run's page and in its `background-check`
 artifact.
 
 - The number is loud speech against quiet moments, without the complete silence.
@@ -726,7 +803,12 @@ never written or deleted, and no database row changes.
    the copy is not online. Learners hear it after the deployment.
 
 To undo it, set `released` to `false`, merge and deploy: the current file plays again.
-Leave the cleaned copy in Storage. No other mode deletes it, revoke included.
+Leave the cleaned copy in Storage. In Weeks 1–4 no other mode deletes it.
+
+After Week 4, `revoke` and `speaking-revoke` delete the cleaned copy too. If its switch is
+on, set `released` to `false` in the same way: CI fails until then, and `release` or
+`speaking-release` refuses the week. To use a cleaned copy again, release the week and
+then run `clean-release`.
 
 Turn the switch off before you record that listening track again: `generate` refuses the
 week while it is on, because learners would hear the old sound with new captions.

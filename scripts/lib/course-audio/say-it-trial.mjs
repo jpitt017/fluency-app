@@ -22,7 +22,7 @@ import {
   synthesiseTurn,
 } from './tts.mjs';
 import { readCourse, weekSpeaker } from './course-text.mjs';
-import { AUDIO_BUCKET, TRIAL_WEEKS, trialFolder } from './delete-guard.mjs';
+import { AUDIO_BUCKET, COURSE_WEEKS, TRIAL_WEEKS, trialFolder } from './delete-guard.mjs';
 import { checkApprovalTarget, isApprovalBypassRequested } from './environment.mjs';
 import { clientProjectUrl, uploadToBucket } from './publish.mjs';
 import { SPEAKING_PAUSE_SECONDS } from './speaking-trial.mjs';
@@ -191,7 +191,9 @@ export async function releaseSayItClips(options) {
   if (!verdict.ok) throw new Error(verdict.reason);
   if (!approved?.length) throw new Error('Name the approved Say it clips: nothing is released by default');
 
-  const wanted = selectSayItClips((await readSayItPlan(curriculum)).clips, approved);
+  // The week is in the name. A name with no week finds no clip below.
+  const weeks = [...new Set(approved.map((name) => Number(/^say-it-w(\d{1,2})-/.exec(name)?.[1])))].filter((week) => COURSE_WEEKS.includes(week)).sort((a, b) => a - b);
+  const wanted = selectSayItClips((await readSayItPlan(curriculum, weeks)).clips, approved);
   const manifest = JSON.parse(await readFile(path.join(artifactDir, SAY_IT_MANIFEST), 'utf8'));
   const ready = [];
   for (const spec of wanted) {

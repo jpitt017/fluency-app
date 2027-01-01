@@ -10,7 +10,7 @@ import {
   assertNotReleased,
   assertTrialObjectKey,
   assertTrialTrackKey,
-  assertTrialWeek,
+  assertWrittenWeek,
   isConfirmed,
   isTrialFileName,
   trialObjectKeys,
@@ -280,10 +280,10 @@ test('a probe delete that Storage does not confirm is an error', async () => {
 });
 
 test('a week must be a whole number from 1 to 32, so it cannot smuggle a path', () => {
-  for (const good of [1, 2, 3, 4]) assert.equal(assertTrialWeek(good), good);
+  for (const kind of ['listening', 'speaking']) for (const good of [1, 2, 3, 4, 5]) assert.equal(assertWrittenWeek(good, kind), good);
   for (const good of [1, 4, 5, 32]) assert.equal(assertCourseWeek(good), good);
-  // Release and revoke still know Weeks 1–4 only.
-  for (const later of [5, 32]) assert.throws(() => assertTrialWeek(later), /Refusing week/);
+  // Release and revoke take only a week that has its text.
+  for (const later of [6, 32]) assert.throws(() => assertWrittenWeek(later, 'listening'), /it has no listening text yet/);
   const bad = [
     0,
     33,
@@ -300,7 +300,7 @@ test('a week must be a whole number from 1 to 32, so it cannot smuggle a path', 
     undefined,
   ];
   for (const week of bad) {
-    assert.throws(() => assertTrialWeek(week), /Refusing week/, `should refuse ${String(week)}`);
+    assert.throws(() => assertWrittenWeek(week, 'listening'), /Refusing week/, `should refuse ${String(week)}`);
     assert.throws(() => assertCourseWeek(week), /Refusing week/, `should refuse ${String(week)}`);
     assert.throws(() => trialObjectKeys(week), /Refusing week/, `trialObjectKeys should refuse ${String(week)}`);
   }
@@ -454,19 +454,43 @@ test('a week in the folder of another group, and every other path, is refused', 
   for (const key of [...trialObjectKeys(5), ...speakingObjectKeys(5)]) assert.equal(assertReviewKey(key), key);
 });
 
-test('nothing from Weeks 5–32 can be put in the public bucket, and release and revoke still refuse those weeks', async () => {
+test('the public bucket takes only the exact files of a written week, in its own folder', async () => {
   const client = new Proxy({}, { get: () => { throw new Error('no service may be called'); } });
-  for (const key of [...trialObjectKeys(5), ...speakingObjectKeys(5), 'weeks-05-08/ai-trial/say-it-w5-s1.mp3', 'weeks-05-08/ai-trial/vocab-w5-scam.mp3', 'weeks-05-08/ai-trial/week-5-listening-cleaned.mp3']) {
-    await assert.rejects(uploadToBucket(client, { bucket: 'course-audio', key, body: '' }), /Refusing/, key);
+  const reached = /no service may be called/;
+  const upload = (key) => uploadToBucket(client, { bucket: 'course-audio', key, body: '' });
+  // The guard lets these through: only then is the client asked for anything.
+  for (const key of [...trialObjectKeys(5), ...speakingObjectKeys(5), 'weeks-05-08/ai-trial/say-it-w5-s1.mp3', 'weeks-05-08/ai-trial/vocab-w5-scam.mp3', 'weeks-01-04/ai-trial/say-it-w1-s1.mp3']) {
+    await assert.rejects(upload(key), reached, key);
   }
-  // Both folder names have the same length, so a Week 1–4 name in the new folder must be refused too.
-  assert.throws(() => assertSayItKey('weeks-05-08/ai-trial/say-it-w1-s1.mp3'), /Refusing/);
-  assert.throws(() => assertVocabKey('weeks-05-08/ai-trial/vocab-w1-regret.mp3'), /Refusing/);
-  assert.throws(() => assertCleanedKey('weeks-05-08/ai-trial/week-4-listening-cleaned.mp3'), /Refusing/);
-  await assert.rejects(publishReleasedTrial(client, 5), /Refusing week 5/);
-  await assert.rejects(publishToPublicBucket(client, 5, { audio: '' }), /Refusing week 5/);
-  await assert.rejects(deleteReleasedFiles(client, 5), /Refusing week 5/);
-  await assert.rejects(deleteReleasedSpeakingFiles(client, 5), /Refusing week 5/);
+  const names = [...trialObjectKeys(5), ...speakingObjectKeys(5)].map((key) => key.split('/').pop());
+  for (const key of [
+    // The wrong folder, in both directions.
+    ...[...names, 'say-it-w5-s1.mp3', 'vocab-w5-scam.mp3'].flatMap((name) => ['weeks-01-04', 'weeks-09-12'].map((folder) => `${folder}/ai-trial/${name}`)),
+    ...['week-1-listening.mp3', 'speaking-week-1-model.mp3', 'speaking-week-4-model-2.mp3', 'say-it-w1-s1.mp3', 'vocab-w1-regret.mp3', 'week-4-listening-cleaned.mp3'].map((name) => `weeks-05-08/ai-trial/${name}`),
+    // A week with no text yet.
+    ...trialObjectKeys(6), ...speakingObjectKeys(9), 'weeks-05-08/ai-trial/say-it-w6-s1.mp3', 'weeks-05-08/ai-trial/vocab-w6-scam.mp3',
+    // Well formed, but not a file that Week 5 has: c1 says a line, so it uses that line's clip.
+    'weeks-05-08/ai-trial/say-it-w5-c1.mp3', 'weeks-05-08/ai-trial/say-it-w5-s7.mp3', 'weeks-05-08/ai-trial/vocab-w5-goal.mp3',
+    'weeks-05-08/ai-trial/speaking-week-5-model-2.mp3', 'weeks-05-08/ai-trial/speaking-week-5-shadowing-4.mp3', 'weeks-05-08/ai-trial/week-5-listening-cleaned.mp3',
+    // Private audition clips, probes and other paths.
+    ...['voice-check-Marta.mp3', 'week-3-sample-Dan.mp3', 'tom-two-lines.mp3', 'probe-course-audio.txt', 'notes.txt', '../week-1-listening.mp3', 'nested/week-1-listening.mp3'].map((name) => `weeks-01-04/ai-trial/${name}`),
+    'weeks-05-08/ai-trial/voice-check-Kirsty.mp3', 'weeks-05-08/ai-trial/week-5-sample-Kirsty.mp3', 'week-5-listening.mp3', 'speaking-recordings/user/x.webm',
+  ]) await assert.rejects(upload(key), /Refusing/, key);
+  for (const assertKey of [assertSayItKey, assertVocabKey]) for (const key of trialObjectKeys(5)) assert.throws(() => assertKey(key), /Refusing/);
+  await assert.rejects(publishReleasedTrial(client, 6), /Refusing week 6/);
+  await assert.rejects(publishToPublicBucket(client, 6, { audio: '' }), /Refusing week 6/);
+  await assert.rejects(deleteReleasedFiles(client, 6), /Refusing week 6/);
+  await assert.rejects(deleteReleasedSpeakingFiles(client, 6), /Refusing week 6/);
+});
+
+test('a cleaned copy is accepted only for a public recording that is named in cleaned-audio.json', () => {
+  const config = { 'week-5-listening.mp3': {}, 'week-6-listening.mp3': {}, 'voice-check-Marta.mp3': {}, 'week-5-sample-Kirsty.mp3': {} };
+  const key = 'weeks-05-08/ai-trial/week-5-listening-cleaned.mp3';
+  assert.equal(assertCleanedKey(key, 'course-audio', config), key);
+  assert.throws(() => assertCleanedKey(key, 'course-audio-review', config), /Refusing/);
+  for (const bad of ['weeks-01-04/ai-trial/week-5-listening-cleaned.mp3', 'weeks-05-08/ai-trial/week-6-listening-cleaned.mp3', 'weeks-01-04/ai-trial/voice-check-Marta-cleaned.mp3', 'weeks-05-08/ai-trial/week-5-sample-Kirsty-cleaned.mp3']) {
+    assert.throws(() => assertCleanedKey(bad, 'course-audio', config), /Refusing/, bad);
+  }
 });
 
 // ------------------------------------------------------------- wiring checks

@@ -1,6 +1,6 @@
 /**
- * Checks the Weeks 1–4 audio that learners can hear for a background sound: the
- * four listening tracks, the speaking talks and phrases, and the word cards.
+ * Checks the public course audio for a background sound: the listening tracks, the
+ * speaking talks and phrases, and the word cards of every week that has them online.
  *
  * It only downloads public files, as a learner's browser does, and reports. It
  * takes no key and no client, so it cannot upload, clean or release anything.
@@ -10,29 +10,37 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { playedAudioUrl } from '../../../lib/curriculum/cleaned-audio.mjs';
 import { parseCaptionCues } from '../../../lib/curriculum/listening-clips.mjs';
-import { WORD_CLIP_FOLDER, modelTalkUrl, wordClipUrl } from '../../../lib/curriculum/word-clips.mjs';
+import { COURSE_AUDIO } from '../../../lib/curriculum/course-audio-address.mjs';
+import { WORD_CLIPS, modelTalkUrl, wordClipUrl, wordClipsReleased } from '../../../lib/curriculum/word-clips.mjs';
 import { FAIL_BELOW_DB, WARN_BELOW_DB, clock, frameLevels, measureLevels, measureSamples, soundFrames } from './background-check.mjs';
-import { TRIAL_WEEKS } from './delete-guard.mjs';
-import { SPEAKING_WEEK_SPEAKERS } from './speaking-trial.mjs';
+import { isFirstWeek, weekSpeaker, weeksLabel } from './course-text.mjs';
+import { COURSE_WEEKS, writtenFiles } from './delete-guard.mjs';
 import { decodeClip } from './say-it-level.mjs';
 import { readVocabPlan } from './vocab-trial.mjs';
 
 const AT_ONCE = 6;
 
-/** Every file, with the address that a learner's page uses. */
-export async function publicRecordings() {
-  const address = (name) => `${WORD_CLIP_FOLDER}${name}`;
+/**
+ * Every file of the written weeks, with the address that a learner's page uses. A
+ * later week can be written and not released: checkPublicAudio leaves it out when
+ * nothing of it is online. For word cards, the switch in word-clips.json says it.
+ */
+export async function publicRecordings(approvals = WORD_CLIPS) {
+  const address = (key) => `${COURSE_AUDIO}${key}`;
+  const written = COURSE_WEEKS.map((week) => ({ week, ...writtenFiles(week) }));
   const recordings = [];
-  for (const week of TRIAL_WEEKS) {
-    recordings.push({ kind: 'listening', week, url: playedAudioUrl(address(`week-${week}-listening.mp3`)), captions: address(`week-${week}-listening.vtt`) });
+  for (const { week, listening: [audio, captions] } of written) {
+    if (audio) recordings.push({ kind: 'listening', week, url: playedAudioUrl(address(audio)), captions: address(captions) });
   }
-  for (const week of TRIAL_WEEKS) {
-    const speaker = SPEAKING_WEEK_SPEAKERS[week];
-    recordings.push({ kind: 'talk', week, speaker, url: modelTalkUrl(week, address(`speaking-week-${week}-model.mp3`)) });
-    for (const index of [1, 2, 3]) recordings.push({ kind: 'phrase', week, speaker, url: playedAudioUrl(address(`speaking-week-${week}-shadowing-${index}.mp3`)) });
+  for (const { week, speaking: [talk, ...phrases] } of written) {
+    if (!talk) continue;
+    const speaker = weekSpeaker(week);
+    recordings.push({ kind: 'talk', week, speaker, url: modelTalkUrl(week, address(talk)) });
+    for (const phrase of phrases) recordings.push({ kind: 'phrase', week, speaker, url: playedAudioUrl(address(phrase)) });
   }
-  for (const { week, speaker, text } of await readVocabPlan()) {
-    recordings.push({ kind: 'word', week, speaker, url: wordClipUrl(week, { target: text }) });
+  const released = written.filter(({ week, vocab }) => vocab.length && wordClipsReleased(week, approvals)).map(({ week }) => week);
+  for (const { week, speaker, text } of await readVocabPlan(undefined, released)) {
+    recordings.push({ kind: 'word', week, speaker, url: wordClipUrl(week, { target: text }, approvals) });
   }
   return recordings.map((item) => ({ ...item, name: item.url?.split('/').pop() }));
 }
@@ -47,7 +55,8 @@ export function speakerCues(vtt) {
 
 async function get(url, fetchImpl) {
   const response = await fetchImpl(url, { method: 'GET', redirect: 'error', signal: AbortSignal.timeout(60_000) });
-  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  // Storage answers 400 for a file that is not there.
+  if (!response.ok) throw Object.assign(new Error(`HTTP ${response.status}`), { missing: [400, 404].includes(response.status) });
   return Buffer.from(await response.arrayBuffer());
 }
 
@@ -62,8 +71,23 @@ async function measureOne(recording, { dir, fetchImpl, decode }) {
     const levels = frameLevels(samples);
     return { ...recording, ...measureSamples(samples, cues), levels: soundFrames(levels).map((index) => levels[index]) };
   } catch (error) {
-    return { ...recording, error: error.message.replace(/\s+/g, ' ').slice(0, 160) };
+    return { ...recording, error: error.message.replace(/\s+/g, ' ').slice(0, 160), missing: error.missing === true };
   }
+}
+
+/**
+ * The parts of a later week that are not released: its listening, or its talk and
+ * phrases, when not one file is online. One missing file of a released part, or any
+ * other problem, is still reported as not read. Weeks 1–4 must always be online.
+ */
+function notPublicParts(measured) {
+  const parts = new Map();
+  for (const item of measured) {
+    if (isFirstWeek(item.week) || item.kind === 'word') continue;
+    const part = `Week ${item.week} ${item.kind === 'listening' ? 'listening' : 'speaking'}`;
+    parts.set(part, [...(parts.get(part) ?? []), item]);
+  }
+  return [...parts].filter(([, items]) => items.every(({ missing }) => missing));
 }
 
 /**
@@ -75,10 +99,12 @@ export async function checkPublicAudio({ recordings, fetchImpl = globalThis.fetc
   const wanted = recordings ?? await publicRecordings();
   const dir = await mkdtemp(path.join(tmpdir(), 'background-check-'));
   try {
-    const measured = [];
+    const all = [];
     for (let start = 0; start < wanted.length; start += AT_ONCE) {
-      measured.push(...await Promise.all(wanted.slice(start, start + AT_ONCE).map((item) => measureOne(item, { dir, fetchImpl, decode }))));
+      all.push(...await Promise.all(wanted.slice(start, start + AT_ONCE).map((item) => measureOne(item, { dir, fetchImpl, decode }))));
     }
+    const absent = notPublicParts(all);
+    const measured = all.filter((item) => !absent.some(([, items]) => items.includes(item)));
     const pools = new Map();
     const groupOf = (item) => `${item.kind}: ${item.speaker}`;
     for (const item of measured) {
@@ -88,6 +114,7 @@ export async function checkPublicAudio({ recordings, fetchImpl = globalThis.fetc
     const results = measured.map((full) => {
       const item = { ...full };
       delete item.levels;
+      delete item.missing;
       if (item.error) return { ...item, outcome: 'unread' };
       if (item.verdict !== 'short') return { ...item, outcome: item.verdict };
       const group = groups[groupOf(item)].verdict;
@@ -95,7 +122,7 @@ export async function checkPublicAudio({ recordings, fetchImpl = globalThis.fetc
       if ((group === 'fail' || group === 'warn') && item.gapDb < WARN_BELOW_DB) return { ...item, outcome: 'warn' };
       return { ...item, outcome: group === 'short' ? 'short' : 'pass' };
     });
-    return { results, groups, failed: results.filter((item) => item.outcome === 'fail').map((item) => item.name) };
+    return { results, groups, notPublic: absent.map(([part]) => part), failed: results.filter((item) => item.outcome === 'fail').map((item) => item.name) };
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
@@ -105,16 +132,17 @@ const WORDS = { pass: 'pass', warn: '**warning: listen first**', fail: '**FAIL**
 const times = (item) => item.quietMoments.map(({ at }) => clock(at)).join(', ') || '–';
 
 /** The report as Markdown lines. */
-export function reportLines({ results, groups, failed }) {
+export function reportLines({ results, groups, failed, notPublic = [] }) {
   const by = (outcome) => results.filter((item) => item.outcome === outcome);
   const listening = results.filter((item) => item.kind === 'listening' && !item.error);
   const parts = (item) => [['whole track', item], ...Object.entries(item.speakers)];
   const count = (outcome) => by(outcome).length;
   const lines = [
-    '# Background sound check — Weeks 1–4',
+    `# Background sound check — ${weeksLabel([...new Set(results.map(({ week }) => week))])}`,
     '',
     `${results.length} public recordings: ${count('pass')} pass, ${count('warn')} warning, ${count('fail')} fail, ${count('short')} too short to judge, ${count('unread')} not read.`,
     `Nothing was changed. The number is loud speech against quiet moments, without complete silence: below ${FAIL_BELOW_DB} dB fails, ${FAIL_BELOW_DB} to ${WARN_BELOW_DB} dB is a warning.`,
+    ...(notPublic.length ? ['', `Not online, so not checked: ${notPublic.join(', ')}.`] : []),
     '',
     '## Listening tracks, by speaker',
     '',

@@ -24,7 +24,7 @@
         },
         {
           "target": "warn",
-          "note": "Careful! Warn someone about something, not \"warn to someone\". Spanish avisar is not advise, and advertir is not advert."
+          "note": "Careful! Warn someone about something, not \"warn to someone\". advertir = warn (advert = anuncio). avisar = warn or let someone know (advise = aconsejar)."
         },
         {
           "target": "convince",
@@ -48,7 +48,7 @@
         },
         {
           "target": "turn out",
-          "note": "Careful! Turn out to be + noun or adjective."
+          "note": "Careful! Turn out to be + noun or adjective. You can also say: It turned out that + sentence."
         }
       ],
       "match": {

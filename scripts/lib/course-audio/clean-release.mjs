@@ -7,8 +7,9 @@
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { CLEANED_AUDIO, COURSE_AUDIO_FOLDER, cleanedFileName } from '../../../lib/curriculum/cleaned-audio.mjs';
-import { AUDIO_BUCKET, TRIAL_PREFIX } from './delete-guard.mjs';
+import { CLEANED_AUDIO, cleanedFileName } from '../../../lib/curriculum/cleaned-audio.mjs';
+import { COURSE_AUDIO, recordingFile } from '../../../lib/curriculum/course-audio-address.mjs';
+import { AUDIO_BUCKET } from './delete-guard.mjs';
 import { checkApprovalTarget, isApprovalBypassRequested } from './environment.mjs';
 import { clientProjectUrl, uploadToBucket } from './publish.mjs';
 import { assertOnline } from './vocab-release.mjs';
@@ -28,7 +29,7 @@ export async function readApprovedCleaned({ name, artifactDir, config = CLEANED_
   const file = cleanedFileName(name);
   const body = await readFile(path.join(artifactDir, file));
   if (sha256(body) !== entry.sha256) throw new Error(`${file} is not the file that was approved`);
-  const response = await fetchImpl(`${COURSE_AUDIO_FOLDER}${name}`, { cache: 'no-store', signal: AbortSignal.timeout(60_000) });
+  const response = await fetchImpl(`${COURSE_AUDIO}${recordingFile(name)}`, { cache: 'no-store', signal: AbortSignal.timeout(60_000) });
   if (!response.ok) throw new Error(`The current ${name} could not be read: HTTP ${response.status}`);
   if (sha256(Buffer.from(await response.arrayBuffer())) !== entry.sourceSha256) {
     throw new Error(`The current ${name} has changed since the cleaned copy was made`);
@@ -46,7 +47,7 @@ export async function releaseCleaned(options) {
   });
   if (!verdict.ok) throw new Error(verdict.reason);
   const { name, sha256: hash, body } = await readApprovedCleaned(options);
-  const url = await uploadToBucket(client, { bucket: AUDIO_BUCKET, key: `${TRIAL_PREFIX}${name}`, contentType: 'audio/mpeg', body });
+  const url = await uploadToBucket(client, { bucket: AUDIO_BUCKET, key: recordingFile(name), contentType: 'audio/mpeg', body, cleaned: options.config });
   const clip = { name, url, sha256: hash };
   await assertOnline(clip, { fetchImpl, wait });
   return clip;

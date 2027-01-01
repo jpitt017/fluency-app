@@ -2,9 +2,10 @@ import 'server-only';
 import { createServerSupabase } from '@/utils/supabase/server';
 import { playedAudioUrl } from './cleaned-audio.mjs';
 import { resolveTrialAudio, type PlayableTrial, type TrialRow } from './listening-audio';
+import { listeningTrack } from './listening-track';
 
 /**
- * Reads the approval state for the Weeks 1–4 listening tracks.
+ * Reads the approval state for the listening tracks.
  *
  * The table holds no learner data and no answer data: one row per week with the
  * uploaded file URLs, the approval flag and the source of the recording. It is
@@ -26,7 +27,7 @@ export async function loadTrialAudioRows(): Promise<TrialRow[]> {
 }
 
 export async function loadPlayableTrialAudio(week: number): Promise<PlayableTrial | null> {
-  const trial = resolveTrialAudio(week, await loadTrialAudioRows());
+  const trial = resolveTrialAudio(week, await loadTrialAudioRows(), listeningTrack(week));
   // A cleaned copy has the same length, so the captions and the saved length still fit.
   return trial && { ...trial, audioUrl: playedAudioUrl(trial.audioUrl) };
 }

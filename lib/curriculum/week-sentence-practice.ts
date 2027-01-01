@@ -1,5 +1,6 @@
 import 'server-only';
 import { createServerSupabase } from '@/utils/supabase/server';
+import { isCourseWeek } from '@/lib/curriculum/course-weeks.mjs';
 import type { GrammarUseItFeedback } from '@/lib/b1b2/grammar-use-it-feedback';
 import type { SentenceFeedback } from '@/lib/b1b2/week-sentence-feedback';
 
@@ -37,7 +38,7 @@ function version(answer: unknown, feedback: unknown, onTarget: unknown): Sentenc
 
 /** Only the signed-in learner's own rows and the selected week are returned. */
 export async function loadWeekSentencePractice(week: number): Promise<SentencePracticeByItem> {
-  if (!Number.isInteger(week) || week < 1 || week > 32) return {};
+  if (!isCourseWeek(week)) return {};
   try {
     const client = await createServerSupabase();
     if (!client) return {};

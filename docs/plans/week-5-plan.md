@@ -128,12 +128,12 @@ word families, linkers, "Words to know" and explained words).
 | delete (v.) | B1 | remove something from a phone or computer | borrar, eliminar | I deleted the message straight away. |
 | install (v.) | B1 | put a program or app on a phone or computer | instalar | I installed the app this morning. |
 | virus (n., computer) | B1 | a program that damages your computer or files | virus (informático) | My laptop is very slow. It might have a virus. |
-| attach (a file) (v.) | B1 | add a file to an email or message | adjuntar | I've attached the photos to this email. |
+| attach (a file) (v.) | B1 | add a file to an email or message | adjuntar (un archivo) | I've attached the photos to this email. |
 | scam (n.) | not listed | a plan to steal your money by lying | estafa | The email was a scam. |
 | trick (n.) | B1 | something you do to make someone believe a lie | truco, engaño | The message was a trick to get my password. |
 | warn (someone about something) (v.) | B1 | tell someone about a danger or problem | avisar, advertir | My bank warned me about fake messages. |
 | convince (v.) | B1 | make someone feel sure that something is true | convencer | He convinced me that the website was safe. |
-| log in (to) (phr. v.) | B2 | enter your account | iniciar sesión, entrar | I can't log in to my account. |
+| log in (to) (phr. v.) | B2 | enter your account | iniciar sesión, entrar (en) | I can't log in to my account. |
 | click on a link (v. phr.) | B1 | press words or a button to open a web page | hacer clic en un enlace | Don't click on a link from a stranger. |
 | switch off (phr. v.) | B1 | stop a machine or light, usually by pressing a button | apagar | Switch off the computer and try again. |
 | run out of (battery) (phr. v.) | B1 | have no more of something | quedarse sin (batería) | My phone ran out of battery on the train. |
@@ -141,7 +141,7 @@ word families, linkers, "Words to know" and explained words).
 | turn out (to be) (phr. v.) | B2 | be something in the end, often as a surprise | resultar (ser) | The strange noise turned out to be the fridge. |
 
 - **Careful:**
-  - *Warn **someone about** something*, not *warn to someone*. Spanish *avisar* is not *advise*, and *advertir* is not *advert*.
+  - *Warn **someone about** something*, not *warn to someone*. *advertir* = *warn* (*advert* = *anuncio*). *avisar* = *warn* or *let someone know* (*advise* = *aconsejar*).
   - *Attach a file **to** an email.* *Run out **of***. *Get rid **of***.
   - *Log in* is two words when it is a verb.
   - *Switch off* can be separated: *switch off the computer, switch it off* (not *switch off it*).
@@ -170,7 +170,7 @@ words, 4 quick word checks, and a reason and quote for every answer.
 ### Reading: "Is this parcel message real?"
 
 - **Type:** online help forum, one post and three replies. This text type is new in the course.
-- **Length:** 270–300 words.
+- **Length:** 311 words (the first plan was 270–300).
 - **Summary:** Nuria gets a text about a parcel. It asks her to pay a small delivery fee today. She *is* waiting for a parcel, so
   it might be real. Three people reply. One thinks it must be a scam because the web address is strange. One says it could be real, and
   tells her how to check. One works in a post office and explains what a real message looks like. Nuria comes back: she contacted the shop,
@@ -214,7 +214,7 @@ Speaking is the most important part of the week, so the grammar, words and texts
 - **On target:** all five points; at least two guesses, each with a reason; at least one thing that someone said or told the learner; at least two Week 5 words.
 - **Correct first:** 1) *must to be*, 2) *mustn't be* for *can't be*, 3) *said me*.
 - **On screen:** "Don't say real passwords, bank details or other people's full names."
-- **Model talk:** 142 words, with 3 short pieces to repeat. All the texts are in [`week-5-speaking-writing.md`](week-5-speaking-writing.md).
+- **Model talk:** 141 words, with 3 short pieces to repeat. All the texts are in [`week-5-speaking-writing.md`](week-5-speaking-writing.md).
 
 ### Discuss and decide (Part 3)
 
@@ -234,7 +234,7 @@ This is different from the Week 5 topic already in the Labs (*choosing a phone f
 
 **Follow-up questions (Part 4, optional):**
 
-1. Why do people believe online scams?
+1. Why is it sometimes difficult to recognise a scam?
 2. Do people today find it hard to switch off their phones?
 3. Should parents check their children's phones?
 4. Who should warn people about new scams: the banks, the police or the news?
@@ -279,7 +279,7 @@ This is different from the Week 5 topic already in the Labs (*choosing a phone f
 | Time | 30 minutes, two drafts |
 | Style | Friendly and clear, not formal |
 | Paired reading | "Is this parcel message real?" (help forum) |
-| Model text | a new post, 171 words, about photos on a phone. The reading is not the model: it is too long, and it has five posts by four people. |
+| Model text | a new post, 177 words, about photos on a phone. The reading is not the model: it is too long, and it has five posts by four people. |
 
 | | What to say | Language (behind "Need help?") |
 | --- | --- | --- |
@@ -350,7 +350,8 @@ again before choosing a number.
 
 6. **PR 6: one content loader.** Done in #250: `lib/curriculum/content/` has one loader for each kind of content. A new `weeks-05-08-*` file is
    added there (`docs/CONTENT_PIPELINE.md` §4.1a). The audio scripts use the loaders too (PR 13).
-7. **PR 7: remove the Week 4 limits.** `participle/mark`, `week-sentence-practice.ts`, `week-speaking-recordings.mjs`, `listening-audio.ts`,
+7. **PR 7: remove the Week 4 limits.** Written; merge it only after 0112 is applied live. The limit is in one place,
+   `lib/curriculum/course-weeks.mjs`. `part3-conversation.ts` keeps its limit until the two-topics problem below is fixed. Places: `participle/mark`, `week-sentence-practice.ts`, `week-speaking-recordings.mjs`, `listening-audio.ts`,
    `learner-grammar.ts`, `curriculum/weeks/[week]/page.tsx` and `part3-conversation.ts`. It goes
    live only after PR 3 is applied. `week/sentence/example` is already done (#246, #249).
 8. **PR 8: Week 5 grammar in the checker.** Done in #254.
@@ -386,7 +387,8 @@ again before choosing a number.
 **E. Audio**
 
 14. **PR 13: audio scripts and delete protection for Weeks 5–32.** Done for recording and delete
-    (`docs/CONTENT_PIPELINE.md` §6, "Recording a later week"). Still open, in a later PR: release, revoke, clean and `say-it-level`.
+    (`docs/CONTENT_PIPELINE.md` §6, "Recording a later week"). Release, revoke, clean and `say-it-level` take any
+    written week too ("Releasing a later week"). `speaking-release` for Week 5 still needs PR 4 first.
 15. Voices, chosen by the owner on 28 and 29 December 2026:
     - Kirsty: Ellie's voice (Jenny, Scottish). A friendly, lively radio presenter.
     - Gareth: Dan's voice (Richard, Welsh). Middle-aged, a little worried, then happy at the end.
@@ -394,7 +396,8 @@ again before choosing a number.
     - Aisha reads the talk, the pieces to repeat, the "Say it" lines and the word cards.
 
     Then record: 1 listening track, 1 model talk, 3 pieces to repeat, about 8 "Say it" clips and 15 word clips.
-16. Listen and approve. Files stay private and unreleased. **Only the owner releases audio**, with the two-key workflow.
+16. Listen and approve. Files stay private and unreleased. The word cards of Week 5 are approved alone, in the entry `"5"`
+    of `word-clips.json`; Weeks 6–8 get their own entry later. **Only the owner releases audio**, with the two-key workflow.
 
 **F. Tests**
 

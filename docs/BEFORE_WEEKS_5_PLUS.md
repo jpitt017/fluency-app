@@ -94,33 +94,23 @@ output first (AGENTS.md), then replace both in one reviewed migration:
 These do not need a migration but must change with the same app deployment, or
 weeks 5+ will quietly behave like an unscheduled week:
 
-- `src/app/api/participle/mark/route.ts` — a Participle-check answer is only
-  stored for weeks 1–4, so history (and therefore next-session verb choice)
-  stops growing outside the pilot weeks.
+- Done, with one limit in `lib/curriculum/course-weeks.mjs`:
+  `src/app/api/participle/mark/route.ts`, `lib/curriculum/week-sentence-practice.ts`,
+  `lib/b1b2/week-speaking-recordings.mjs` (the address rule is the same as in
+  migration 0112), `lib/curriculum/listening-audio.ts`,
+  `lib/curriculum/learner-grammar.ts` and `src/app/curriculum/weeks/[week]/page.tsx`.
+  They must go live only after 0112 is applied.
 - `src/app/api/week/sentence/example/route.ts` — done: the week may be 1–32, and
   the shared check `checkWeekOpen()` decides if it is open.
-- `lib/curriculum/week-sentence-practice.ts` — returns no support for a week
-  above 4.
-- `lib/b1b2/week-speaking-recordings.mjs` — the Storage path pattern is
-  `week-speaking/([1-4])/…` and `week > 4` throws `Weekly recordings cover
-  weeks 1–4.` A widened table with an unchanged path rule would still refuse
-  week 5+ recordings.
-- `lib/curriculum/listening-audio.ts` — play counting and track paths require
-  `1 <= week <= 4`.
-- `lib/curriculum/part3-conversation.ts` — `week <= 4` decides which weeks load their
-  Part 3 discussion.
-- `lib/curriculum/learner-grammar.ts` — `weekNumber <= 4` decides whether "Use
-  it" needs AI support; review it for 5+ rather than widening blindly.
-- `src/app/curriculum/weeks/[week]/page.tsx` — `weekNumber <= 4` gates the
-  listening/reading `inputContent` block, so a week 5+ teacher preview loses
-  those panels silently rather than failing.
+- `lib/curriculum/part3-conversation.ts` and `lab-topic-rotation.mjs` — `week <= 4`
+  stays on purpose. From Week 5 the Labs topic and the week page topic are
+  different but share one saved conversation, so Labs must not show it
+  (`docs/plans/week-5-plan.md`, section 8).
 - `src/app/api/week/sentence/route.ts` and `.../sentence/example/route.ts` —
   both read the course content loaders, so a week 5+ sentence check has no item
   bank behind it until that week's content is added.
-- `scripts/lib/course-audio/speaking-trial.mjs` (`[1, 2, 3, 4]`) and
-  `scripts/lib/course-audio/delete-guard.mjs` (`speaking-week-[1-4]-…`) — the
-  authoring and delete-guard scripts for speaking clips are pinned to the pilot
-  weeks; extend them before generating audio for a new week.
+- `scripts/lib/course-audio/` — done: recording, release, revoke, clean and delete take
+  any written week (`docs/CONTENT_PIPELINE.md` §6).
 
 This section is a convenience list, not the exhaustive one: its items were
 found by grepping the current tree for `1 and 4`, `[1-4]`, `<= 4` and `> 4` near
