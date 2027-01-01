@@ -104,7 +104,7 @@ export default async function AssessmentsPage() {
           <p className="mt-1 max-w-3xl text-sm leading-6 text-stone-600">{descriptor.intro}</p>
         </div>
         <div className="overflow-x-auto rounded-2xl border border-stone-200 bg-white">
-          <table className="w-full min-w-[900px] text-left text-xs">
+          <table className="w-full min-w-[1100px] text-left text-xs">
             <thead className="bg-stone-50 text-[10px] font-bold uppercase tracking-wider text-stone-500">
               <tr>
                 <th className="px-4 py-3">Area &amp; learner question</th>
