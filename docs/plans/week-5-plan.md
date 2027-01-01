@@ -350,7 +350,8 @@ again before choosing a number.
 
 6. **PR 6: one content loader.** Done in #250: `lib/curriculum/content/` has one loader for each kind of content. A new `weeks-05-08-*` file is
    added there (`docs/CONTENT_PIPELINE.md` §4.1a). The audio scripts use the loaders too (PR 13).
-7. **PR 7: remove the Week 4 limits.** `participle/mark`, `week-sentence-practice.ts`, `week-speaking-recordings.mjs`, `listening-audio.ts`,
+7. **PR 7: remove the Week 4 limits.** Written; merge it only after 0112 is applied live. The limit is in one place,
+   `lib/curriculum/course-weeks.mjs`. `part3-conversation.ts` keeps its limit until the two-topics problem below is fixed. Places: `participle/mark`, `week-sentence-practice.ts`, `week-speaking-recordings.mjs`, `listening-audio.ts`,
    `learner-grammar.ts`, `curriculum/weeks/[week]/page.tsx` and `part3-conversation.ts`. It goes
    live only after PR 3 is applied. `week/sentence/example` is already done (#246, #249).
 8. **PR 8: Week 5 grammar in the checker.** Done in #254.
