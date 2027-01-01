@@ -14,7 +14,7 @@ import {
   type WritingWeekGoals,
 } from '@/lib/b1b2/feedback-schema';
 import { proposeWritingFeedback } from '@/lib/b1b2/writing-evaluation';
-import { NoFeedbackError } from '@/lib/b1b2/model-marks.mjs';
+import { MARKS_VERSION, NoFeedbackError } from '@/lib/b1b2/model-marks.mjs';
 import { verifiedWritingFeedback } from '@/lib/b1b2/verify-writing-feedback';
 import { logAiRequest } from '@/lib/b1b2/observability';
 import { providerFailureResponse } from '@/lib/b1b2/provider-failure-response';
@@ -361,6 +361,7 @@ export async function POST(req: NextRequest) {
               errorPatterns: validated.errorPatterns,
               variety,
               areas: validated.areas,
+              marksVersion: MARKS_VERSION,
               wordCount: validated.wordCount,
               contentCappedUnder100: validated.contentCappedUnder100,
               wordCountTip: validated.wordCountTip,
@@ -451,6 +452,7 @@ export async function POST(req: NextRequest) {
         draftProgress: progress,
         errorPatterns: validated.errorPatterns,
         areas: validated.areas,
+        marksVersion: MARKS_VERSION,
         wordCount: validated.wordCount,
         contentCappedUnder100: validated.contentCappedUnder100,
         wordCountTip: validated.wordCountTip,

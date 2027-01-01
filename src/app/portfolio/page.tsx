@@ -5,7 +5,7 @@ import LocalDateTime from '@/components/b1b2/LocalDateTime';
 import { firstTalkCard, savedSpeakingFeedback, savedSpeakingSummary, speakingWorkCards, type SpeakingWorkCard } from '@/lib/curriculum/portfolio-speaking.mjs';
 import { scoreWord } from '@/lib/b1b2/feedback-display.mjs';
 import { ChangedText } from '@/components/labs/WritingFeedbackView';
-import { bandChangeGroups, NOT_SURE_MESSAGE, writingFeedbackDisplay } from '@/lib/b1b2/writing-revision.mjs';
+import { bandChangeGroups, NOT_SURE_MESSAGE, sameMarkingRules, writingFeedbackDisplay } from '@/lib/b1b2/writing-revision.mjs';
 import { filterWritingAdvice, learnerFacingText, specificWritingNextStep } from '@/lib/b1b2/writing-feedback-quality.mjs';
 import { createServerSupabase } from '@/utils/supabase/server';
 import { loadPortfolio, loadInputReflections, type SavedInputReflection, type SavedWriting } from '@/lib/curriculum/work-storage';
@@ -269,7 +269,7 @@ function WritingCard({
     b2Text: b2Text ?? '',
   });
   const closingNote = text(feedback.closingNote);
-  const bandGroups = previous
+  const bandGroups = previous && sameMarkingRules(previous.feedback, feedback)
     ? bandChangeGroups(
         asRecord(previous.feedback).areas as Parameters<typeof bandChangeGroups>[0],
         areas as Parameters<typeof bandChangeGroups>[1],

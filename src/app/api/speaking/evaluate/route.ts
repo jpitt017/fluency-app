@@ -6,7 +6,7 @@ import { requireUploadEpochForFencedRequest } from '@/lib/b1b2/deletion-generati
 import { uploadEpochFailure } from '@/lib/b1b2/data-deleted-elsewhere.mjs';
 import { enforceAiUsage } from '@/lib/b1b2/ai-guard';
 import { persistLearnerErrors } from '@/lib/b1b2/feedback-schema';
-import { NoFeedbackError } from '@/lib/b1b2/model-marks.mjs';
+import { MARKS_VERSION, NoFeedbackError } from '@/lib/b1b2/model-marks.mjs';
 import { evaluateSpeakingTranscript } from '@/lib/b1b2/speaking-evaluation';
 import { buildPart3Feedback, guardPart3Better } from '@/lib/b1b2/part3-feedback.mjs';
 import { NOT_HEARD_MESSAGE, fluencyFromWhisper, soundTips } from '@/lib/b1b2/speaking-feedback.mjs';
@@ -470,6 +470,7 @@ export async function POST(req: NextRequest) {
               corrections: uiCorrections,
               errorPatterns: validated.errorPatterns,
               areas: feedbackAreas,
+              marksVersion: MARKS_VERSION,
               // Part 3 facts and coaching are checked against learner turns;
               // unsupported partner-disagreement claims are never persisted.
               interaction: feedbackInteraction,
