@@ -192,7 +192,7 @@ test('Weeks 1-4 curriculum has Week 3 email+4 notes, Week 4 call for articles, 4
   for (const doc of [assessments.speakingDescriptors, assessments.writingDescriptors]) {
     for (const c of doc.criteria) {
       assert.ok(c.question.endsWith('?'));
-      assert.ok(c.band5 && c.band3 && c.band1);
+      assert.ok(c.band5 && c.band4 && c.band3 && c.band2 && c.band1);
     }
   }
 });

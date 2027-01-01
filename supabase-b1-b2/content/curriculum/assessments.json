@@ -8,33 +8,41 @@
         "key": "content",
         "label": "Content",
         "question": "Did you answer every part of the task?",
-        "band5": "All parts answered clearly with relevant detail. Fits the reader.",
-        "band3": "Most parts answered; one part is thin or missing.",
-        "band1": "Important parts missing or off-topic."
+        "band5": "All parts answered with useful details.",
+        "band4": "All parts answered. One part needs more detail.",
+        "band3": "Most parts answered. One part is missing or very short.",
+        "band2": "Only some parts answered.",
+        "band1": "Important parts are missing, or the text is off the topic."
       },
       {
         "key": "communicative_achievement",
         "label": "Communicative achievement",
         "question": "Does it sound right for your reader?",
-        "band5": "Right tone and format (email, article, story). Holds the reader's interest.",
-        "band3": "Mostly the right tone; format works.",
-        "band1": "Wrong tone or format; hard to read as that text type."
+        "band5": "Right tone and text type (email, article, story) all the way through. Interesting to read.",
+        "band4": "Right tone and text type, with one or two small problems.",
+        "band3": "Mostly the right tone. The text type is clear.",
+        "band2": "The tone or the text type is often wrong.",
+        "band1": "Wrong tone and text type."
       },
       {
         "key": "organisation",
         "label": "Organisation",
         "question": "Is it easy to follow?",
-        "band5": "Clear paragraphs and smooth linking.",
-        "band3": "Grouped ideas and simple linkers, with a few jumps.",
-        "band1": "Little order; few or misused linkers."
+        "band5": "Clear paragraphs. Ideas link smoothly.",
+        "band4": "Clear order and paragraphs. One or two links are missing.",
+        "band3": "Ideas are in groups with simple linkers. There are some jumps.",
+        "band2": "The order is often hard to follow. Few linkers.",
+        "band1": "No clear order."
       },
       {
         "key": "language",
         "label": "Language",
         "question": "Are your grammar and words clear?",
-        "band5": "Good B1+ range; tries the week's grammar; errors don't confuse.",
-        "band3": "Everyday words and simple grammar; some errors, meaning clear.",
-        "band1": "Frequent basic errors sometimes hide the meaning."
+        "band5": "Almost all sentences are correct. Mistakes are rare and small, or happen in harder grammar. Good range of words.",
+        "band4": "Most sentences are correct. There are some mistakes, but basic grammar is usually right. Enough words for the task.",
+        "band3": "Mistakes are common, also in basic grammar, but the meaning is clear. Simple words.",
+        "band2": "Most sentences have a mistake, and the reader sometimes has to guess the meaning.",
+        "band1": "Almost every sentence has mistakes, or there are very few words. The message is hard to follow."
       }
     ],
     "rules": [
@@ -80,18 +88,22 @@
         "label": "Grammar and vocabulary",
         "question": "Did you use clear grammar and the right words?",
         "markedBy": "AI",
-        "band5": "Good everyday vocabulary; tries the week's grammar; errors don't block meaning.",
-        "band3": "Simple grammar and vocabulary; errors are noticeable, main point is clear.",
-        "band1": "Very limited words or frequent errors make the message hard to follow."
+        "band5": "Almost all sentences are correct. Mistakes are rare and small, or happen in harder grammar. Good range of words.",
+        "band4": "Most sentences are correct. There are some mistakes, but basic grammar is usually right. Enough words for the task.",
+        "band3": "Mistakes are common, also in basic grammar, but the meaning is clear. Simple words.",
+        "band2": "Most sentences have a mistake, and the listener sometimes has to guess the meaning.",
+        "band1": "Almost every sentence has mistakes, or there are very few words. The message is hard to follow."
       },
       {
         "key": "discourse_management",
         "label": "Discourse management",
         "question": "Did you speak for long enough and link your ideas?",
         "markedBy": "AI",
-        "band5": "Full answer for the task length, relevant, connected with simple linkers.",
-        "band3": "Answers the prompt but briefly, or repeats a couple of linkers.",
-        "band1": "Very short turns or unconnected fragments."
+        "band5": "Full answer. Ideas are clear, in order and well linked.",
+        "band4": "Full answer with good order. One or two links are missing.",
+        "band3": "Answers the question, but is short or repeats the same linkers.",
+        "band2": "Only part of an answer. Ideas are hard to connect.",
+        "band1": "A few words or separate pieces."
       },
       {
         "key": "pronunciation",
@@ -99,7 +111,9 @@
         "question": "Could people understand you easily?",
         "markedBy": "Teacher only",
         "band5": "Easy to understand throughout; clear stress and endings.",
+        "band4": "Easy to understand, with a few unclear sounds.",
         "band3": "Mostly clear, with occasional effort needed on stress or sounds.",
+        "band2": "The listener often has to work to understand.",
         "band1": "Often hard to understand."
       },
       {
@@ -107,9 +121,11 @@
         "label": "Interactive communication",
         "question": "Did you answer your partner and keep the talk going?",
         "markedBy": "AI in Discuss and decide only",
-        "band5": "Responds to the partner's point, asks back or invites their view, helps reach a choice.",
-        "band3": "Answers what's asked and takes turns, rarely builds on the partner's idea.",
-        "band1": "One-word replies or talks past the partner."
+        "band5": "Answers the partner's ideas, asks questions and helps to reach a choice.",
+        "band4": "Answers the partner's ideas and sometimes asks a question.",
+        "band3": "Answers and takes turns, but rarely uses the partner's ideas.",
+        "band2": "Short answers. The partner does most of the work.",
+        "band1": "One-word answers, or does not answer the partner."
       }
     ],
     "notes": [

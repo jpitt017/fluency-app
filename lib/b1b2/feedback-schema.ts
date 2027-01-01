@@ -158,31 +158,39 @@ export type SpeakingAreaKey = (typeof SPEAKING_AREA_KEYS)[number];
 
 export const WRITING_AREA_SPECS: Record<
   WritingAreaKey,
-  { label: string; band5: string; band3: string; band1: string }
+  { label: string; band5: string; band4: string; band3: string; band2: string; band1: string }
 > = {
   content: {
     label: 'Did you answer the task?',
-    band5: 'All parts answered clearly with relevant detail. Fits the reader.',
-    band3: 'Most parts answered; one part is thin or missing.',
-    band1: 'Important parts missing or off-topic.',
+    band5: 'All parts answered with useful details.',
+    band4: 'All parts answered. One part needs more detail.',
+    band3: 'Most parts answered. One part is missing or very short.',
+    band2: 'Only some parts answered.',
+    band1: 'Important parts are missing, or the text is off the topic.',
   },
   communicative_achievement: {
     label: 'Right style for the reader?',
-    band5: "Right tone and format (email, article, story). Holds the reader's interest.",
-    band3: 'Mostly the right tone; format works.',
-    band1: 'Wrong tone or format; hard to read as that text type.',
+    band5: 'Right tone and text type (email, article, story) all the way through. Interesting to read.',
+    band4: 'Right tone and text type, with one or two small problems.',
+    band3: 'Mostly the right tone. The text type is clear.',
+    band2: 'The tone or the text type is often wrong.',
+    band1: 'Wrong tone and text type.',
   },
   organisation: {
     label: 'Easy to follow?',
-    band5: 'Clear paragraphs and smooth linking.',
-    band3: 'Grouped ideas and simple linkers, with a few jumps.',
-    band1: 'Little order; few or misused linkers.',
+    band5: 'Clear paragraphs. Ideas link smoothly.',
+    band4: 'Clear order and paragraphs. One or two links are missing.',
+    band3: 'Ideas are in groups with simple linkers. There are some jumps.',
+    band2: 'The order is often hard to follow. Few linkers.',
+    band1: 'No clear order.',
   },
   language: {
     label: 'Grammar and words',
-    band5: "Good B1+ range; tries the week's grammar; errors don't confuse.",
-    band3: 'Everyday words and simple grammar; some errors, meaning clear.',
-    band1: 'Frequent basic errors sometimes hide the meaning.',
+    band5: 'Almost all sentences are correct. Mistakes are rare and small, or happen in harder grammar. Good range of words.',
+    band4: 'Most sentences are correct. There are some mistakes, but basic grammar is usually right. Enough words for the task.',
+    band3: 'Mistakes are common, also in basic grammar, but the meaning is clear. Simple words.',
+    band2: 'Most sentences have a mistake, and the reader sometimes has to guess the meaning.',
+    band1: 'Almost every sentence has mistakes, or there are very few words. The message is hard to follow.',
   },
 };
 
@@ -193,7 +201,9 @@ export const SPEAKING_AREA_SPECS: Record<
     question: string;
     markedBy: 'AI' | 'Teacher only' | 'AI in Discuss and decide only';
     band5: string;
+    band4: string;
     band3: string;
+    band2: string;
     band1: string;
   }
 > = {
@@ -201,35 +211,60 @@ export const SPEAKING_AREA_SPECS: Record<
     label: 'Grammar and vocabulary',
     question: 'Did you use clear grammar and the right words?',
     markedBy: 'AI',
-    band5: "Good everyday vocabulary; tries the week's grammar; errors don't block meaning.",
-    band3: 'Simple grammar and vocabulary; errors are noticeable, main point is clear.',
-    band1: 'Very limited words or frequent errors make the message hard to follow.',
+    band5: 'Almost all sentences are correct. Mistakes are rare and small, or happen in harder grammar. Good range of words.',
+    band4: 'Most sentences are correct. There are some mistakes, but basic grammar is usually right. Enough words for the task.',
+    band3: 'Mistakes are common, also in basic grammar, but the meaning is clear. Simple words.',
+    band2: 'Most sentences have a mistake, and the listener sometimes has to guess the meaning.',
+    band1: 'Almost every sentence has mistakes, or there are very few words. The message is hard to follow.',
   },
   discourse_management: {
     label: 'Discourse management',
     question: 'Did you speak for long enough and link your ideas?',
     markedBy: 'AI',
-    band5: 'Full answer for the task length, relevant, connected with simple linkers.',
-    band3: 'Answers the prompt but briefly, or repeats a couple of linkers.',
-    band1: 'Very short turns or unconnected fragments.',
+    band5: 'Full answer. Ideas are clear, in order and well linked.',
+    band4: 'Full answer with good order. One or two links are missing.',
+    band3: 'Answers the question, but is short or repeats the same linkers.',
+    band2: 'Only part of an answer. Ideas are hard to connect.',
+    band1: 'A few words or separate pieces.',
   },
   pronunciation: {
     label: 'Pronunciation',
     question: 'Could people understand you easily?',
     markedBy: 'Teacher only',
     band5: 'Easy to understand throughout; clear stress and endings.',
+    band4: 'Easy to understand, with a few unclear sounds.',
     band3: 'Mostly clear, with occasional effort needed on stress or sounds.',
+    band2: 'The listener often has to work to understand.',
     band1: 'Often hard to understand.',
   },
   interactive_communication: {
     label: 'Interactive communication',
     question: 'Did you answer your partner and keep the talk going?',
     markedBy: 'AI in Discuss and decide only',
-    band5: "Responds to the partner's point, asks back or invites their view, helps reach a choice.",
-    band3: "Answers what's asked and takes turns, rarely builds on the partner's idea.",
-    band1: 'One-word replies or talks past the partner.',
+    band5: "Answers the partner's ideas, asks questions and helps to reach a choice.",
+    band4: "Answers the partner's ideas and sometimes asks a question.",
+    band3: "Answers and takes turns, but rarely uses the partner's ideas.",
+    band2: 'Short answers. The partner does most of the work.',
+    band1: 'One-word answers, or does not answer the partner.',
   },
 };
+
+type Bands = Record<'band5' | 'band4' | 'band3' | 'band2' | 'band1', string>;
+const bandLines = (spec: Bands) => ([5, 4, 3, 2, 1] as const).map((band) => `   - ${band}: ${spec[`band${band}`]}`).join('\n');
+
+/** An example number would pull every mark towards it, so the examples have none. */
+const MARK_EXAMPLE = '"score": "one whole number from 0 to 5, from the band descriptions"';
+const AREA_EXAMPLE = `{ ${MARK_EXAMPLE}, "strength": "One plain B1 sentence.", "improvement": "One plain B1 sentence." }`;
+
+/** How to choose a band: the same rules for speaking and writing. */
+const bandRules = (area: string, person: 'reader' | 'listener') => `HOW TO CHOOSE A BAND:
+- List the corrections first. Then choose each mark from the band descriptions.
+- Choose the band that fits best. Do not choose 4 because you are not sure. Use 0 only when there is no English to mark.
+- For "${area}", judge how often mistakes happen for the length of the answer and how serious they are. Never use a fixed number of mistakes. In a long sentence, judge each part.
+- A mistake is serious when it changes the meaning or is in basic grammar (for example verb forms, plurals, he/she, word order). The same mistake again counts, but less than a different mistake.
+- If the meaning is clear all the way through, do not give "${area}" less than 3 because of the number of mistakes. Give 2 only when the ${person} sometimes has to guess the meaning.
+- A mistake in harder grammar (for example conditionals, the passive, relative clauses, reported speech) counts less than a mistake in basic grammar. Never give a lower mark because the learner tried something difficult.
+- This week's grammar helps, but a strong answer without it can still get 5.`;
 
 export const SHORT_OR_OFF_TOPIC_MESSAGE = 'Try again using this example to help you.';
 
@@ -554,21 +589,13 @@ export function buildWritingSystemPrompt(
 TARGET LEVEL: ${levelFocus}
 Mark the learner's writing on FOUR areas (0 to 5 whole numbers only; NO overall score):
 1. "content" — "${WRITING_AREA_SPECS.content.label}"
-   - 5: ${WRITING_AREA_SPECS.content.band5}
-   - 3: ${WRITING_AREA_SPECS.content.band3}
-   - 1: ${WRITING_AREA_SPECS.content.band1}
+${bandLines(WRITING_AREA_SPECS.content)}
 2. "communicative_achievement" — "${WRITING_AREA_SPECS.communicative_achievement.label}"
-   - 5: ${WRITING_AREA_SPECS.communicative_achievement.band5}
-   - 3: ${WRITING_AREA_SPECS.communicative_achievement.band3}
-   - 1: ${WRITING_AREA_SPECS.communicative_achievement.band1}
+${bandLines(WRITING_AREA_SPECS.communicative_achievement)}
 3. "organisation" — "${WRITING_AREA_SPECS.organisation.label}"
-   - 5: ${WRITING_AREA_SPECS.organisation.band5}
-   - 3: ${WRITING_AREA_SPECS.organisation.band3}
-   - 1: ${WRITING_AREA_SPECS.organisation.band1}
+${bandLines(WRITING_AREA_SPECS.organisation)}
 4. "language" — "${WRITING_AREA_SPECS.language.label}"
-   - 5: ${WRITING_AREA_SPECS.language.band5}
-   - 3: ${WRITING_AREA_SPECS.language.band3}
-   - 1: ${WRITING_AREA_SPECS.language.band1}
+${bandLines(WRITING_AREA_SPECS.language)}
 ${weekChecksBlock}
 
 ${UNTRUSTED_DATA_SYSTEM_RULE}
@@ -576,7 +603,8 @@ ${UNTRUSTED_DATA_SYSTEM_RULE}
 ${writingLevelRules}
 
 FEEDBACK & CORRECTION RULES:
-${STRETCH_MARKING_RULE}- Score each of the four areas independently from its descriptors. CALIBRATION: a short B1 text can be understandable and relevant even with frequent errors. In that case Content, Communicative achievement and Organisation normally sit at 3/5 (or higher if deserved), while Language can be 2/5. Never give every area 1 just because the grammar has errors. Use 1 only when that area's band-1 description is true; a relevant, understandable answer is not off-topic. Reserve 5/5 for consistently accurate, well-controlled writing; do not give 5/5 for a short text with basic errors.
+${STRETCH_MARKING_RULE}- Score each of the four areas independently from its descriptors. CALIBRATION: a short B1 text can be understandable and relevant even with frequent errors. In that case Content, Communicative achievement and Organisation are often 3/5 or higher. Never give every area 1 just because the grammar has errors. Use 1 only when that area's band-1 description is true; a relevant, understandable answer is not off-topic. For Language, 5/5 is for consistently accurate writing, never for a short text with basic errors.
+${bandRules('language', 'reader')}
 - Write every "strength", "improvement", "explanation", and "feedback" in plain B1 English (one short sentence each for "strength" and "improvement"). Avoid generic praise such as "Good effort" or "Well done"; name something specific from the learner's text or leave "feedback" empty.
 - A next step must name the exact word, phrase, change or detail to add. Never say only "check the wording" or "add detail". If you cannot name one, return an empty improvement. Match the text type: do not ask for a greeting or sign-off in a personal story or article.
 - Never tell the learner to add a linker when their text already contains one (for example, "Since then" is already a linker). If sentences run together, ask for full stops and capital letters instead of another linker.
@@ -593,7 +621,7 @@ CONTENT / ORGANISATION MAIN POINT:
 - Organisation actions must name the paragraph move or the basic linking word to use, for example: "Start a new paragraph before 'On Saturday'" or "Use 'however' before the final idea to show contrast." Do not suggest a linker when one is already present.
 - An Organisation point is lower priority than sentence boundaries, verb forms and prepositions. Include it only when fewer than three higher-impact language points apply.
 - At B1/B1+, focus on task completion, paragraphs and basic linkers. At B2, focus on task completion and cohesion across sentences and paragraphs.
-- If Content and Organisation have no real issue, do not invent one; use score 4–5 and an empty improvement where there is no concrete next step.
+- If Content and Organisation have no real issue, do not invent one; choose the band that fits and use an empty improvement where there is no concrete next step.
 
 MAIN POINTS ("corrections"):
 - Return EVERY real language error, with one small item per error, so the server can produce a fully corrected text. Do not stop at three. The server will show at most three teaching points, ranked by impact on meaning: sentence boundaries and full stops first, then verb forms (for example "got used to", "am used to living", "enjoy cooking"), then prepositions (for example "depend on"), then organisation, vocabulary and spelling.
@@ -620,13 +648,6 @@ MAKE IT B2 ("upgrades"):
 Return ONLY valid JSON with this exact structure (no overall score):
 {
   "modelAnswer": ${includeModelAnswer ? '"A comparison model using only the learner’s checked facts and ideas."' : 'null'},
-  "areas": {
-    "content": { "score": 4, "strength": "One plain B1 sentence.", "improvement": "One plain B1 sentence." },
-    "communicative_achievement": { "score": 4, "strength": "One plain B1 sentence.", "improvement": "One plain B1 sentence." },
-    "organisation": { "score": 4, "strength": "One plain B1 sentence.", "improvement": "One plain B1 sentence." },
-    "language": { "score": 4, "strength": "One plain B1 sentence.", "improvement": "One plain B1 sentence." }
-  },
-  "feedback": "1–2 encouraging plain B1 sentences.",
   "corrections": [
     {
       "original": "Exact clause or sentence from the learner's text",
@@ -636,6 +657,13 @@ Return ONLY valid JSON with this exact structure (no overall score):
       "severity": "moderate"
     }
   ],
+  "areas": {
+    "content": ${AREA_EXAMPLE},
+    "communicative_achievement": ${AREA_EXAMPLE},
+    "organisation": ${AREA_EXAMPLE},
+    "language": ${AREA_EXAMPLE}
+  },
+  "feedback": "1–2 encouraging plain B1 sentences.",
   "upgrades": [
     {
       "original": "Exact phrase from the learner's text",
@@ -665,14 +693,12 @@ export function buildSpeakingSystemPrompt(
       ];
   const interactiveBlock = options.includeInteractive
     ? `3. "interactive_communication" — "${SPEAKING_AREA_SPECS.interactive_communication.question}" (0 to 5 whole number)
-   - 5: ${SPEAKING_AREA_SPECS.interactive_communication.band5}
-   - 3: ${SPEAKING_AREA_SPECS.interactive_communication.band3}
-   - 1: ${SPEAKING_AREA_SPECS.interactive_communication.band1}
+${bandLines(SPEAKING_AREA_SPECS.interactive_communication)}
 ${options.optionsList?.length ? `- Discuss-and-decide options: ${options.optionsList.join(' · ')} (${options.decisionTask ?? 'agree on the best choice'})` : ''}`
     : '- Set "interactive_communication": null (only marked in Discuss and decide).';
 
   const interactiveJsonExample = options.includeInteractive
-    ? '{ "score": 4, "strength": "One plain B1 sentence.", "improvement": "One plain B1 sentence." }'
+    ? AREA_EXAMPLE
     : 'null';
 
   // Task 20: Part 3 feedback also states whether the learner asked a follow-up
@@ -721,15 +747,13 @@ ${speakingLevelRules}
 
 AREAS TO MARK (0 to 5 whole numbers; NO overall score, NO pronunciation mark):
 1. "grammar_and_vocabulary" — "${SPEAKING_AREA_SPECS.grammar_and_vocabulary.question}"
-   - 5: ${SPEAKING_AREA_SPECS.grammar_and_vocabulary.band5}
-   - 3: ${SPEAKING_AREA_SPECS.grammar_and_vocabulary.band3}
-   - 1: ${SPEAKING_AREA_SPECS.grammar_and_vocabulary.band1}
+${bandLines(SPEAKING_AREA_SPECS.grammar_and_vocabulary)}
 2. "discourse_management" — "${SPEAKING_AREA_SPECS.discourse_management.question}"
-   - 5: ${SPEAKING_AREA_SPECS.discourse_management.band5}
-   - 3: ${SPEAKING_AREA_SPECS.discourse_management.band3}
-   - 1: ${SPEAKING_AREA_SPECS.discourse_management.band1}
+${bandLines(SPEAKING_AREA_SPECS.discourse_management)}
 ${interactiveBlock}
 ${interactionBlock}
+${bandRules('grammar_and_vocabulary', 'listener')}
+- Words that speech-to-text probably heard wrong are not mistakes and never lower a mark.
 - Write every "strength" and "improvement" as ONE plain B1 sentence in British English. Valid American English and other correct task-fit choices are not errors: never lower a band for them or change them in Better. Optional British or target-language alternatives belong only in task tips.
 
 "YOUR ANSWER, IMPROVED" ("improvedResponse" & "highlights"):
@@ -784,9 +808,18 @@ Return ONLY valid JSON with this exact structure (no overall score, no pronuncia
     { "heard": "TV stroke podcast", "intended": "TV/podcast" }
   ],
   "misheardWords": ["a word that makes no sense here; usually an empty list"],
+  "corrections": [
+    {
+      "original": "Exact quote of the learner's own words from the transcript",
+      "corrected_sentence": "The same words with the smallest fix (<= 20 words)",
+      "error_category": "tense",
+      "explanation": "Plain B1 explanation.",
+      "severity": "moderate"
+    }
+  ],
   "areas": {
-    "grammar_and_vocabulary": { "score": 4, "strength": "One plain B1 sentence.", "improvement": "One plain B1 sentence." },
-    "discourse_management": { "score": 4, "strength": "One plain B1 sentence.", "improvement": "One plain B1 sentence." },
+    "grammar_and_vocabulary": ${AREA_EXAMPLE},
+    "discourse_management": ${AREA_EXAMPLE},
     "interactive_communication": ${interactiveJsonExample}
   },
   "offTopic": false,
@@ -805,15 +838,6 @@ Return ONLY valid JSON with this exact structure (no overall score, no pronuncia
   "strengths": ["1–2 short strengths"],
   "improvements": ["1–2 short improvements"],
   "tips": ["1–2 practical tips"],
-  "corrections": [
-    {
-      "original": "Exact quote of the learner's own words from the transcript",
-      "corrected_sentence": "The same words with the smallest fix (<= 20 words)",
-      "error_category": "tense",
-      "explanation": "Plain B1 explanation.",
-      "severity": "moderate"
-    }
-  ],
   "errorPatterns": ["tense"]
 }`;
 }

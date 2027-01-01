@@ -1,6 +1,7 @@
 // What the checker says and does in Weeks 1–4 (invented sentences only). The
 // result is kept in weeks-01-04-checker.json, taken from main before the Week 5
 // grammar was added, so a later change to Weeks 1–4 cannot go unseen.
+// The speaking and writing prompts are a newer copy: the five agreed bands.
 //
 // To take a new copy after an agreed change (never to make a red test green):
 //   node --conditions=react-server --experimental-strip-types \

@@ -249,13 +249,14 @@ export async function POST(req: NextRequest) {
       paragraphPlan: weekGoals?.paragraphPlan,
     };
 
+    // v15: new bands, and the corrections come before the marks.
     // v14: paragraphs are kept and every pass is in the cached proposals.
     // v12: cache raw model output so every verified fix can be reapplied on a
     // cache hit; teach three points without losing the rest of Corrected.
     const cacheKey = buildEvalCacheKey({
       endpoint: ENDPOINT,
       model: MODEL_ID,
-      prompt: `writing-cambridge-v14|level:${targetLevel}|model:${needsGeneratedModel}|w:${weekNumber ?? ''}|r:${wordRange?.join('-') ?? ''}|${prompt}|${targetKeywords.join(',')}`,
+      prompt: `writing-cambridge-v15|level:${targetLevel}|model:${needsGeneratedModel}|w:${weekNumber ?? ''}|r:${wordRange?.join('-') ?? ''}|${prompt}|${targetKeywords.join(',')}`,
       input: text,
       variety,
     });
