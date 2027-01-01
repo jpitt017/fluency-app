@@ -263,6 +263,8 @@ export async function POST(req: NextRequest) {
 
     let validated: WritingFeedback | null = null;
     let feedbackRaw: unknown = null;
+    // Only a complete answer is ever cached.
+    let proposalsComplete = true;
     const cachedRaw = await readEvalCache<Record<string, unknown>>(supabase, cacheKey);
     if (cachedRaw) {
       try {
@@ -283,9 +285,10 @@ export async function POST(req: NextRequest) {
       completionTokens = proposed.completionTokens;
       if (!proposed.marked) throw new NoFeedbackError();
       feedbackRaw = proposed.raw;
+      proposalsComplete = !proposed.fallbackUsed && !proposed.incomplete;
       validated = validateWritingFeedback(proposed.raw, text, validationOptions);
 
-      if (!proposed.fallbackUsed && !proposed.incomplete) await writeEvalCache(supabase, {
+      if (proposalsComplete) await writeEvalCache(supabase, {
         cacheKey,
         endpoint: ENDPOINT,
         model: MODEL_ID,
@@ -293,7 +296,7 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    const verified = await verifiedWritingFeedback(groq, feedbackRaw, text, validationOptions);
+    const verified = await verifiedWritingFeedback(groq, feedbackRaw, text, validationOptions, { proposalsComplete });
     validated = verified.validated;
     promptTokens += verified.verification.promptTokens;
     completionTokens += verified.verification.completionTokens;

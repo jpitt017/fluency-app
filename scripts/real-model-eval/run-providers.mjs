@@ -254,7 +254,7 @@ export async function runFixture(spec, { provider, verifierProvider, correctionC
         extraPassFailed = true;
       }
     }
-    const checked = await verifiedWritingFeedback(verifierAwareClient, raw, spec.text, options);
+    const checked = await verifiedWritingFeedback(verifierAwareClient, raw, spec.text, options, { proposalsComplete: !extraPassFailed });
     validation = checked.validated;
     Object.assign(verification, checked.verification);
     const candidates = Array.isArray(raw.corrections) ? raw.corrections : [];

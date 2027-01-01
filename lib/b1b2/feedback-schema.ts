@@ -964,6 +964,8 @@ type WritingEdit = CorrectionItem & { at: number; end: number; kind: string; fin
 export const writingEditKey = (item: { original: string; corrected_sentence: string; at?: number }) => `${item.at ?? ''}|${[item.original, item.corrected_sentence]
   .map((value) => String(value ?? '').trim().toLowerCase().replace(/[’]/g, "'").replace(/\s+/g, ' ')).join('\u0000')}`;
 
+export type RefusedWritingEdit = { reason: string; original: string; corrected: string; at?: number; end?: number };
+
 /** Counts and reasons for each sentence; never the learner's words. */
 export type WritingEditTrace = { sentence: number; proposed: number; kept: number; dropped: Record<string, number> }[];
 
@@ -979,6 +981,8 @@ export function validateWritingFeedback(
     /** Phrases copied from Better in Draft 1: never corrected a second time. */
     settledPhrases?: string[];
     onEditTrace?: (trace: WritingEditTrace) => void;
+    /** What the fixed checks removed, and why. Learner words: never log it. */
+    onRefusedEdits?: (refused: RefusedWritingEdit[]) => void;
     /** This week's target grammar text (used to rank main points and B2 upgrades). */
     targetGrammar?: string;
     targetLinkers?: string[];
@@ -1091,6 +1095,7 @@ export function validateWritingFeedback(
     || options.approvedEditKeys.has(writingEditKey(item)));
   options.onSelectedEdits?.(acceptedCorrections);
   options.onEditTrace?.(selected.trace);
+  options.onRefusedEdits?.(selected.rejected);
   const flagged = acceptedCorrections;
   const strengths = checkedWritingStrengths(originalText, options.prompt ?? '', flagged, {
     weekPhrases: options.weekNumber ? [...keyPhrasesForWeek(options.weekNumber), ...planLinesForWeek(options.weekNumber)] : [],
