@@ -72,19 +72,17 @@ export default async function WeekPage({ params }: PageProps) {
   const stage = getStage(week.stage);
   const phase = phaseForWeek(weekNumber);
   const skills = skillLevelsForWeek(weekNumber);
-  const inputContent = weekNumber <= 4
-    ? Object.fromEntries(
-        (['listening', 'reading'] as const).map((mode) => {
-          const { weeks: _weeks, ...spec } = curriculumDetails[mode];
-          void _weeks;
-          const content = curriculumDetails[mode].weeks.find((item) => item.week === weekNumber);
-          return [mode, { spec, content }];
-        }),
-      ) as {
-        listening: { spec: Omit<(typeof curriculumDetails)['listening'], 'weeks'>; content: (typeof curriculumDetails)['listening']['weeks'][number] };
-        reading: { spec: Omit<(typeof curriculumDetails)['reading'], 'weeks'>; content: (typeof curriculumDetails)['reading']['weeks'][number] };
-      }
-    : undefined;
+  const inputContent = Object.fromEntries(
+    (['listening', 'reading'] as const).map((mode) => {
+      const { weeks: _weeks, ...spec } = curriculumDetails[mode];
+      void _weeks;
+      const content = curriculumDetails[mode].weeks.find((item) => item.week === weekNumber);
+      return [mode, { spec, content }];
+    }),
+  ) as {
+    listening: { spec: Omit<(typeof curriculumDetails)['listening'], 'weeks'>; content: (typeof curriculumDetails)['listening']['weeks'][number] };
+    reading: { spec: Omit<(typeof curriculumDetails)['reading'], 'weeks'>; content: (typeof curriculumDetails)['reading']['weeks'][number] };
+  };
   const checkpoint = checkpointAfterWeek(weekNumber);
   const previousWeek = weeks.find((item) => item.number === weekNumber - 1);
   const nextWeek = weeks.find((item) => item.number === weekNumber + 1);
@@ -236,7 +234,7 @@ export default async function WeekPage({ params }: PageProps) {
         </section>
       )}
 
-      {weekDetail && inputContent?.listening.content && inputContent.reading.content && (
+      {weekDetail && inputContent.listening.content && inputContent.reading.content && (
           <WeekDetailPanel
             detail={weekDetail}
             checkpointFocus={checkpoint?.number === 1 ? weekDetail.checkpoint1.focus : undefined}

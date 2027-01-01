@@ -18,6 +18,7 @@ export default function InputSpec({
   const Icon = mode === 'listening' ? Headphones : BookOpenText;
   const steps = ['All', ...new Set(content.questions.map((question) => question.step))];
   const visible = step === 'All' ? content.questions : content.questions.filter((question) => question.step === step);
+  const firstWeek = Math.floor((content.week - 1) / 4) * 4 + 1;
   const stock = spec.extensive.stock.find((row) => row.week === content.week);
 
   return (
@@ -120,7 +121,7 @@ export default function InputSpec({
         <strong className="font-semibold text-stone-900">Respond:</strong> {content.respond}
       </p>
       <p className="text-[10px] leading-5 text-stone-500">
-        Sourced from the Weeks 1–4 {mode} brief · pilot draft pending a second-teacher review.
+        Sourced from the Weeks {firstWeek}–{firstWeek + 3} {mode} brief · pilot draft pending a second-teacher review.
       </p>
     </section>
   );

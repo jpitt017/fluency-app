@@ -450,7 +450,7 @@ learner:
 | ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **unit tests** with a fake Supabase client                 | `resolveTrialAudio()`, `releaseTrial()`, `assertNotReleased()` and the delete guards, with no project involved. This is the default and covers almost everything. |
 | **a preview / branch database**                            | a real `listening_audio_trials` table to release against, with the pipeline pointed at that URL                                                                   |
-| **a fake week number learners cannot open** (e.g. week 31) | the row really becomes `released = true`, but no page path can show it: only Weeks 1–4 are scheduled, and `resolveTrialAudio()` fails closed for anything else    |
+| **a fake week number learners cannot open** (e.g. week 31) | the row really becomes `released = true`, but no page path can show it: only a week with a listening script has a track, and `resolveTrialAudio()` fails closed for any other week. Week 5 has a script, so never use it for this |
 
 Verifying a _guard_ — "does delete refuse a released week?" — never needs a
 production release at all: pass the guard a row that says `released: true` and

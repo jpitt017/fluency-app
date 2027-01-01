@@ -17,6 +17,7 @@ import {
   weekSpeakingRecordingHref,
   weekSpeakingRecordingPath,
 } from '../../lib/b1b2/week-speaking-recordings.mjs';
+import { COURSE_WEEK_PATTERN } from '../../lib/curriculum/course-weeks.mjs';
 
 const USER_ID = '11111111-1111-4111-8111-111111111111';
 const OTHER_USER_ID = '22222222-2222-4222-8222-222222222222';
@@ -46,7 +47,7 @@ test('invalid or foreign recording paths are rejected', () => {
     null,
     `not-a-uuid/week-speaking/2/${ATTEMPT_ID}/take-1.webm`,
     `${USER_ID}/other/2/${ATTEMPT_ID}/take-1.webm`,
-    `${USER_ID}/week-speaking/9/${ATTEMPT_ID}/take-1.webm`,
+    `${USER_ID}/week-speaking/33/${ATTEMPT_ID}/take-1.webm`,
     `${USER_ID}/week-speaking/2/${ATTEMPT_ID}/take-3.webm`,
     `${USER_ID}/week-speaking/2/${ATTEMPT_ID}/take-1.exe`,
     `${USER_ID}/week-speaking/2/${ATTEMPT_ID}/../take-1.webm`,
@@ -59,9 +60,37 @@ test('invalid or foreign recording paths are rejected', () => {
   assert.throws(() => weekSpeakingRecordingPath({
     userId: 'not-a-uuid', weekNumber: 1, attemptId: ATTEMPT_ID, takeNumber: 1,
   }), TypeError);
-  assert.throws(() => weekSpeakingRecordingPath({
-    userId: USER_ID, weekNumber: 5, attemptId: ATTEMPT_ID, takeNumber: 1,
-  }), TypeError);
+});
+
+test('recording addresses are for Weeks 1-32, the same as the database rule of 0112', () => {
+  const migration = readFileSync('supabase-b1-b2/migrations/0112_week_limits_1_32.sql', 'utf8');
+  assert.ok(migration.includes(`'/(${COURSE_WEEK_PATTERN})/'`), 'the app and the database have the same pattern');
+
+  const older = (week) => `${USER_ID}/week-speaking/${week}/${ATTEMPT_ID}/take-1.webm`;
+  const take = (week) => `${USER_ID}/week-speaking/${week}/${ATTEMPT_ID}/recording-${OTHER_USER_ID}.webm`;
+  for (let week = 0; week <= 330; week += 1) {
+    const expected = week >= 1 && week <= 32 ? week : undefined;
+    assert.equal(parseWeekSpeakingRecordingPath(older(week))?.weekNumber, expected, `Week ${week}`);
+    assert.equal(parseWeekSpeakingTakePath(take(week))?.weekNumber, expected, `Week ${week}`);
+  }
+  for (const week of ['', '05', '01', '5a', '1/2', '-1', '4.0', '032']) {
+    assert.equal(parseWeekSpeakingRecordingPath(older(week)), null, week);
+    assert.equal(parseWeekSpeakingTakePath(take(week)), null, week);
+  }
+
+  const build = (weekNumber) => weekSpeakingRecordingPath({ userId: USER_ID, weekNumber, attemptId: ATTEMPT_ID, takeNumber: 1 });
+  for (const week of [1, 4, 5, 32]) assert.equal(build(week), older(week));
+  for (const week of [0, 33, -1, 1.5, null, undefined, 'five']) assert.throws(() => build(week), TypeError, String(week));
+});
+
+test('a Week 5 or Week 32 recording gets its own playback link, and Week 33 gets none', () => {
+  const row = (week) => ({
+    id: OTHER_USER_ID, attempt_id: ATTEMPT_ID, user_id: USER_ID, week_number: week, sequence: 1, kind: 'first', status: 'ready',
+    recording_path: `${USER_ID}/week-speaking/${week}/${ATTEMPT_ID}/recording-${OTHER_USER_ID}.webm`,
+  });
+  for (const week of [1, 4, 5, 32]) assert.equal(weekSpeakingTakeRecording(row(week))?.label, `Week ${week} · First recording · version 1`);
+  assert.equal(weekSpeakingTakeRecording(row(33)), null);
+  assert.equal(weekSpeakingTakeRecording({ ...row(5), week_number: 4 }), null, 'the address and the row must name the same week');
 });
 
 test('the page projection has playback links, never Storage keys or signed URLs', () => {

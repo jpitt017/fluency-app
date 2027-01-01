@@ -4,6 +4,7 @@ import type { ParticipleCardType } from '@/lib/curriculum/participle-practice.mj
 import { ensureParticipleReviewCard } from '@/lib/curriculum/participle-review-card.mjs';
 import { markParticipleFix } from '@/lib/curriculum/participle-open-answer';
 import { participleFor } from '@/lib/curriculum/past-participles.mjs';
+import { isCourseWeek } from '@/lib/curriculum/course-weeks.mjs';
 import { checkWeekOpen } from '@/lib/curriculum/week-access';
 import { createServerSupabase } from '@/utils/supabase/server';
 import { createAdminSupabase } from '@/utils/supabase/admin';
@@ -19,7 +20,7 @@ import { createAdminSupabase } from '@/utils/supabase/admin';
  * the word rules cannot decide goes to the shared AI check (markParticipleFix).
  *
  * Signed-in learners get each check saved like any other grammar attempt
- * (weeks 1–4, the existing table — no new schema), and a final wrong answer
+ * (the existing table — no new schema), and a final wrong answer
  * creates the verb's one Review card, capped at three new cards per
  * session. Signed-out learners can still practise in Labs: the mark is
  * returned but nothing is saved.
@@ -85,9 +86,9 @@ export async function POST(request: Request) {
   try {
     const admin = user ? createAdminSupabase() : null;
     if (user && admin) {
-      // week_grammar_attempts only accepts weeks 1–4 (its check constraint);
-      // outside that range the mark still counts, it just is not stored here.
-      if (week !== null && week >= 1 && week <= 4) {
+      // Labs practice without a week is marked, but not stored here. A week has
+      // passed checkWeekOpen() above, so a closed week never gets this far.
+      if (isCourseWeek(week)) {
         const { error } = await admin.from('week_grammar_attempts').insert({
           user_id: user.id,
           week_number: week,

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
+import * as courseWeeks from '../../lib/curriculum/course-weeks.mjs';
 
 const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
 function setup({ signedIn = true, rows = [], error = null } = {}) {
@@ -25,6 +26,7 @@ function setup({ signedIn = true, rows = [], error = null } = {}) {
   runInNewContext(js, { exports, console: { error() {} }, require(name) {
     if (name === 'server-only') return {};
     if (name === '@/utils/supabase/server') return { createServerSupabase: async () => client };
+    if (name === '@/lib/curriculum/course-weeks.mjs') return courseWeeks;
     throw new Error(name);
   } });
   return { ...exports, filters, get queries() { return queries; } };
@@ -53,13 +55,24 @@ test('loading restores both versions and a failed draft, scoped to the signed-in
   assert.deepEqual(api.filters, [['user_id', 'owner'], ['week_number', 1]]);
 });
 
+test('saved sentences load for Weeks 1, 4, 5 and 32, each with its own week only', async () => {
+  const weeks = [1, 4, 5, 32];
+  const rows = [...weeks, 33].map((week) => row('owner', week, `W${week}-U1`, version(`Week ${week}.`, `Week ${week}.`)));
+  for (const week of weeks) {
+    const result = await setup({ rows }).loadWeekSentencePractice(week);
+    assert.deepEqual(Object.keys(result), [`W${week}-U1`]);
+    assert.equal(result[`W${week}-U1`].first.answer, `Week ${week}.`);
+  }
+  assert.deepEqual(Object.keys(await setup({ rows }).loadWeekSentencePractice(33)), []);
+});
+
 test('guests, invalid weeks and failed reads reveal no saved work', async () => {
   const guest = setup({ signedIn: false, rows: [row('owner', 1, 'W1-U1', version('A.', 'A.'))] });
   assert.deepEqual(Object.keys(await guest.loadWeekSentencePractice(1)), []);
   assert.equal(guest.queries, 0);
   const invalid = setup();
   assert.deepEqual(Object.keys(await invalid.loadWeekSentencePractice(0)), []);
-  assert.deepEqual(Object.keys(await invalid.loadWeekSentencePractice(5)), []);
+  assert.deepEqual(Object.keys(await invalid.loadWeekSentencePractice(33)), []);
   assert.equal(invalid.queries, 0);
   const unavailable = setup({ error: { message: 'unavailable' } });
   assert.deepEqual(Object.keys(await unavailable.loadWeekSentencePractice(1)), []);

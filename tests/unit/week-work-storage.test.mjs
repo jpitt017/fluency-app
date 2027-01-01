@@ -37,8 +37,13 @@ writeFileSync(
   readFileSync(new URL('../../lib/b1b2/week-speaking-checks.mjs', import.meta.url), 'utf8'),
 );
 writeFileSync(
+  join(dir, 'course-weeks.mjs'),
+  readFileSync(new URL('../../lib/curriculum/course-weeks.mjs', import.meta.url), 'utf8'),
+);
+writeFileSync(
   join(dir, 'week-speaking-recordings.mjs'),
-  readFileSync(new URL('../../lib/b1b2/week-speaking-recordings.mjs', import.meta.url), 'utf8'),
+  readFileSync(new URL('../../lib/b1b2/week-speaking-recordings.mjs', import.meta.url), 'utf8')
+    .replace("from '../curriculum/course-weeks.mjs'", "from './course-weeks.mjs'"),
 );
 
 // The module under test is `server-only` TypeScript. Compile it with the real

@@ -1,12 +1,14 @@
+import { isCourseWeek } from './course-weeks.mjs';
+
 /**
- * Weeks 1–4 listening audio: which track a learner may hear, and how to
- * describe it.
+ * Listening audio: which track a learner may hear, and how to describe it.
  *
- * Real voice actors are the plan for these four tracks. Until those recordings
+ * Real voice actors are the plan for the four tracks listed here. The tracks of
+ * later weeks are in listening-track.ts, on the server only. Until those recordings
  * exist, approved weeks play a synthetic (AI) trial recording. Two rules keep
  * that honest and reversible:
  *
- * 1. A track plays only when it is scheduled here AND its
+ * 1. A track plays only when its week has one AND its
  *    `listening_audio_trials` row is `released`. Every row starts
  *    `unreleased`, so shipping this code plays nothing.
  * 2. The label always says the voice is synthetic, as the listening
@@ -32,6 +34,9 @@ export interface TrialTrack {
   seconds: number;
   hosts: readonly TrialSpeaker[];
 }
+
+/** What the page needs to know about a track of any week. */
+export type ListeningTrack = Pick<TrialTrack, 'week' | 'hosts'>;
 
 /** Mirrors the four authored listening scripts in weeks-01-04-details.json. */
 export const TRIAL_TRACKS: readonly TrialTrack[] = [
@@ -72,17 +77,20 @@ export const TRIAL_TRACKS: readonly TrialTrack[] = [
 
 export const TRIAL_WEEKS: readonly number[] = TRIAL_TRACKS.map((track) => track.week);
 
+/** The folder of a week's group of four: Week 5 is in "weeks-05-08/ai-trial/". */
+function trialFolder(week: number): string {
+  if (!isCourseWeek(week)) throw new RangeError('The course has Weeks 1 to 32.');
+  const first = Math.floor((week - 1) / 4) * 4 + 1;
+  return `weeks-${[first, first + 3].map((number) => String(number).padStart(2, '0')).join('-')}/ai-trial/`;
+}
+
 /** Storage keys inside the public `course-audio` bucket. Derived, never user input. */
 export function trialAudioKey(week: number): string {
-  return `weeks-01-04/ai-trial/week-${week}-listening.mp3`;
+  return `${trialFolder(week)}week-${week}-listening.mp3`;
 }
 
 export function trialCaptionsKey(week: number): string {
-  return `weeks-01-04/ai-trial/week-${week}-listening.vtt`;
-}
-
-export function isTrialWeek(week: number): boolean {
-  return TRIAL_WEEKS.includes(week);
+  return `${trialFolder(week)}week-${week}-listening.vtt`;
 }
 
 export function trialTrack(week: number): TrialTrack | null {
@@ -90,8 +98,8 @@ export function trialTrack(week: number): TrialTrack | null {
 }
 
 /** "Host (southern English) · Ellie (Scottish)" — accent metadata for learners. */
-export function describeTrialSpeakers(week: number): string | null {
-  const hosts = trialTrack(week)?.hosts;
+export function describeTrialSpeakers(track: ListeningTrack | null): string | null {
+  const hosts = track?.hosts;
   if (!hosts?.length) return null;
   return hosts.map((host) => `${host.speaker} (${host.accent})`).join(' · ');
 }
@@ -128,13 +136,20 @@ export interface PlayableTrial {
 export const TRIAL_PLAYS_SUGGESTED = 2;
 
 /**
- * Fails closed. A week with no scheduled trial, a missing row, a row that is
+ * Fails closed. A week with no track, a missing row, a row that is
  * still `unreleased`, a row that is not the AI trial, or a row without an
  * uploaded `audio_url` all return null, so the page keeps saying
  * "Audio coming soon." instead of leaking an unapproved recording.
+ *
+ * `track` is the week's own track: listeningTrack() gives it for every week.
+ * Without it, only the four tracks listed here are known.
  */
-export function resolveTrialAudio(week: number, rows: readonly TrialRow[] | null | undefined): PlayableTrial | null {
-  if (!isTrialWeek(week)) return null;
+export function resolveTrialAudio(
+  week: number,
+  rows: readonly TrialRow[] | null | undefined,
+  track: ListeningTrack | null = trialTrack(week),
+): PlayableTrial | null {
+  if (!isCourseWeek(week) || track?.week !== week) return null;
   const row = rows?.find((item) => item.week === week);
   if (!row) return null;
   if (row.source !== AI_TRIAL_SOURCE) return null;
@@ -146,7 +161,7 @@ export function resolveTrialAudio(week: number, rows: readonly TrialRow[] | null
     audioUrl,
     captionsUrl: row.captions_url?.trim() || null,
     label: AI_TRIAL_LABEL,
-    speakers: describeTrialSpeakers(week),
+    speakers: describeTrialSpeakers(track),
     durationSeconds: Math.max(0, Number(row.duration_seconds) || 0),
     playsSuggested: TRIAL_PLAYS_SUGGESTED,
   };
@@ -176,7 +191,7 @@ export function playsUsed(raw: string | null | undefined): number {
 /** A play is worth reporting to the teacher only when it is a real number in range. */
 export function isReportablePlay(week: unknown, count: unknown): boolean {
   return (
-    Number.isInteger(week) && (week as number) >= 1 && (week as number) <= 4 &&
+    isCourseWeek(week) &&
     Number.isInteger(count) && (count as number) >= 1 && (count as number) <= PLAYS_COUNT_MAX
   );
 }

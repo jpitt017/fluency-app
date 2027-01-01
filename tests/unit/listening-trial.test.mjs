@@ -9,12 +9,13 @@ import {
   TRIAL_WEEKS,
   isReportablePlay,
   describeTrialSpeakers,
-  isTrialWeek,
   playsUsed,
   resolveTrialAudio,
   trialAudioKey,
   trialCaptionsKey,
+  trialTrack,
 } from '../../lib/curriculum/listening-audio.ts';
+import { trialObjectKeys } from '../../scripts/lib/course-audio/delete-guard.mjs';
 
 const details = JSON.parse(
   readFileSync(new URL('../../supabase-b1-b2/content/curriculum/weeks-01-04-details.json', import.meta.url)),
@@ -88,9 +89,15 @@ test('resolveTrialAudio fails closed on every unexpected shape', () => {
 test('trial storage keys are fixed, never built from input', () => {
   assert.equal(trialAudioKey(1), 'weeks-01-04/ai-trial/week-1-listening.mp3');
   assert.equal(trialCaptionsKey(4), 'weeks-01-04/ai-trial/week-4-listening.vtt');
-  assert.equal(isTrialWeek(4), true);
-  assert.equal(isTrialWeek(5), false);
-  assert.equal(describeTrialSpeakers(4), 'Joanne (Yorkshire)');
+  // Each group of four weeks has its own folder, the same as in the audio scripts.
+  for (let week = 1; week <= 32; week += 1) {
+    assert.deepEqual([trialAudioKey(week), trialCaptionsKey(week)], trialObjectKeys(week));
+  }
+  assert.equal(trialAudioKey(5), 'weeks-05-08/ai-trial/week-5-listening.mp3');
+  assert.equal(trialAudioKey(32), 'weeks-29-32/ai-trial/week-32-listening.mp3');
+  for (const week of [0, 33]) assert.throws(() => trialAudioKey(week), RangeError);
+  assert.equal(describeTrialSpeakers(trialTrack(4)), 'Joanne (Yorkshire)');
+  assert.equal(describeTrialSpeakers(trialTrack(5)), null, 'a later week is not in this list, which is also in the browser');
 });
 
 test('two listens is guidance, not a limit: the counter keeps counting', () => {
@@ -127,7 +134,9 @@ test('only a sane play report reaches the server', () => {
   assert.equal(isReportablePlay(1, 1), true);
   assert.equal(isReportablePlay(4, 12), true);
   assert.equal(isReportablePlay(1, 0), false, 'a play count starts at 1');
-  assert.equal(isReportablePlay(5, 1), false, 'there is no Week 5 track');
+  assert.equal(isReportablePlay(5, 1), true);
+  assert.equal(isReportablePlay(32, 1), true);
+  assert.equal(isReportablePlay(33, 1), false, 'the course has 32 weeks');
   assert.equal(isReportablePlay(0, 1), false);
   assert.equal(isReportablePlay(1, -2), false);
   assert.equal(isReportablePlay(1, 1.5), false, 'counts are whole numbers');
