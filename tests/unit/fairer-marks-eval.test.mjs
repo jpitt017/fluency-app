@@ -7,11 +7,21 @@ import { MARKS_ANSWERS } from '../../scripts/real-model-eval/marks-answers.mjs';
 import { BUDGET_USD, runMarks } from '../../scripts/real-model-eval/marks.mjs';
 
 const pacing = { wait: async () => {} };
-const usage = { prompt_tokens: 5000, completion_tokens: 2500 };
+const usage = { prompt_tokens: 3000, completion_tokens: 1500 };
 const reply = (content, finish_reason = 'stop') => ({ choices: [{ message: { content: typeof content === 'string' ? content : JSON.stringify(content) }, finish_reason }], usage });
 const KEYS = ['grammar_and_vocabulary', 'discourse_management', 'content', 'communicative_achievement', 'organisation', 'language'];
 const areas = (grammar, other = 4) => Object.fromEntries(KEYS.map((key) => [key, { score: /grammar|language/.test(key) ? grammar : other, strength: 'Clear.', improvement: '' }]));
 const answerOf = ({ messages }) => MARKS_ANSWERS.find((item) => messages[1].content.includes(item.text));
+const isMarking = ({ messages }) => messages[0].content.includes('"areas": {') || messages[0].content.includes('Mark ONLY the areas below');
+const isSecondCheck = ({ messages }) => messages[0].content.startsWith('You are an independent English correction verifier');
+const secondCheck = (verdict) => (params) => {
+  const { edits } = JSON.parse(params.messages[1].content.slice(params.messages[1].content.indexOf('\n') + 1));
+  return reply({ edits: edits.map((edit) => ({ id: edit.id, ...verdict(edit) })) });
+};
+const approve = secondCheck(() => ({ original_correct: 'no', corrected_correct: 'yes', same_meaning: 'yes' }));
+const EIGHT = [['I use to spend', 'I used to spend'], ["I didn't saw", "I didn't see"], ['my wife finded', 'my wife found'], ["we didn't knew", "we didn't know"],
+  ['he missed to his friends', 'he missed his friends'], ['we have make', 'we have made'], ['My childrens play', 'My children play'], ['I am more calm', 'I am calmer']]
+  .map(([original, corrected_sentence]) => ({ original, corrected_sentence, error_category: 'tense', explanation: 'Use the correct form of the word here.', severity: 'moderate' }));
 const FAIR = { weak: 2, middle: 3, strong: 5 };
 /** Groq with fair marks. `change(answer, call)` can give another grammar mark. */
 const fakeGroq = (change = () => undefined) => {
@@ -19,9 +29,11 @@ const fakeGroq = (change = () => undefined) => {
   const create = async (params) => {
     calls.push(params);
     const answer = answerOf(params);
+    if (isSecondCheck(params)) return approve(params);
+    if (!isMarking(params)) return reply({ corrections: [] });
     assert.ok(answer, 'only the eight invented answers are sent');
-    const mark = change(answer, calls.filter((call) => answerOf(call) === answer).length);
-    return reply({ corrections: [], areas: areas(mark === undefined ? FAIR[answer.level] : mark) });
+    const mark = change(answer, calls.filter((call) => isMarking(call) && answerOf(call) === answer).length);
+    return reply({ corrections: answer.id === 'writing-middle' ? EIGHT : [], areas: areas(mark === undefined ? FAIR[answer.level] : mark) });
   };
   return { create, calls };
 };
@@ -40,16 +52,20 @@ test('the eight answers: four talks, four texts, and a real number of mistakes',
   }
 });
 
-test('fair marks pass, only the marking is paid for, and the tokens are in the report', async () => {
+test('fair marks pass, writing gets every check, and the tokens are in the report', async () => {
   for (const runs of [1, 3]) {
     const groq = fakeGroq();
     const result = await runMarks({ create: groq.create, runs, pacing });
     assert.deepEqual(result.problems, []);
     assert.equal(result.passed, true);
-    assert.equal(groq.calls.length, 8 * runs);
+    assert.equal(groq.calls.filter(isMarking).length, 8 * runs);
+    // And 7 more for the texts: 4 sentence checks, 1 check of the week's grammar,
+    // and the second check for the 2 texts with corrections.
+    const requests = 15 * runs;
+    assert.equal(groq.calls.length, requests);
     assert.ok(groq.calls.every((call) => call.model === 'openai/gpt-oss-120b'));
-    assert.match(result.report, new RegExp(`\\| openai/gpt-oss-120b \\| ${8 * runs} \\| ${40000 * runs} \\| ${20000 * runs} \\|`));
-    assert.match(result.report, new RegExp(`Total: ${60000 * runs} tokens`));
+    assert.match(result.report, new RegExp(`\\| openai/gpt-oss-120b \\| ${requests} \\| ${3000 * requests} \\| ${1500 * requests} \\|`));
+    assert.match(result.report, new RegExp(`Total: ${4500 * requests} tokens`));
   }
 });
 
@@ -63,9 +79,30 @@ test('the middle talk: 3 in at least 2 of 3 runs, and never 4 or 5', async () =>
 test('weak and strong answers, and big changes between runs, are reported', async () => {
   const run = (change, runs = 3) => runMarks({ runs, pacing, create: fakeGroq(change).create });
   assert.match((await run((answer) => (answer.level === 'weak' ? 3 : undefined))).problems.join(), /speaking-weak: should get 1 or 2/);
-  assert.match((await run((answer) => (answer.id === 'writing-strong-harder' ? 3 : undefined))).problems.join(), /writing-strong-harder: should get 4 or 5/);
+  assert.match((await run((answer) => (answer.id === 'writing-strong-harder' ? 2 : undefined))).problems.join(), /writing-strong-harder: should get 4 or 5/);
   assert.match((await run((answer) => (answer.level === 'strong' ? 4 : undefined))).problems.join(), /speaking: no strong answer gets a 5/);
   assert.match((await run((answer, call) => (answer.id === 'speaking-strong' && call === 1 ? 3 : undefined))).problems.join(), /changes by more than 1 between runs/);
+});
+
+test('writing is judged on the final mark, with the first mark beside it', async () => {
+  const ai = (answer) => (answer.skill === 'writing' && answer.level === 'strong' ? 4 : undefined);
+  const result = await runMarks({ pacing, create: fakeGroq(ai).create });
+  const row = result.rows.find((item) => item.id === 'writing-strong');
+  assert.deepEqual([row.firstGrammar, row.marks.language, row.checksFinished], [4, 5, true]);
+  assert.deepEqual(result.problems, []);
+  assert.match(result.report, /\| writing-strong \| 1 \| 5 \| 4 \|/);
+  assert.match(result.report, /\| writing-middle \| 1 \| 3 \| 3 \|/);
+  // A check that fails leaves the first mark, and the report says why.
+  const fake = fakeGroq(ai);
+  const broken = await runMarks({ pacing: { ...pacing, maxRetries: 0 }, create: async (params) => {
+    if (!isMarking(params) && !isSecondCheck(params)) throw Object.assign(new Error('down'), { status: 500 });
+    return fake.create(params);
+  } });
+  assert.equal(broken.rows.find((item) => item.id === 'writing-strong').marks.language, 4);
+  assert.match(broken.report, /a check did not finish/);
+  assert.match(broken.problems.join(), /writing: no strong answer gets a 5/);
+  // Speaking is judged as before, on the AI's own mark.
+  assert.ok(result.rows.filter((item) => item.skill === 'speaking').every((item) => item.firstGrammar === item.marks.grammar_and_vocabulary));
 });
 
 test('a missing mark is counted, asked for once more, and never read as a mark', async () => {
@@ -91,19 +128,18 @@ test('the report lists the raw corrections for the strong answers, and what the 
       row('I had never lived abroad before', 'I had never lived abroad before', 'tense'),
     ],
     'speaking-strong-harder': [row('I would never open the shop', 'I would never have opened the shop', 'tense')],
+    'writing-middle': EIGHT,
     'writing-weak': [row('My change was the work', 'My change was my work', 'article')],
   };
   const make = (verdict) => async (params) => {
-    if (params.messages[0].content.startsWith('You are an independent English correction verifier')) {
-      const { edits } = JSON.parse(params.messages[1].content.slice(params.messages[1].content.indexOf('\n') + 1));
-      return reply({ edits: edits.map((edit) => ({ id: edit.id, ...verdict(edit) })) });
-    }
+    if (isSecondCheck(params)) return secondCheck(verdict)(params);
+    if (!isMarking(params)) return reply({ corrections: [] });
     const answer = answerOf(params);
     return reply({ corrections: given[answer.id] ?? [], areas: areas(FAIR[answer.level]) });
   };
   const yes = { original_correct: 'no', corrected_correct: 'yes', same_meaning: 'yes' };
   const no = { original_correct: 'yes', corrected_correct: 'no', same_meaning: 'yes' };
-  const result = await runMarks({ pacing, create: make(({ original }) => (/would|open/.test(original) ? yes : no)) });
+  const result = await runMarks({ pacing, create: make(({ original }) => (/lett?ing|let\b/.test(original) ? no : yes)) });
   const list = result.rows.find((item) => item.id === 'writing-strong-harder').correctionList;
   assert.deepEqual(list.map(({ original, corrected, category }) => [original, corrected, category]), given['writing-strong-harder'].map((item) => [item.original, item.corrected_sentence, item.error_category]), 'raw, word for word');
   assert.equal(list[0].result, 'the learner would see it');
@@ -113,7 +149,7 @@ test('the report lists the raw corrections for the strong answers, and what the 
   assert.match(result.report, /\| writing-strong-harder \| 1 \| none of this would happen \| none of this would have happened \| tense \| the learner would see it \|/);
   assert.match(result.report, /\| writing-strong \| 1 \| no corrections \|/);
   assert.equal(result.rows.find((item) => item.id === 'writing-weak').correctionList, undefined, 'only the strong answers');
-  assert.equal(result.passed, true, 'the list never changes the result');
+  assert.deepEqual(result.problems, [], 'the list never changes the result');
 
   const refused = await runMarks({ pacing, create: make(() => no) });
   assert.equal(refused.rows.find((item) => item.id === 'writing-strong-harder').correctionList[0].result, 'removed by the second AI check');

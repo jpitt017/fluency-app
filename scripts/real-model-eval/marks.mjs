@@ -1,9 +1,9 @@
 /**
  * The marks test: does the AI use the five bands fairly? It sends eight invented
  * answers through the app's own speaking and writing code. Only the marking is
- * asked for real; the other checks get an empty answer and cost nothing. For a
- * strong answer with corrections, the app's second AI check is real too: the
- * report shows which corrections a learner would still see.
+ * asked for real in speaking; its other checks get an empty answer and cost
+ * nothing. In writing every check is real, because the app can raise the
+ * Language mark after them: the test judges the mark that the learner sees.
  */
 import { proposeWritingFeedback } from '../../lib/b1b2/writing-evaluation.ts';
 import { evaluateSpeakingTranscript } from '../../lib/b1b2/speaking-evaluation.ts';
@@ -14,6 +14,7 @@ import { parseJsonObjectFromText } from '../../lib/b1b2/groq-json.ts';
 import { missingMarks, readMark, withMissingMarks } from '../../lib/b1b2/model-marks.mjs';
 import { talkPartLabel } from '../../lib/b1b2/talk-length.mjs';
 import { weekDetails } from '../../lib/curriculum/content/week-details.mjs';
+import { findWeekGrammarCandidates } from '../../lib/b1b2/week-grammar-candidates.mjs';
 import { weekGrammarBrief } from '../../lib/curriculum/week-grammar.mjs';
 import { createBudget, PRICES, safeError, STOP_MESSAGES } from './budget.mjs';
 import { MARKS_ANSWERS } from './marks-answers.mjs';
@@ -64,11 +65,12 @@ async function mark(create, answer) {
   const answers = {};
   const groq = { chat: { completions: { create: async (params) => {
     const kind = kindOf(params);
-    if (kind === 'second check' && answer.level === 'strong') return create(params);
-    if (kind === 'other' || kind === 'second check') return reply({ corrections: [] });
+    const real = answer.skill === 'writing' || (kind === 'second check' && answer.level === 'strong');
+    if ((kind === 'other' || kind === 'second check') && !real) return reply({ corrections: [] });
     // The backup model is not part of this test, so its marks are never counted.
     if (params.model !== MODEL) throw new Error('The backup model is not part of this test.');
     const result = await create(params);
+    if (kind === 'other' || kind === 'second check') return result;
     // A cut-off answer has no marks here. The report counts it.
     try { answers[kind] = parseJsonObjectFromText(result.choices[0]?.message?.content); } catch { answers.broken = result.choices[0]?.finish_reason ?? 'broken'; }
     return result;
@@ -76,7 +78,9 @@ async function mark(create, answer) {
   const brief = weekGrammarBrief(WEEK);
   let error = null;
   let followed = null;
-  const given = () => (Array.isArray(answers.marking?.corrections) ? answers.marking.corrections : []);
+  let final = null;
+  let checksFinished = true;
+  let given = () => (Array.isArray(answers.marking?.corrections) ? answers.marking.corrections : []);
   const follow = (details) => { if (answer.level === 'strong') followed = followCorrections(given(), details); };
   try {
     if (answer.skill === 'speaking') {
@@ -87,27 +91,35 @@ async function mark(create, answer) {
         reasons: Object.keys(diagnoseSpeakingCorrections(answer.text, [item], WEEK).droppedByReason),
       }) });
     } else {
-      await proposeWritingFeedback(groq, { text: answer.text, prompt: TEXT.prompt, targetKeywords: [], targetLevel: 'B1', wordRange: TEXT.words, grammarBrief: brief, grammarCandidates: [],
+      const grammarCandidates = findWeekGrammarCandidates(answer.text, WEEK, brief?.structures);
+      const proposed = await proposeWritingFeedback(groq, { text: answer.text, prompt: TEXT.prompt, targetKeywords: [], targetLevel: 'B1', wordRange: TEXT.words, grammarBrief: brief, grammarCandidates,
         weekGoals: { weekNumber: WEEK, grammar: TEXT.grammar, requiredPoints: TEXT.requiredPoints, readerAndPurpose: TEXT.readerAndPurpose, linkers: TEXT.linkers, featuredWords: TEXT.featuredWords, paragraphPlan: TEXT.planFrame } });
-      if (answer.level === 'strong' && given().length) {
-        const options = { weekNumber: WEEK, wordRange: TEXT.words, targetGrammar: TEXT.grammar, targetLevel: 'B1', prompt: TEXT.prompt,
-          requiredPoints: TEXT.requiredPoints, paragraphPlan: TEXT.planFrame, targetLinkers: TEXT.linkers, targetWords: [], weekGrammarCandidates: [] };
-        const { validated, verification } = await verifiedWritingFeedback(groq, answers.marking, answer.text, options);
-        follow({ shown: validated.allCorrections ?? [], verification, selectedFor: (item) => {
-          let kept = [];
-          let trace = [];
-          validateWritingFeedback({ ...answers.marking, corrections: [item] }, answer.text, { ...options, onSelectedEdits: (edits) => { kept = edits; }, onEditTrace: (rows) => { trace = rows; } });
-          return { kept, reasons: [...new Set(trace.flatMap((row) => Object.keys(row.dropped)))] };
-        } });
-      }
+      given = () => proposed.raw.corrections;
+      // The same options as the learner's route.
+      const options = { weekNumber: WEEK, wordRange: TEXT.words, minWords: TEXT.words[0], targetGrammar: TEXT.grammar, targetLevel: 'B1', prompt: TEXT.prompt,
+        requiredPoints: TEXT.requiredPoints, paragraphPlan: TEXT.planFrame, targetLinkers: TEXT.linkers, targetWords: [], weekGrammarCandidates: grammarCandidates.map(({ span }) => span) };
+      const proposalsComplete = !proposed.fallbackUsed && !proposed.incomplete;
+      const { validated, verification, everyCheckFinished } = await verifiedWritingFeedback(groq, proposed.raw, answer.text, options, { proposalsComplete });
+      final = validated.areas;
+      checksFinished = everyCheckFinished;
+      follow({ shown: validated.allCorrections ?? [], verification, selectedFor: (item) => {
+        let kept = [];
+        let trace = [];
+        validateWritingFeedback({ ...proposed.raw, corrections: [item] }, answer.text, { ...options, onSelectedEdits: (edits) => { kept = edits; }, onEditTrace: (rows) => { trace = rows; } });
+        return { kept, reasons: [...new Set(trace.flatMap((row) => Object.keys(row.dropped)))] };
+      } });
     }
   } catch (problem) { error = safeError(problem).message; }
   const keys = AREAS[answer.skill];
   const first = answers.marking ?? {};
   const both = withMissingMarks(first, answers['second ask'], keys);
+  const fromAi = Object.fromEntries(keys.map((key) => [key, readMark(both.areas[key]?.score ?? both.areas[key]?.mark)]));
   return {
-    marks: Object.fromEntries(keys.map((key) => [key, readMark(both.areas[key]?.score ?? both.areas[key]?.mark)])),
-    corrections: Array.isArray(first.corrections) ? first.corrections.length : null,
+    // Writing: the marks the learner sees. Without the app's checks there is none.
+    marks: answer.skill === 'writing' ? Object.fromEntries(keys.map((key) => [key, final?.[key]?.score ?? null])) : fromAi,
+    firstGrammar: fromAi[GRAMMAR[answer.skill]],
+    checksFinished,
+    corrections: answers.marking ? given().length : null,
     ...(answer.level === 'strong' ? { correctionList: followed ?? given().map((item) => listed(item, 'not known: the checks did not finish')) } : {}),
     missingAtFirst: missingMarks(first, keys).length,
     stillMissing: missingMarks(both, keys).length,
@@ -165,8 +177,9 @@ function reportOf({ rows, runs, budget, problems, complete }) {
     budget.stopped ? `**${STOP_MESSAGES[budget.stopped]}**\n` : '',
     complete ? (problems.length ? `**${problems.length} problem(s).**` : '**All marks are inside the agreed limits.**') : '**Not complete: this is not a result.**', '',
     ...problems.map((problem) => `- ${problem}`), '',
-    '| Answer | Run | Grammar | Other marks | Corrections | Marks missing at first | Still missing | Note |', '|---|---|---|---|---|---|---|---|',
-    ...rows.map((row) => `| ${row.id} | ${row.run} | ${cell(row.marks[GRAMMAR[row.skill]])} | ${Object.entries(row.marks).filter(([key]) => key !== GRAMMAR[row.skill]).map(([key, value]) => `${key} ${cell(value)}`).join(', ')} | ${cell(row.corrections)} | ${row.missingAtFirst} | ${row.stillMissing} | ${[row.broken && `answer not readable (${row.broken})`, !row.checked && 'not marked', row.error].filter(Boolean).join('; ').replace(/[|\n]/g, ' ')} |`), '',
+    "Grammar is the mark that is judged. In writing it is the final mark, after the app's checks. In speaking it is the AI's own mark, because the other speaking checks are not run here.", '',
+    '| Answer | Run | Grammar | First mark from the AI | Other marks | Corrections | Marks missing at first | Still missing | Note |', '|---|---|---|---|---|---|---|---|---|',
+    ...rows.map((row) => `| ${row.id} | ${row.run} | ${cell(row.marks[GRAMMAR[row.skill]])} | ${cell(row.firstGrammar)} | ${Object.entries(row.marks).filter(([key]) => key !== GRAMMAR[row.skill]).map(([key, value]) => `${key} ${cell(value)}`).join(', ')} | ${cell(row.corrections)} | ${row.missingAtFirst} | ${row.stillMissing} | ${[row.broken && `answer not readable (${row.broken})`, !row.checked && 'not marked', !row.checksFinished && 'a check did not finish, so the mark could not go up', row.error].filter(Boolean).join('; ').replace(/[|\n]/g, ' ')} |`), '',
     ...strongCorrections(rows),
     '### Tokens used', '', '| Model | Requests | Tokens in | Tokens out | Cost |', '|---|---|---|---|---|',
     ...tokens.map(([model, row]) => `| ${model} | ${row.requests} | ${row.input} | ${row.output} | $${row.usd.toFixed(4)} |`),
