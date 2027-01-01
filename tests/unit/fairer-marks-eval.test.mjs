@@ -81,6 +81,44 @@ test('a missing mark is counted, asked for once more, and never read as a mark',
   assert.match(cut.report, /answer not readable \(length\)/);
 });
 
+test('the report lists the raw corrections for the strong answers, and what the app does with them', async () => {
+  const row = (original, corrected_sentence, error_category) => ({ original, corrected_sentence, error_category, explanation: 'Use would have + past participle for an unreal past result: would have happened, would never have opened.', severity: 'moderate' });
+  // One real mistake, one false correction and one that changes nothing.
+  const given = {
+    'writing-strong-harder': [
+      row('none of this would happen', 'none of this would have happened', 'tense'),
+      row('I was terrified of letting everyone down', 'I was terrified of let everyone down', 'tense'),
+      row('I had never lived abroad before', 'I had never lived abroad before', 'tense'),
+    ],
+    'speaking-strong-harder': [row('I would never open the shop', 'I would never have opened the shop', 'tense')],
+    'writing-weak': [row('My change was the work', 'My change was my work', 'article')],
+  };
+  const make = (verdict) => async (params) => {
+    if (params.messages[0].content.startsWith('You are an independent English correction verifier')) {
+      const { edits } = JSON.parse(params.messages[1].content.slice(params.messages[1].content.indexOf('\n') + 1));
+      return reply({ edits: edits.map((edit) => ({ id: edit.id, ...verdict(edit) })) });
+    }
+    const answer = answerOf(params);
+    return reply({ corrections: given[answer.id] ?? [], areas: areas(FAIR[answer.level]) });
+  };
+  const yes = { original_correct: 'no', corrected_correct: 'yes', same_meaning: 'yes' };
+  const no = { original_correct: 'yes', corrected_correct: 'no', same_meaning: 'yes' };
+  const result = await runMarks({ pacing, create: make(({ original }) => (/would|open/.test(original) ? yes : no)) });
+  const list = result.rows.find((item) => item.id === 'writing-strong-harder').correctionList;
+  assert.deepEqual(list.map(({ original, corrected, category }) => [original, corrected, category]), given['writing-strong-harder'].map((item) => [item.original, item.corrected_sentence, item.error_category]), 'raw, word for word');
+  assert.equal(list[0].result, 'the learner would see it');
+  assert.match(list[1].result, /^removed by /);
+  assert.match(list[2].result, /^removed by a fixed check/);
+  assert.equal(result.rows.find((item) => item.id === 'speaking-strong-harder').correctionList[0].result, 'the learner would see it');
+  assert.match(result.report, /\| writing-strong-harder \| 1 \| none of this would happen \| none of this would have happened \| tense \| the learner would see it \|/);
+  assert.match(result.report, /\| writing-strong \| 1 \| no corrections \|/);
+  assert.equal(result.rows.find((item) => item.id === 'writing-weak').correctionList, undefined, 'only the strong answers');
+  assert.equal(result.passed, true, 'the list never changes the result');
+
+  const refused = await runMarks({ pacing, create: make(() => no) });
+  assert.equal(refused.rows.find((item) => item.id === 'writing-strong-harder').correctionList[0].result, 'removed by the second AI check');
+});
+
 test('it stops at $0.30 and at a Groq limit, and then it is not a result', async () => {
   const dear = fakeGroq();
   const result = await runMarks({ runs: 3, pacing, create: async (params) => ({ ...await dear.create(params), usage: { prompt_tokens: 50000, completion_tokens: 60000 } }) });
