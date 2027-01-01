@@ -6,7 +6,7 @@ import { atomicGrammarRepairs } from '../../lib/curriculum/atomic-grammar-repair
 import { cleanSpokenVersion } from '../../lib/b1b2/speaking-quality.mjs';
 import { displayBetter } from '../../lib/b1b2/spoken-display.mjs';
 import { validateSpeakingFeedback } from '../../lib/b1b2/feedback-schema.ts';
-import { WEEKS, better, checkRule, fixes, spoken, written } from '../fixtures/missed-fixes.mjs';
+import { WEEKS, better, checkRule, fixes, ruleIds, spoken, written, writtenBetter } from '../fixtures/missed-fixes.mjs';
 
 checkRule('past-event-when', {
   pairs: [
@@ -120,5 +120,67 @@ test("the had + past participle tip uses the learner's own verb", () => {
   for (const verb of ['lived', 'travelled', 'cooked']) {
     const [item] = atomicGrammarRepairs(`I never ${verb} alone before`, `I had never ${verb} alone before`, `I never ${verb} alone before.`);
     assert.equal(item.explanation, `Use had plus the past participle (had ${verb}) for an earlier past experience.`);
+  }
+});
+
+test('habit-present-simple: an action in progress at a certain moment stays', () => {
+  for (const text of [
+    'I usually am sitting in the garden and reading when my son gets home.',
+    'She usually is sleeping while I get ready.',
+    'We often are eating as the sun goes down.',
+    'They usually are having lunch as Marta arrives.',
+    'When my son gets home, I usually am reading and drinking tea.',
+    'While she works, he usually is cooking.',
+    'As we arrive, they usually are leaving.',
+    'We still are having dinner when the film starts.',
+    'when my son gets home I usually am reading',
+  ]) for (const week of WEEKS) {
+    for (const channel of ['speaking', 'writing']) assert.deepEqual(ruleIds(text, week, channel), [], text);
+    assert.equal(better(text, week), text);
+    assert.deepEqual(written(text, week), [], text);
+  }
+  for (const [said, wanted] of [
+    ['I usually am reading in bed and drinking tea. When my son gets home, we eat.', 'I usually read in bed and drink tea. When my son gets home, we eat.'],
+    ['I usually am working as a waiter and studying at night.', 'I usually work as a waiter and study at night.'],
+    ['I usually am resting at home and cooking soup as usual.', 'I usually rest at home and cook soup as usual.'],
+  ]) for (const week of WEEKS) {
+    assert.equal(better(said, week), wanted);
+    assert.equal(writtenBetter(said, week), wanted);
+  }
+});
+
+test('a word said twice stays when the second one starts a new clause', () => {
+  for (const stay of [
+    "When I'm running running is all I think about.", "When I'm running, running is all I think about.", 'While she is singing singing makes her happy.', 'If you hate cooking cooking can be boring.',
+    'I stopped because I was driving driving is tiring.', 'If you hate cooking, cooking can be boring.', 'If you want to leave, leave now.',
+    'I often ask who I am am I a good friend?', 'The people I know know my family.', 'If you can come by then then we can eat.', 'I take vitamin A a lot.',
+  ]) assert.equal(cleanSpokenVersion(stay), stay);
+  for (const [said, wanted] of [
+    ['I was late because I was waiting waiting for a taxi.', 'I was late because I was waiting for a taxi.'],
+    ['When I was becoming becoming more patient, I slept better.', 'When I was becoming more patient, I slept better.'],
+    ['I am am happy here.', 'I am happy here.'],
+    ['I stay because I am am happy here.', 'I stay because I am happy here.'],
+    ['Running running is fun.', 'Running is fun.'],
+    ['When the, the bus came, I got on.', 'When the bus came, I got on.'],
+  ]) assert.equal(cleanSpokenVersion(said), wanted);
+});
+
+checkRule('since-period-perfect', {
+  pairs: [
+    ['We live in this street since four, six years.', 'We have lived in this street for four, six years.'],
+    ['I work in a bakery since two or three months.', 'I have worked in a bakery for two or three months.'],
+    ['She is a dentist since 10 to 12 years.', 'She has been a dentist for 10 to 12 years.'],
+    ['I know Omar since about five or six years.', 'I have known Omar for about five or six years.'],
+  ],
+  stay: ['We have lived in this street for four, six years.', 'I work at home since two or three hours on a bus is too much.', 'I have worked here since two or three years ago.', 'I have worked here since 2019.'],
+});
+
+test('since-period-perfect: a corrected number is one fix with the learner\'s numbers', () => {
+  for (const [text, fix] of [
+    ['We live in this street since four, six years.', 'We live in this street since four, six years → We have lived in this street for four, six years'],
+    ['I work here since two, no, three years.', 'I work here since two, no, three years → I have worked here for two, no, three years'],
+    ['I live here since 3-5 years.', 'I live here since 3-5 years → I have lived here for 3-5 years'],
+  ]) for (const week of WEEKS) {
+    for (const model of [[], [['since', 'for']], [[text, text.replace('since', 'for').replace(/\b(live|work)\b/, 'have $1d').replace('workd', 'worked')]]]) assert.deepEqual(fixes(text, model, week), [fix], text);
   }
 });
