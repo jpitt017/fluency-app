@@ -51,7 +51,7 @@ import {
   reviewObjectKeys,
   uploadToBucket,
 } from './publish.mjs';
-import { DEFAULT_REVIEW_BUCKET, TRIAL_PREFIX, AUDIO_BUCKET, assertTrialWeek, trialObjectKeys } from './delete-guard.mjs';
+import { DEFAULT_REVIEW_BUCKET, TRIAL_PREFIX, AUDIO_BUCKET, assertWrittenWeek, trialObjectKeys } from './delete-guard.mjs';
 import { CLEANED_AUDIO } from '../../../lib/curriculum/cleaned-audio.mjs';
 import { assertQuietBackground } from './background-check.mjs';
 import { readCourse } from './course-text.mjs';
@@ -525,7 +525,7 @@ export async function generateListeningTrial(options) {
  * for that step.
  */
 export async function publishReleasedTrial(client, week, bucket = DEFAULT_REVIEW_BUCKET) {
-  assertTrialWeek(week);
+  assertWrittenWeek(week, 'listening');
   const [audioKey, captionsKey] = reviewObjectKeys(week);
   const audio = await downloadFromReview(client, audioKey, bucket);
   let captions = null;

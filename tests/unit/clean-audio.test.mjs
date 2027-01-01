@@ -7,7 +7,8 @@ import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import YAML from 'yaml';
-import { CLEANED_AUDIO, COURSE_AUDIO_FOLDER } from '../../lib/curriculum/cleaned-audio.mjs';
+import { CLEANED_AUDIO } from '../../lib/curriculum/cleaned-audio.mjs';
+import { COURSE_AUDIO, weekAudioFolder } from '../../lib/curriculum/course-audio-address.mjs';
 import { CLEAN_FILTER, CLEAN_SETTINGS, assertSameTiming, cleanPublicRecording, cleanWithFfmpeg, soundShift } from '../../scripts/lib/course-audio/clean-audio.mjs';
 import { decodeClip } from '../../scripts/lib/course-audio/say-it-level.mjs';
 import { encodeMp3, pcmToWav } from '../../scripts/lib/course-audio/tts.mjs';
@@ -18,6 +19,7 @@ const steps = YAML.parse(readFileSync(new URL('../../.github/workflows/course-au
 const step = (name) => steps.find((item) => item.name === name);
 const sha = (body) => createHash('sha256').update(body).digest('hex');
 const NAME = 'week-4-listening.mp3';
+const COURSE_AUDIO_FOLDER = `${COURSE_AUDIO}${weekAudioFolder(1)}`;
 
 async function folder(t) {
   const dir = await mkdtemp(path.join(tmpdir(), 'clean-audio-'));

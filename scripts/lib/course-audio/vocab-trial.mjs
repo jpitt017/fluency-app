@@ -12,14 +12,13 @@ import path from 'node:path';
 import { VOCABULARY_STRESS } from '../../../lib/curriculum/vocabulary-stress.mjs';
 import { wordClipName } from '../../../lib/curriculum/word-clips.mjs';
 import { isFirstWeek, readCourse, weekSpeaker } from './course-text.mjs';
-import { TRIAL_WEEKS, VOCAB_FILE } from './delete-guard.mjs';
+import { TRIAL_WEEKS } from './delete-guard.mjs';
 import { recordClips, spokenParts } from './say-it-trial.mjs';
 
 /** All 58 cards are 3,497 characters. Retries count, and nothing passes this. */
 export const VOCAB_CHARACTER_LIMIT = 3_500;
 export const VOCAB_MANIFEST = 'vocab-review.json';
-export { VOCAB_FILE };
-/** A recorded clip of any week. VOCAB_FILE is for the release: Weeks 1–4 only. */
+/** A recorded clip of any week. The release takes exact names only. */
 export const RECORDED_VOCAB_FILE = /^vocab-w(?:[1-9]|[12]\d|3[0-2])-[a-z]+(?:-[a-z]+)*\.mp3$/;
 /** The run whose eight clips the owner approved on 24 December 2026. */
 export const APPROVED_SAMPLE_RUN = '51683915168';

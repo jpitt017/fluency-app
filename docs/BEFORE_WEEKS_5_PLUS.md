@@ -117,10 +117,8 @@ weeks 5+ will quietly behave like an unscheduled week:
 - `src/app/api/week/sentence/route.ts` and `.../sentence/example/route.ts` —
   both read the course content loaders, so a week 5+ sentence check has no item
   bank behind it until that week's content is added.
-- `scripts/lib/course-audio/speaking-trial.mjs` (`[1, 2, 3, 4]`) and
-  `scripts/lib/course-audio/delete-guard.mjs` (`speaking-week-[1-4]-…`) — the
-  authoring and delete-guard scripts for speaking clips are pinned to the pilot
-  weeks; extend them before generating audio for a new week.
+- `scripts/lib/course-audio/` — done: recording, release, revoke, clean and delete take
+  any written week (`docs/CONTENT_PIPELINE.md` §6).
 
 This section is a convenience list, not the exhaustive one: its items were
 found by grepping the current tree for `1 and 4`, `[1-4]`, `<= 4` and `> 4` near

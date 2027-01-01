@@ -17,7 +17,7 @@ import {
   countWords,
 } from './tts.mjs';
 import { readCourse, weekSpeaker } from './course-text.mjs';
-import { DEFAULT_REVIEW_BUCKET, TRIAL_WEEKS, assertTrialWeek, trialFolder } from './delete-guard.mjs';
+import { DEFAULT_REVIEW_BUCKET, TRIAL_WEEKS, assertWrittenWeek, trialFolder } from './delete-guard.mjs';
 import { downloadFromReview, uploadToBucket } from './publish.mjs';
 
 export const SPEAKING_PAUSE_SECONDS = 0.5;
@@ -176,7 +176,7 @@ export async function generateSpeakingTrials(options) {
 
 /** Copy one reviewed week's four clips from private review to the public bucket. */
 export async function publishSpeakingWeek(client, week, log = () => {}) {
-  assertTrialWeek(week);
+  assertWrittenWeek(week, 'speaking');
   const clips = [
     speakingClipKey(week, 'model'),
     ...[1, 2, 3].map((index) => speakingClipKey(week, 'shadowing', index)),

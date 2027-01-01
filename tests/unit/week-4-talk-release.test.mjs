@@ -7,7 +7,8 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import YAML from 'yaml';
-import { WEEK_4_TALK, WEEK_4_TALK_FILE, WORD_CLIP_FOLDER, modelTalkUrl } from '../../lib/curriculum/word-clips.mjs';
+import { COURSE_AUDIO, weekAudioFolder } from '../../lib/curriculum/course-audio-address.mjs';
+import { WEEK_4_TALK, WEEK_4_TALK_FILE, modelTalkUrl } from '../../lib/curriculum/word-clips.mjs';
 import { assertReviewKey, assertWeek4TalkKey } from '../../scripts/lib/course-audio/delete-guard.mjs';
 import { PRODUCTION_PROJECT_REF } from '../../scripts/lib/course-audio/environment.mjs';
 import { readWeek4Talk, speakingClipKey } from '../../scripts/lib/course-audio/speaking-trial.mjs';
@@ -18,6 +19,7 @@ const root = new URL('../..', import.meta.url);
 const PREVIEW = 'https://previewprojectref.supabase.co';
 const PRODUCTION = `https://${PRODUCTION_PROJECT_REF}.supabase.co`;
 const FOLDER = 'weeks-01-04/ai-trial/';
+const WORD_CLIP_FOLDER = `${COURSE_AUDIO}${weekAudioFolder(4)}`;
 const OLD = [speakingClipKey(4, 'model'), ...[1, 2, 3].map((index) => speakingClipKey(4, 'shadowing', index))];
 const steps = YAML.parse(readFileSync(new URL('.github/workflows/course-audio.yml', root), 'utf8')).jobs.run.steps;
 const step = (name) => steps.find((item) => item.name === name);
@@ -94,7 +96,9 @@ test('the workflow: both confirmations, no voice key, and a dry run with no Supa
     assert.match(step(name).if, /inputs\.mode == 'speaking-week-4-release'/);
   }
   const release = step('Release the approved Week 4 talk');
-  assert.deepEqual(release.env, step('Release the approved word card clips').env);
+  const { WEEKS, ...words } = step('Release the approved word card clips').env;
+  assert.equal(WEEKS, '${{ inputs.weeks }}');
+  assert.deepEqual(release.env, words);
   assert.equal(release.env.ELEVENLABS_API_KEY, undefined);
   assert.doesNotMatch(release.run, /\$\{\{/);
 });

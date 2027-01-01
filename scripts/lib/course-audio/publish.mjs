@@ -21,9 +21,7 @@ import {
   AUDIO_BUCKET,
   DEFAULT_REVIEW_BUCKET,
   PROBE_OBJECTS,
-  SAY_IT_FILE,
   TRIAL_PREFIX,
-  VOCAB_FILE,
   assertCleanedKey,
   assertDeletableKeys,
   assertProbeObject,
@@ -31,14 +29,17 @@ import {
   assertSayItKey,
   assertSpeakingTrackKey,
   assertTrialTrackKey,
-  assertTrialWeek,
+  assertWrittenWeek,
+  cleanedObjectKeys,
   assertVocabKey,
   assertWeek4TalkKey,
   isTrialFileName,
   reviewObjectKeys,
+  speakingObjectKeys,
   trialFolder,
   trialObjectKeys,
 } from './delete-guard.mjs';
+import { weeksLabel } from './course-text.mjs';
 import { checkApprovalTarget, isApprovalBypassRequested } from './environment.mjs';
 
 export { AUDIO_BUCKET, DEFAULT_REVIEW_BUCKET, TRIAL_PREFIX, trialObjectKeys, reviewObjectKeys };
@@ -103,26 +104,26 @@ export async function deleteReviewFiles(client, week, bucket = DEFAULT_REVIEW_BU
 /**
  * Removes a released week's public LISTENING copies from `course-audio`, so a
  * revoke can take the audio off the public bucket instead of leaving it lying there.
- * Revoke knows Weeks 1–4 only.
+ * After Week 4, a cleaned copy goes too.
  */
 export async function deleteReleasedFiles(client, week) {
-  assertTrialWeek(week);
-  return deletePublicListeningFiles(client, week);
+  assertWrittenWeek(week, 'listening');
+  return deletePublicListeningFiles(client, week, cleanedObjectKeys(week, 'listening'));
 }
 
 /** The public listening copies of any course week: for `delete`, after its released check. */
-export async function deletePublicListeningFiles(client, week) {
-  const keys = assertDeletableKeys(trialObjectKeys(week), AUDIO_BUCKET);
+export async function deletePublicListeningFiles(client, week, cleaned = []) {
+  const keys = assertDeletableKeys([...trialObjectKeys(week), ...cleaned], AUDIO_BUCKET);
   const { data, error } = await client.storage.from(AUDIO_BUCKET).remove(keys);
   if (error) throw new Error(`Could not delete week ${week} from ${AUDIO_BUCKET}: ${JSON.stringify(error)}`);
   return (data ?? []).map((item) => item.name ?? item.path ?? '');
 }
 
-/** Removes one week's public SPEAKING clips, by exact name. Listening files are refused. */
+/** Removes one week's public SPEAKING clips, and after Week 4 their cleaned copies, by exact name. Listening files are refused. */
 export async function deleteReleasedSpeakingFiles(client, week) {
-  assertTrialWeek(week);
-  const keys = ['model', 'shadowing-1', 'shadowing-2', 'shadowing-3']
-    .map((clip) => assertSpeakingTrackKey(`${TRIAL_PREFIX}speaking-week-${week}-${clip}.mp3`, AUDIO_BUCKET));
+  assertWrittenWeek(week, 'speaking');
+  const keys = speakingObjectKeys(week).map((key) => assertSpeakingTrackKey(key, AUDIO_BUCKET));
+  keys.push(...cleanedObjectKeys(week, 'speaking'));
   if (week === 4) keys.push(assertWeek4TalkKey(`${TRIAL_PREFIX}${WEEK_4_TALK_FILE}`));
   const { data, error } = await client.storage.from(AUDIO_BUCKET).remove(keys);
   if (error) throw new Error(`Could not delete the Week ${week} speaking clips from ${AUDIO_BUCKET}: ${JSON.stringify(error)}`);
@@ -192,16 +193,18 @@ export async function listReviewFiles(client, week, bucket = DEFAULT_REVIEW_BUCK
 export async function uploadToBucket(client, target) {
   const bucket = target.bucket ?? AUDIO_BUCKET;
   if (bucket === AUDIO_BUCKET) {
-    if (target.key.endsWith('-cleaned.mp3')) {
-      assertCleanedKey(target.key, bucket);
-    } else if (/^speaking-week-[1-4]-(?:model|shadowing-[1-3])\.mp3$/.test(target.key.slice(TRIAL_PREFIX.length))) {
-      assertSpeakingTrackKey(target.key, bucket);
-    } else if (SAY_IT_FILE.test(target.key.slice(TRIAL_PREFIX.length))) {
-      assertSayItKey(target.key, bucket);
-    } else if (VOCAB_FILE.test(target.key.slice(TRIAL_PREFIX.length))) {
-      assertVocabKey(target.key, bucket);
-    } else if (target.key === `${TRIAL_PREFIX}${WEEK_4_TALK_FILE}`) {
+    // The name only says which list to look in. Each list has exact paths.
+    const name = target.key.split('/').pop();
+    if (name.endsWith('-cleaned.mp3')) {
+      assertCleanedKey(target.key, bucket, target.cleaned);
+    } else if (name === WEEK_4_TALK_FILE) {
       assertWeek4TalkKey(target.key, bucket);
+    } else if (name.startsWith('speaking-')) {
+      assertSpeakingTrackKey(target.key, bucket);
+    } else if (name.startsWith('say-it-')) {
+      assertSayItKey(target.key, bucket);
+    } else if (name.startsWith('vocab-')) {
+      assertVocabKey(target.key, bucket);
     } else {
       assertTrialTrackKey(target.key, bucket);
     }
@@ -229,6 +232,19 @@ export async function uploadToBucket(client, target) {
   const { data } = client.storage.from(bucket).getPublicUrl(target.key);
   if (!data?.publicUrl) throw new Error(`Could not resolve a public URL for ${bucket}/${target.key}`);
   return data.publicUrl;
+}
+
+/**
+ * For `generate`, before the first request that costs money. Recording a track
+ * writes its row as unreleased and clears its address, so a week that learners
+ * can hear now would go silent. A week with no row was never recorded: it passes.
+ */
+export async function assertNoneReleased(client, weeks) {
+  const stop = (why) => { throw new Error(`${why} Nothing was recorded or changed.`); };
+  const { data, error } = await client.from('listening_audio_trials').select('week, released').in('week', weeks);
+  if (error || !Array.isArray(data)) stop(`Could not read listening_audio_trials for ${weeksLabel(weeks)}: ${error?.message ?? 'no answer'}. So it is not known if learners can hear a track now.`);
+  const live = data.filter(({ released }) => released !== false).map(({ week }) => week);
+  if (live.length) stop(`${weeksLabel(live)}: learners can hear this listening track now, and a new recording would hide it. Revoke it first (mode: revoke).`);
 }
 
 /**
@@ -265,7 +281,7 @@ export async function recordUnreleasedTrial(record) {
  * @returns {Promise<{audioUrl: string, captionsUrl: string|null}>}
  */
 export async function publishToPublicBucket(client, week, files) {
-  assertTrialWeek(week);
+  assertWrittenWeek(week, 'listening');
   const keys = assertDeletableKeys(trialObjectKeys(week), AUDIO_BUCKET);
   const audioUrl = await uploadToBucket(client, {
     bucket: AUDIO_BUCKET,
