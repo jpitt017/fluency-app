@@ -407,7 +407,8 @@ for approval are the same for every week, and releasing audio does not open a dr
   the private voice samples and every other path (`delete-guard.mjs`).
 - **`speaking-release` needs the week's row in `syllabus_week_details`**, with a speaking
   section and its three pieces to repeat. It checks this first. Without it, the run stops
-  and copies nothing. Week 5 has no row yet.
+  and copies nothing. Migration 0113 adds the Week 5 row
+  ([rollout](rollouts/week-5-audio-addresses-0113.md)); it is not applied yet.
 - **Several weeks in one run:** if one of them has no text, nothing is released.
 - **Word cards** are approved in groups of weeks: see "Word card clips", below.
 

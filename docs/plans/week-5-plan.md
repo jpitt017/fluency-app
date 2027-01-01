@@ -343,7 +343,7 @@ again before choosing a number.
    **Change the can-do in the next Week 5 migration.** The syllabus text ("say how sure I am about what is happening **or has happened**, and
    report what others said") must change to the shorter one in the Week 5 content: "say how sure I am about what is happening, and report what
    others said". Reason: guesses about the past are practised in Week 17. Change `two-stage-syllabus.json` and the database together.
-4. **PR 4: audio addresses.** Add a Week 5 row in `syllabus_week_details` for the talk and pronunciation clips (`0020` is frozen and has only Weeks 1–4).
+4. **PR 4: audio addresses.** Written as migration 0113, not applied yet ([rollout and undo](../rollouts/week-5-audio-addresses-0113.md)). Add a Week 5 row in `syllabus_week_details` for the talk and pronunciation clips (`0020` is frozen and has only Weeks 1–4).
 5. **PR 5: Week 5 word deck and its 15 cards**, as 0048 and 0108 did. The levels are checked. *Scam* is not in the EVP, so record it as B2 in the app.
 
 **C. App code**

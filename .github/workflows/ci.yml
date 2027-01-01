@@ -80,7 +80,7 @@ jobs:
       - name: Check rolling migration compatibility evidence
         if: github.event_name == 'pull_request'
         run: node scripts/check-migration-compatibility.mjs "${{ github.event.pull_request.base.sha }}"
-      - run: node --test tests/unit/migration-compatibility-contract.test.mjs tests/unit/deletion-cors.test.mjs tests/unit/retryable-deletion-rollout.test.mjs tests/unit/search-path-pin-0103.test.mjs tests/unit/anon-privilege-reduction-0104.test.mjs tests/unit/live-drift-0105.test.mjs tests/unit/authenticated-revoke-0106.test.mjs tests/unit/week-input-reflections-0107-compat.test.mjs tests/unit/extra-words-0109-compat.test.mjs tests/unit/recording-retention-0110-compat.test.mjs tests/unit/week-limits-0112-compat.test.mjs tests/unit/recording-retention.test.mjs tests/unit/extra-words.test.mjs tests/unit/extra-practice.test.mjs tests/unit/saved-words.test.mjs
+      - run: node --test tests/unit/migration-compatibility-contract.test.mjs tests/unit/deletion-cors.test.mjs tests/unit/retryable-deletion-rollout.test.mjs tests/unit/search-path-pin-0103.test.mjs tests/unit/anon-privilege-reduction-0104.test.mjs tests/unit/live-drift-0105.test.mjs tests/unit/authenticated-revoke-0106.test.mjs tests/unit/week-input-reflections-0107-compat.test.mjs tests/unit/extra-words-0109-compat.test.mjs tests/unit/recording-retention-0110-compat.test.mjs tests/unit/week-limits-0112-compat.test.mjs tests/unit/week-5-audio-addresses-0113-compat.test.mjs tests/unit/recording-retention.test.mjs tests/unit/extra-words.test.mjs tests/unit/extra-practice.test.mjs tests/unit/saved-words.test.mjs
       - run: npm run validate:syllabus
       - run: node --test tests/unit/week-content-status.test.mjs
       # One loader for each kind of course content: the same text as the files, a
@@ -1060,6 +1060,9 @@ jobs:
           # 0112: weekly work for Weeks 1-32; only the limits change; Week 5
           # work is private and is deleted with the learner; and its undo text.
           TEST_DATABASE_URL="$db" node tests/database/week-limits-0112.mjs verify
+          # 0113: the exact Week 5 row for the audio addresses; no other row
+          # changes; another Week 5 row stops it; and its undo text.
+          TEST_DATABASE_URL="$db" node tests/database/week-5-audio-addresses-0113.mjs
           # 0100 wrote four functions out in full: prove the live definitions
           # equal the pre-0100 ones plus exactly the marked Part 3 blocks.
           TEST_DATABASE_URL="$db" PART3_DELTA_FILE=/tmp/part3-pre-defs.json node tests/database/part3-function-delta.mjs verify
@@ -1154,6 +1157,9 @@ jobs:
           # 0112 again, last: re-applying 0059 above brought its 1-4 limit back.
           psql "$db" -v ON_ERROR_STOP=1 -q -f supabase-b1-b2/migrations/0112_week_limits_1_32.sql
           TEST_DATABASE_URL="$db" node tests/database/week-limits-0112.mjs verify
+          # 0113 again: the row is already there, so it changes nothing.
+          psql "$db" -v ON_ERROR_STOP=1 -q -f supabase-b1-b2/migrations/0113_week_5_audio_addresses.sql
+          TEST_DATABASE_URL="$db" node tests/database/week-5-audio-addresses-0113.mjs
 
       - name: Stop local Supabase
         if: always()
