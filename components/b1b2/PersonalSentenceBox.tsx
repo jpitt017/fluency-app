@@ -4,6 +4,7 @@ import { ACTION_BUTTON_CLASS } from '@/lib/curriculum/week-tasks.mjs';
 import { answersEquivalent } from '@/lib/b1b2/contractions.mjs';
 import { computeWordDiff } from '@/lib/b1b2/diff';
 import { writingCapitalisationNote } from '@/lib/curriculum/answer-feedback.mjs';
+import { sameSentenceWords } from '@/lib/curriculum/week-sentence-copy.mjs';
 import { LEARNER_MESSAGES, verdictLabel, verdictTextClass } from '@/lib/curriculum/learner-messages.mjs';
 import { useRef, useState } from 'react';
 import ReadyBox, { usePageReady } from './ReadyBox';
@@ -70,6 +71,7 @@ function Feedback({ version, rewrite }: { version: SentenceVersion; rewrite: boo
       {hasCorrection
         ? <Correction answer={version.answer} corrected={corrected} />
         : verdict === 'correct' && <p>Your sentence is correct.</p>}
+      {grammar.example && <p><strong>One good answer: </strong>{grammar.example}</p>}
       {note && <p className="text-sm text-stone-600">{note}</p>}
     </div>;
   }
@@ -83,6 +85,7 @@ function Feedback({ version, rewrite }: { version: SentenceVersion; rewrite: boo
       {sentence.good && <p>{sentence.good}</p>}
       {hasCorrection && <Correction answer={version.answer} corrected={corrected} />}
       {sentence.tip && <p>{sentence.tip}</p>}
+      {sentence.example && <p><strong>One good answer: </strong>{sentence.example}</p>}
     </>}
     {note && <p className="text-sm text-stone-600">{note}</p>}
   </div>;
@@ -165,6 +168,11 @@ export default function PersonalSentenceBox({
   async function check() {
     setError('');
     setCopyMessage('');
+    // The server checks this too, before it counts the check.
+    if (saved.first && sameSentenceWords(saved.first.answer, answer)) {
+      setCopyMessage(LEARNER_MESSAGES.answerNotChanged);
+      return;
+    }
     setBusy(true);
     try {
       const response = await fetch('/api/week/sentence', {

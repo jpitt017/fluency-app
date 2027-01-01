@@ -137,8 +137,9 @@ test('a word explanation cannot smuggle punctuation or capitals into Better', ()
     ['I love live here.', 'I love living here!'],
     ['I love live here.', 'I love Living here.'],
   ]) {
+    // The fixed rule proves living; the new "!" and capital have no reason.
     const result = check(answer, proposed);
-    assert.equal(result.feedback.corrected, answer);
+    assert.ok([answer, 'I love living here.'].includes(result.feedback.corrected), result.feedback.corrected);
   }
 });
 
@@ -177,4 +178,43 @@ test('a passive explanation cannot move objects or details between clauses or ch
     assert.equal(result.targetError, false, proposed);
     assert.notEqual(result.feedback.corrected, proposed, 'do not teach an unexplained change in meaning');
   }
+});
+
+test('an edit that proves itself is shown with our own explanation', () => {
+  for (const [answer, corrected, reason] of [
+    ['My sister is a nurse. She work at night.', 'My sister is a nurse. She works at night.', /After she, the verb ends in -s: she works/],
+    ['I goes to the gym. I like it.', 'I go to the gym. I like it.', /Use go with I/],
+    ["We didn't went out. It was cold.", "We didn't go out. It was cold.", /didn't go/],
+    ['I see my aunt in Sunday. We cook.', 'I see my aunt on Sunday. We cook.', /on Sunday/],
+    ['My birthday is on June. I love it.', 'My birthday is in June. I love it.', /in June/],
+    ['I bought a umbrella. It is red.', 'I bought an umbrella. It is red.', /an umbrella/],
+    ['Since I start my course, I have made friends. I am happy.', 'Since I started my course, I have made friends. I am happy.', /since I started/i],
+  ]) {
+    const result = check(answer, corrected, 'Any correct sentence', [], 'Look at this.');
+    assert.equal(result.feedback.corrected, corrected);
+    assert.match([result.feedback.target, ...result.feedback.otherPoints].join(' '), reason);
+    assert.equal(result.hasChanges, true);
+  }
+});
+
+test('an edit that could be a choice is not shown', () => {
+  for (const [answer, corrected] of [
+    ['They suggest that she work less. She agrees.', 'They suggest that she works less. She agrees.'],
+    ['Does she work at night? I think so.', 'Does she works at night? I think so.'],
+    ['Since I start early, I have lunch at noon. I like it.', 'Since I started early, I have lunch at noon. I like it.'],
+    ['The party is on June 5. I am happy.', 'The party is in June 5. I am happy.'],
+    ['He wears a uniform. It is blue.', 'He wears an uniform. It is blue.'],
+    ['I walk to work. I like it.', 'I walked to work. I like it.'],
+    ['I love live music. It is fun.', 'I love living music. It is fun.'],
+  ]) {
+    const result = check(answer, corrected, 'Any correct sentence', [], 'Look at this.');
+    assert.equal(result.feedback.corrected, answer);
+    assert.equal(result.knownError, false);
+  }
+});
+
+test('the joined verbs change too, also when the AI changes only the first one', () => {
+  const answer = 'Before I start my new job, I always wake up late and watch TV. Now I am used to get up, eat and run.';
+  const result = check(answer, answer.replace('always wake', 'always woke'), 'Any correct sentence', [], 'Look at this.');
+  assert.equal(result.feedback.corrected, 'Before I started my new job, I always woke up late and watched TV. Now I am used to getting up, eating and running.');
 });

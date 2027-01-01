@@ -43,6 +43,8 @@ export type SentenceFeedback = {
   verdict?: 'correct' | 'nearly' | 'wrong';
   /** Small, subordinate note; never part of a Review card explanation. */
   note?: string | null;
+  /** After the last check: an authored right answer, when no correction is complete. */
+  example?: string;
 };
 
 const FeedbackSchema = z.object({

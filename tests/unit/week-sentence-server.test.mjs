@@ -17,6 +17,7 @@ import * as fixFeedback from '../../lib/curriculum/fix-feedback.mjs';
 import * as contractions from '../../lib/b1b2/contractions.mjs';
 import * as vocabularyTarget from '../../lib/curriculum/vocabulary-target-check.mjs';
 import * as grammarPriority from '../../lib/curriculum/grammar-use-it-priority.mjs';
+import * as grammarGuidance from '../../lib/curriculum/grammar-use-it-guidance.mjs';
 import * as grammarTargetChecks from '../../lib/curriculum/grammar-use-it-target-check.mjs';
 import * as openAnswer from '../../lib/curriculum/open-answer.mjs';
 import { AI_OTHER, AI_RIGHT, AI_WRONG, fakeOpenAnswerCheck } from '../helpers/fake-rewrite-check.mjs';
@@ -164,6 +165,7 @@ function setup({ result = null, hasKey = true, failure = false, signedIn = true,
     '@/lib/b1b2/week-sentence-feedback': { SENTENCE_MODEL_ID: 'fake', sentenceFeedback: (...args) => checkModel('vocabulary-or-rewrite', ...args) },
     '@/lib/b1b2/grammar-use-it-feedback': { grammarUseItFeedback: (...args) => checkModel('grammar-use-it', ...args) },
     '@/lib/curriculum/grammar-use-it-priority.mjs': grammarPriority,
+    '@/lib/curriculum/grammar-use-it-guidance.mjs': grammarGuidance,
     '@/lib/curriculum/grammar-use-it-target-check.mjs': grammarTargetChecks,
     '@/lib/curriculum/week-sentence-copy.mjs': copyChecks,
     '@/lib/curriculum/week-sentence-support': {
@@ -304,10 +306,12 @@ test('v2 does not praise unchanged since wording or capitals as improvements', a
     completionTokens: 1,
   }) });
   assert.equal((await fixture.post('W1-U2', answer, 1, 1)).status, 200);
-  const response = await fixture.post('W1-U2', answer, 2, 1);
+  // The same answer again uses no check (use-it-feedback).
+  assert.equal((await fixture.post('W1-U2', answer, 2, 1)).status, 400);
+  const response = await fixture.post('W1-U2', answer.replace('good friends', 'great friends'), 2, 1);
   assert.equal(response.status, 200);
   assert.equal(response.body.onTarget, true);
-  assert.equal(response.body.second.feedback.improved, 'No word changes yet.');
+  assert.equal(response.body.second.feedback.improved, 'You changed “good” to “great”.');
   assert.doesNotMatch(response.body.second.feedback.improved, /since|capital/i);
 });
 
@@ -336,7 +340,8 @@ test('v2 names the actual improvement and the remaining independent fix', async 
   assert.equal(secondResult.body.onTarget, false);
   const comparison = secondResult.body.second.feedback;
   assert.equal(comparison.improved, 'You added “to”.');
-  assert.match(comparison.stillToFix, /go, not goes/i);
+  assert.match(comparison.stillToFix, /Use go with I, without -s/i);
+  assert.equal(comparison.corrected, 'I used to play. Now I go to school.', 'the proven change is shown too');
   assert.doesNotMatch(comparison.improved, /since|capital/i);
   assert.equal(comparison.target, comparison.stillToFix, 'the rendered card can show this remaining reminder only once');
 });
@@ -1227,4 +1232,96 @@ test('Week 2 Use it gives two learner-word conditional fixes, praise and the exa
   assert.equal(output.note, 'Remember: capital I and a comma after the if clause. Remember: full stop at the end.');
   assert.equal(output.corrected, 'If I had more time, I would do exercise. Also I would travel to see my family.');
   assert.doesNotMatch(output.target, /This week's grammar/);
+});
+
+// — use-it-feedback: the change is shown, the check is not wasted —
+const reply = (corrected, target = 'Check the tenses.', otherPoints = [], onTarget = false) => ({
+  onTarget, feedback: { target, otherPoints, corrected }, promptTokens: 1, completionTokens: 1,
+});
+const LATE = 'Before I start my new job, I always get up at ten. Now I am used to get up early.';
+const LATE_BETTER = 'Before I started my new job, I always got up at ten. Now I am used to getting up early.';
+
+test('W1-U2: a missing form keeps the other corrections, even when the AI explains or finds nothing', async () => {
+  for (const output of [reply(LATE_BETTER), reply(LATE, ''), reply(LATE, 'Good.', [], true)]) {
+    const fixture = setup({ result: output });
+    const { status, body } = await fixture.post('W1-U2', LATE, 1);
+    assert.equal(status, 200);
+    assert.equal(body.onTarget, false);
+    const shown = body.first.feedback;
+    assert.equal(shown.verdict, 'nearly');
+    assert.equal(shown.corrected, LATE_BETTER);
+    assert.equal(shown.target, 'Use the present perfect with since. For example: “Since I started my new job, I have…”');
+    assert.equal(shown.otherPoints.length, 2);
+    assert.match(shown.otherPoints[0], /past simple: started, got/);
+    assert.match(shown.otherPoints[1], /used to getting/);
+    assert.equal(shown.example, undefined, 'the example waits for the last check');
+  }
+});
+
+test('an unsure change of the AI is still not shown', async () => {
+  const answer = 'I live in a small flat. I like my street.';
+  const fixture = setup({ result: reply('I live in a tiny flat. I really like my street.') });
+  const { body } = await fixture.post('W1-U2', answer, 1);
+  assert.equal(body.first.feedback.corrected, answer);
+});
+
+test('the same answer again uses no check and no AI, whatever its capitals, spaces and punctuation', async () => {
+  for (const [id, week, first, changed] of [
+    ['W1-U2', 1, LATE, LATE_BETTER],
+    ['V1-S2', 1, "I've never regretted to move here.", "I've never regretted moving here."],
+  ]) {
+    const fixture = setup({ currentWeek: week, model: async (_kind, _context, answer) => (id.startsWith('W') ? reply(answer) : feedback(false, answer)) });
+    assert.equal((await fixture.post(id, first, 1, week)).status, 200);
+    const before = fixture.counts();
+    for (const same of [first, first.toUpperCase(), ` ${first.replace(/ /g, '  ')} `, first.replace(/,/g, '').replace(/\.$/, '!'), first.replace(/'/g, '’')]) {
+      const response = await fixture.post(id, same, 2, week);
+      assert.equal(response.status, 400, same);
+      assert.equal(response.body.error, "You haven't changed your answer yet. Change something, then check again.");
+    }
+    assert.deepEqual(fixture.counts(), before, 'no AI call and no AI allowance');
+    const row = fixture.rows.get(`learner:${week}:${id}`);
+    assert.equal(row.second, null);
+    assert.equal(row.token, null, 'the check is free again');
+    assert.equal((await fixture.post(id, changed, 2, week)).status, 200, 'the second check is still there');
+  }
+});
+
+test('after the second check the learner always sees a right version', async () => {
+  const fixture = setup({ model: async (_kind, _context, answer) => reply(answer) });
+  await fixture.post('W1-U2', 'I have a new job. I like it.', 1);
+  const none = (await fixture.post('W1-U2', 'I have a new job now. I like it.', 2)).body.second.feedback;
+  assert.equal(none.example, grammarSupport.weeks[0].items[1].examples[0], 'no certain correction: an authored example');
+
+  const both = setup({ result: reply('Since I started my new job, I have met kind people. I am happy in March.') });
+  await both.post('W1-U2', 'I like my new job. I am happy.', 1);
+  const fixed = (await both.post('W1-U2', 'Since I start my new job, I have met kind people. I am happy on March.', 2)).body.second.feedback;
+  assert.equal(fixed.corrected, 'Since I started my new job, I have met kind people. I am happy in March.');
+  assert.equal(fixed.example, undefined);
+
+  const vocabulary = setup({ result: feedback(false, 'x') });
+  await vocabulary.post('V1-S1', 'I like my new office.', 1);
+  const last = (await vocabulary.post('V1-S1', 'I like my new office a lot.', 2)).body.second.feedback;
+  assert.equal(last.example, vocabularySupport.items[0].examples[0]);
+});
+
+test('a vocabulary sentence also gets our certain correction when the AI misses it', async () => {
+  const answer = 'The biggest challenge was my new job, but I got used to drive on the left.';
+  const fixture = setup({ model: async (_kind, _context, text) => feedback(true, text) });
+  const { body } = await fixture.post('V1-S2', answer, 1);
+  assert.equal(body.onTarget, false);
+  assert.equal(body.first.feedback.corrected, answer.replace('drive', 'driving'));
+  assert.match(body.first.feedback.tip, /used to driving/);
+});
+
+test('correct answers with used to and before stay correct', async () => {
+  for (const answer of [
+    'Since I started my course, I have bought a new lamp. It is used to read at night.',
+    'Since I moved here, I have made two friends. Before I start work, I always have a coffee with them.',
+    'Since I joined a gym, I have felt better. I used to get up late.',
+  ]) {
+    const fixture = setup({ model: async (_kind, _context, text) => reply(text, 'Good.', [], true) });
+    const { body } = await fixture.post('W1-U2', answer, 1);
+    assert.equal(body.onTarget, true, answer);
+    assert.equal(body.first.feedback.corrected, answer);
+  }
 });
