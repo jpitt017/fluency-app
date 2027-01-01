@@ -88,3 +88,38 @@ test('before 0112 the database refuses a later week: the learner still gets the 
     console.error = quiet;
   }
 });
+
+// ------------------------------------------------------------ listening
+
+const AUDIO = 'https://example.test/course-audio/';
+const released = (week) => ({ week, audio_url: `${AUDIO}week-${week}.mp3`, captions_url: null, source: 'ai-trial', duration_seconds: 140, released: true });
+
+/** What the page gets for a week, with these rows in the database. */
+async function playable(week, rows) {
+  const { loadPlayableTrialAudio } = await loadAppModule('lib/curriculum/load-listening-audio.ts', {
+    '@/utils/supabase/server': { createServerSupabase: async () => ({ from: () => ({ select: async () => ({ data: rows, error: null }) }) }) },
+  });
+  return loadPlayableTrialAudio(week);
+}
+
+test('a released track plays in Weeks 1, 4 and 5, with its speakers', async () => {
+  const rows = [1, 4, 5].map(released);
+  const speakers = {
+    1: 'Host (southern English) · Ellie (Scottish)',
+    4: 'Joanne (Yorkshire)',
+    5: 'Kirsty (Scottish) · Gareth (Welsh) · Denise (Midlands)',
+  };
+  for (const week of [1, 4, 5]) {
+    const trial = await playable(week, rows);
+    assert.deepEqual([trial.week, trial.audioUrl, trial.speakers, trial.durationSeconds], [week, `${AUDIO}week-${week}.mp3`, speakers[week], 140]);
+  }
+});
+
+test('no track plays without a release, or in a week with no script', async () => {
+  for (const week of [1, 4, 5]) {
+    assert.equal(await playable(week, []), null, `Week ${week}: no row`);
+    assert.equal(await playable(week, [{ ...released(week), released: false }]), null, `Week ${week}: not released`);
+  }
+  // Even a released row plays nothing here: Week 32 has no script, and there is no Week 33.
+  for (const week of [32, 33, 0]) assert.equal(await playable(week, [released(week)]), null, `Week ${week}`);
+});
