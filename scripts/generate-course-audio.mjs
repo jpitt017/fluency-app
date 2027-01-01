@@ -557,8 +557,10 @@ async function generateWeeks(weeks) {
       await appendSummary(
         `| Week ${spec.week} | ${result.durationSeconds}s | ${result.wordsPerMinute} wpm | ` +
           `${result.speakers.join(', ')} | \`${result.audioKey}\` | unreleased |`,
+        ...(result.volumeReport ?? []),
       );
     }
+    for (const line of result.volumeReport ?? []) if (line) console.log(`  ${line}`);
   }
 
   if (process.env.GITHUB_STEP_SUMMARY) {
@@ -917,7 +919,7 @@ async function speakingGenerate(week4TalkOnly = false) {
   const client = requireSupabase();
   const outputDir = path.join(process.cwd(), 'audio-out', 'speaking');
   const options = { apiKey: elevenLabsKey, client, outputDir, pace: 'b1', log: (message) => console.log(message) };
-  const { clips, charactersUsed } = week4TalkOnly
+  const { clips, charactersUsed, volumeReport } = week4TalkOnly
     ? await generateWeek4Talk(options)
     : await generateSpeakingWeeks({ ...options, weeks });
   const rows = [
@@ -931,6 +933,7 @@ async function speakingGenerate(week4TalkOnly = false) {
     '',
     'ElevenLabs `eleven_multilingual_v2`; B1 speed 0.8; 0.5s silence before and after every model/chunk clip.',
     `${charactersUsed} characters used (limit ${plan?.limit ?? WEEK_4_TALK_CHARACTER_LIMIT}).`,
+    ...volumeReport,
     'Nothing has been released. To publish a week later, use `speaking-release` with the existing production two-key acknowledgement when appropriate.',
   ];
   await writeFile(path.join(outputDir, 'review.md'), `${rows.join('\n')}\n`, 'utf8');
@@ -1340,7 +1343,8 @@ main().catch(async (err) => {
   const annotation = message.replace(/[\r\n]+/g, ' ').slice(0, 900).replace(/%/g, '%25');
   console.log(`::error::${annotation}`);
   if (process.env.GITHUB_STEP_SUMMARY) {
-    await writeFile(process.env.GITHUB_STEP_SUMMARY, `## Course audio failed\n\n\`\`\`\n${message.slice(0, 4000)}\n\`\`\`\n`, {
+    const volumeReport = err?.volumeReport ? `${err.volumeReport.join('\n')}\n` : '';
+    await writeFile(process.env.GITHUB_STEP_SUMMARY, `## Course audio failed\n\n\`\`\`\n${message.slice(0, 4000)}\n\`\`\`\n${volumeReport}`, {
       flag: 'a',
     }).catch(() => {});
   }

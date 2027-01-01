@@ -363,6 +363,40 @@ stops. Run `revoke` for that week first. The dry run doesn't check this: it need
   and the Host those of even weeks.
 - **Word cards:** the first run of a week after Week 4 has no `review_run`.
 
+#### Even volume (Weeks 5–32)
+
+`generate` and `speaking-generate` measure every sentence before anything is uploaded
+(`even-volume.mjs`). Weeks 1–4 are recorded exactly as before.
+
+1. **Measure.** The level is the speech only, without silence. It is compared with the
+   median of the same speaker in that recording.
+2. **Record again.** A sentence more than 10 dB below the median is recorded again on its
+   own, at most twice. The recording nearest to the median is kept. These requests count
+   towards the character limit.
+3. **Stop.** If it is still more than 10 dB too quiet, or the limit leaves no room for
+   another try, the run stops. Nothing of that track is uploaded and no row is written. The
+   files are in the `review` or `speaking-review` artifact, with their volume unchanged.
+4. **Even out.** A sentence more than 3 dB from the median is moved to 2 dB from it: 8 dB
+   at most, and never past a peak of -1 dBFS. If that is not enough, the run warns.
+5. **Shorten the start.** More than 0.3 s without speech becomes 0.1 s. Soft sound within
+   30 dB of the speech is never cut, because it could be speech; a long one gives a warning.
+   The captions are made after the cut.
+
+The run's page lists each changed sentence: time, speaker, text, level before and after,
+the median, how many times it was recorded and what changed.
+
+- **Few sentences:** a speaker with fewer than five has no fair median, so they are compared
+  with all the sentences of the recording. With fewer than five in total, the volume is not
+  checked, and the run says so. A sentence with no sound at all is always recorded again.
+- **Speaking clips:** from Week 5 the talk is recorded one sentence at a time, with the
+  course's 0.3 s pause, because one quiet sentence can't be recorded again inside one long
+  request. The talk and the three pieces of a week are compared together.
+- **Several weeks in one run:** `speaking-generate` uploads the clips of Weeks 5–32 only
+  when all those weeks have passed. `generate` finishes and uploads one track at a time, so
+  the tracks before the one that stops are already in private review.
+
+`tests/unit/even-volume.test.mjs` checks all of this with fake sound.
+
 #### Releasing a later week
 
 The release, revoke, clean and `say-it-level` modes take any written week too. The rules

@@ -12,6 +12,7 @@ import { assertRecordingWeeks } from '../../scripts/lib/course-audio/course-text
 import { LISTENING_CHARACTER_LIMIT, assertCanRecord, generateListeningTrial, planListeningWeek, readListeningWeeks } from '../../scripts/lib/course-audio/listening-trial.mjs';
 import { readSayItPlan } from '../../scripts/lib/course-audio/say-it-trial.mjs';
 import { SPEAKING_CHARACTER_LIMIT, generateSpeakingWeeks, planSpeakingWeeks } from '../../scripts/lib/course-audio/speaking-trial.mjs';
+import { splitSentences } from '../../scripts/lib/course-audio/tts.mjs';
 import { RECORDED_VOCAB_FILE, planVocabRun, readVocabPlan } from '../../scripts/lib/course-audio/vocab-trial.mjs';
 import { recordingFingerprints } from '../helpers/course-audio-fingerprint.mjs';
 
@@ -167,8 +168,10 @@ test('every mode has a limit, and every written week fits in it', async (t) => {
   const options = { apiKey: 'fake', client: {}, outputDir: await folder(t), encoder, fetchImpl, weeks: [5] };
   await assert.rejects(generateSpeakingWeeks({ ...options, limit: 817 }), /818 characters is over the 817 limit/);
   assert.equal(calls, 0);
-  await assert.rejects(generateSpeakingWeeks({ ...options, limit: 818 }), /would pass the 818-character limit/);
-  assert.equal(calls, 1);
+  // 13 sentences of the talk and 3 pieces: the last one fails, and there is no room to send it again.
+  const lastFails = async () => { calls += 1; return calls < 16 ? new Response(Buffer.alloc(4_800, 1)) : new Response('busy', { status: 503 }); };
+  await assert.rejects(generateSpeakingWeeks({ ...options, fetchImpl: lastFails, limit: 818 }), /would pass the 818-character limit/);
+  assert.equal(calls, 16);
 });
 
 test('the first word card run of a later week needs no earlier run; Weeks 1–4 always do', async () => {
@@ -190,7 +193,7 @@ test('there is no default week, and only Weeks 1–32 exist', () => {
 test('recording Week 5 sends Week 5 texts only, to private storage or to files', async (t) => {
   const run = await commandLine(t);
   const expected = {
-    '--speaking-generate': (await planSpeakingWeeks({ weeks: [5] })).specs.map(({ text }) => text),
+    '--speaking-generate': (await planSpeakingWeeks({ weeks: [5] })).specs.flatMap(({ text }) => splitSentences(text)),
     '--say-it-generate': (await readSayItPlan(undefined, [5])).clips.flatMap(({ parts }) => parts),
     '--vocab-generate': (await readVocabPlan(undefined, [5])).flatMap(({ parts }) => parts),
   };

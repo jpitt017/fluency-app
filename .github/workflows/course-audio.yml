@@ -17,6 +17,9 @@
 #   speaking-generate   generate the talk and three pieces to repeat of each week in
 #                       `weeks` into the private review bucket, unreleased, with
 #                       WPM report. Stops at 2,000 characters a week.
+#                       From Week 5, this mode and `generate` record a very quiet
+#                       sentence again and even out the volume; if it stays quiet,
+#                       the run stops and uploads nothing of it.
 #   speaking-week-4-talk record only the Week 4 model talk into the private review
 #                       bucket, unreleased; the other 15 clips stay as they are.
 #                       Stops at 1,400 characters. Then speaking-release, week 4.
@@ -411,8 +414,10 @@ jobs:
           ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ !inputs.dry_run && secrets.SUPABASE_SERVICE_ROLE_KEY || '' }}
 
+      # Also when a sentence is still too quiet: nothing was uploaded to Storage,
+      # but the clips are paid for and a person can listen to them here.
       - name: Speaking models and chunks for review (MP3 + WPM report)
-        if: ${{ (inputs.mode == 'speaking-generate' || inputs.mode == 'speaking-week-4-talk') && !inputs.dry_run }}
+        if: ${{ !cancelled() && (inputs.mode == 'speaking-generate' || inputs.mode == 'speaking-week-4-talk') && !inputs.dry_run && hashFiles('audio-out/speaking/*.mp3') != '' }}
         uses: actions/upload-artifact@v7
         with:
           name: speaking-review

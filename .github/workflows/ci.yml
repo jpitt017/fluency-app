@@ -324,6 +324,9 @@ jobs:
       # Recording Weeks 5–32: Weeks 1–4 stay exactly the same, only the named week is
       # recorded, and every mode has a character limit and a dry run.
       - run: node --test tests/unit/course-audio-weeks.test.mjs
+      # Even volume, Weeks 5–32: quiet sentences are recorded again, long starts are cut,
+      # and the captions still fit the sound.
+      - run: node --test tests/unit/even-volume.test.mjs
       # Releasing them: Weeks 1–4 make the same files, addresses, hashes and rows as
       # before, and Week 5 stays unreleased.
       - run: node --test tests/unit/course-audio-release-weeks.test.mjs

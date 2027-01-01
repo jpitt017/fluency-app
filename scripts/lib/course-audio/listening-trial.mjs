@@ -54,6 +54,7 @@ import {
 import { DEFAULT_REVIEW_BUCKET, TRIAL_PREFIX, AUDIO_BUCKET, assertWrittenWeek, trialObjectKeys } from './delete-guard.mjs';
 import { CLEANED_AUDIO } from '../../../lib/curriculum/cleaned-audio.mjs';
 import { assertQuietBackground } from './background-check.mjs';
+import { changedSentences, evenOut, logWarnings, tooQuietError, usesEvenVolume, volumeReportLines } from './even-volume.mjs';
 import { readCourse } from './course-text.mjs';
 
 /**
@@ -429,19 +430,22 @@ export async function generateListeningTrial(options) {
   // One request per sentence: that is the only way the 0.5 s sentence pause can
   // sit inside a line and the 0.7 s speaker pause between turns.
   const { lines, utterances } = plan;
-  const turns = [];
+  const record = ({ speaker, text }) => synthesiseTurn({
+    speaker,
+    text,
+    apiKey,
+    rate: rateForSpeaker(speaker, resolved),
+    fetchImpl: meter.fetch,
+    log,
+  });
+  let turns = [];
   for (const utterance of utterances) {
     log(`  ${utterance.sentenceIndex}/${utterance.sentenceCount} line ${utterance.lineIndex} ${utterance.speaker}`);
-    const turn = await synthesiseTurn({
-      speaker: utterance.speaker,
-      text: utterance.text,
-      apiKey,
-      rate: rateForSpeaker(utterance.speaker, resolved),
-      fetchImpl: meter.fetch,
-      log,
-    });
-    turns.push({ ...turn, ...utterance });
+    turns.push({ ...(await record(utterance)), ...utterance });
   }
+  // Weeks 1–4 stay exactly as they were recorded.
+  const volume = usesEvenVolume(weekSpec.week) ? await evenOut(turns, { record, log }) : null;
+  if (volume) turns = volume.turns;
 
   const timing = scheduleTrack(turns, { pace: resolved });
   const pcm = assembleTrack(turns, resolved);
@@ -487,9 +491,22 @@ export async function generateListeningTrial(options) {
     captionsUrl: null,
   };
 
-  // Encode and check before uploading: a track with a background sound stops here.
+  // Encode and check before uploading: a track with a quiet sentence or a background sound stops here.
   await encoder(wav, mp3Path);
-  result.background = await checkBackground(mp3Path, timing.cues, { log });
+  if (volume) {
+    const title = `Week ${weekSpec.week} listening`;
+    const changed = changedSentences(turns, timing.cues);
+    if (volume.stopped) throw tooQuietError(title, changed, volume);
+    logWarnings(changed, log);
+    result.volumeReport = volumeReportLines(title, changed);
+  }
+  try {
+    result.background = await checkBackground(mp3Path, timing.cues, { log });
+  } catch (error) {
+    // The report of the changed sentences also helps when this check stops the track.
+    if (result.volumeReport) error.volumeReport = result.volumeReport;
+    throw error;
+  }
 
   if (upload) {
     if (!client) throw new Error('Uploading needs a Supabase service-role client');
