@@ -21,6 +21,7 @@ test('the shared module holds exactly the one set of messages', () => {
     nearly: 'Nearly',
     notQuite: 'Not quite',
     tryAgain: 'Try again',
+    answerNotChanged: "You haven't changed your answer yet. Change something, then check again.",
     saved: 'Saved ✓',
     saveFailed: "Sorry, we couldn't save — please try again.",
     unchecked: "We couldn't check your answer.",

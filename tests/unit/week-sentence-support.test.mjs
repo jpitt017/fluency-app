@@ -9,7 +9,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import * as ReactJsxRuntime from 'react/jsx-runtime';
 import * as contractions from '../../lib/b1b2/contractions.mjs';
 import ts from 'typescript';
-import { copiesExample, grammarSentenceCount, hasUnfilledStarter } from '../../lib/curriculum/week-sentence-copy.mjs';
+import { copiesExample, grammarSentenceCount, hasUnfilledStarter, sameSentenceWords } from '../../lib/curriculum/week-sentence-copy.mjs';
 import { projectVocabularyExercises } from '../../lib/curriculum/vocabulary-exercise-projection.mjs';
 
 const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
@@ -38,6 +38,7 @@ function renderPersonalSentenceBox(props) {
       if (name === '@/lib/curriculum/week-tasks.mjs') return { ACTION_BUTTON_CLASS: 'action-button' };
       if (name === '@/lib/b1b2/contractions.mjs') return contractions;
       if (name === '@/lib/b1b2/diff') return { computeWordDiff: () => [] };
+      if (name === '@/lib/curriculum/week-sentence-copy.mjs') return { sameSentenceWords };
       if (name === '@/lib/curriculum/answer-feedback.mjs') return { writingCapitalisationNote: () => null };
       // The phone sizing hook only reads a ref and adds a window listener.
       if (name === './useAutoGrow') return {
@@ -50,7 +51,7 @@ function renderPersonalSentenceBox(props) {
         useFeedbackScrollAfterCheck: () => ({ feedbackRef: { current: null }, requestFeedbackScroll: () => {} }),
       };
       if (name === '@/lib/curriculum/learner-messages.mjs') return {
-        LEARNER_MESSAGES: { saveFailed: "Sorry, we couldn't save — please try again.", tryAgain: 'Try again' },
+        LEARNER_MESSAGES: { saveFailed: "Sorry, we couldn't save — please try again.", tryAgain: 'Try again', answerNotChanged: "You haven't changed your answer yet. Change something, then check again." },
         verdictLabel: (verdict) => verdict === 'correct' ? 'Correct' : verdict === 'nearly' ? 'Nearly' : 'Not quite',
         verdictTextClass: (verdict) => verdict === 'correct' ? 'text-emerald-900' : verdict === 'nearly' ? 'text-amber-900' : 'text-rose-900',
       };
@@ -326,6 +327,7 @@ function mountPersonalSentenceBox(props) {
   // The component calls `fetch` from its own context, so the reply has to be
   // handed to that context rather than to this module's global.
   let reply = null;
+  let sent = 0;
   const react = {
     ...React,
     useState(initial) {
@@ -345,13 +347,14 @@ function mountPersonalSentenceBox(props) {
   const exports = {};
   runInNewContext(compiled, {
     exports,
-    fetch: async () => reply,
+    fetch: async () => { sent += 1; return reply; },
     require(name) {
       if (name === 'react') return react;
       if (name === 'react/jsx-runtime') return ReactJsxRuntime;
       if (name === '@/lib/curriculum/week-tasks.mjs') return { ACTION_BUTTON_CLASS: 'action-button' };
       if (name === '@/lib/b1b2/contractions.mjs') return contractions;
       if (name === '@/lib/b1b2/diff') return { computeWordDiff: () => [] };
+      if (name === '@/lib/curriculum/week-sentence-copy.mjs') return { sameSentenceWords };
       if (name === '@/lib/curriculum/answer-feedback.mjs') return { writingCapitalisationNote: () => null };
       // The real hook measures a browser textarea; these server-rendered
       // handler tests exercise feedback state, not layout or window listeners.
@@ -365,7 +368,7 @@ function mountPersonalSentenceBox(props) {
         useFeedbackScrollAfterCheck: () => ({ feedbackRef: { current: null }, requestFeedbackScroll: () => {} }),
       };
       if (name === '@/lib/curriculum/learner-messages.mjs') return {
-        LEARNER_MESSAGES: { saveFailed: "Sorry, we couldn't save — please try again.", tryAgain: 'Try again' },
+        LEARNER_MESSAGES: { saveFailed: "Sorry, we couldn't save — please try again.", tryAgain: 'Try again', answerNotChanged: "You haven't changed your answer yet. Change something, then check again." },
         verdictLabel: (verdict) => verdict === 'correct' ? 'Correct' : verdict === 'nearly' ? 'Nearly' : 'Not quite',
         verdictTextClass: () => '',
       };
@@ -396,7 +399,7 @@ function mountPersonalSentenceBox(props) {
     for (let tick = 0; tick < 20; tick += 1) await Promise.resolve();
     return render();
   };
-  return { render, check };
+  return { render, check, sent: () => sent };
 }
 
 test('a rejected check shows the route’s own explanation, not a failed save', async () => {
@@ -472,6 +475,30 @@ test('a saved check still replaces the editor with the checked version', async (
   assert.match(html, /Your first version/);
   assert.match(html, /Your sentence is correct\./);
   assert.doesNotMatch(html, /role="alert"/);
+});
+
+test('the same answer again is not sent, and the box says so', async () => {
+  const answer = 'I used live in Leeds. Now I live in Bath.';
+  const first = { answer, onTarget: false, feedback: { target: 'Add to.', otherPoints: [], corrected: answer } };
+  for (const draft of [answer, 'i used  live in leeds now i live in bath']) {
+    const box = mountPersonalSentenceBox({
+      week: 1, id: 'W1-U1', prompt: 'Write 2 sentences.', kind: 'grammar-use-it', guidance: { pattern: 'used to', starters: [] },
+      signedIn: true, initial: { first, second: null, draft },
+    });
+    const html = await box.check({ ok: true, status: 200, json: async () => ({}) });
+    assert.equal(box.sent(), 0);
+    assert.match(html, /haven(?:'|&#x27;)t changed your answer yet\. Change something, then check again\./);
+    assert.doesNotMatch(html, /role="alert"/);
+  }
+});
+
+test('after the last check the box shows the corrected version and, when needed, one good answer', () => {
+  const version = (answer, feedback) => ({ answer, onTarget: false, feedback: { otherPoints: [], ...feedback } });
+  const html = renderPersonalSentenceBox({
+    week: 1, id: 'W1-U2', prompt: 'Write 2 sentences.', kind: 'grammar-use-it', guidance: { pattern: 'since', starters: [] }, signedIn: true,
+    initial: { first: version('A.', { target: 'T.', corrected: 'A.' }), second: version('B.', { target: 'T.', corrected: 'B.', example: 'Since I moved, I have met people.' }), draft: null },
+  });
+  assert.match(html, /One good answer: <\/strong>Since I moved, I have met people\./);
 });
 
 /**

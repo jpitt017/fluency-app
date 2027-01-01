@@ -23,6 +23,8 @@ export type GrammarUseItFeedback = {
   /** Deterministic verdict and small capitalisation note for writing tasks. */
   verdict?: 'correct' | 'nearly' | 'wrong';
   note?: string | null;
+  /** After the last check: an authored right answer, when no correction is complete. */
+  example?: string;
 };
 
 // A verdict and a usable correction are essential. Comparison prose and

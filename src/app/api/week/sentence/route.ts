@@ -31,11 +31,12 @@ import {
   matchesRewriteAnswer,
   rewriteContentOmission,
 } from '@/lib/curriculum/rewrite-feedback.mjs';
-import { copiesExample, grammarSentenceCount, hasUnfilledStarter, isSentenceCountValid, sentenceCountMessage } from '@/lib/curriculum/week-sentence-copy.mjs';
+import { copiesExample, grammarSentenceCount, sameSentenceWords, hasUnfilledStarter, isSentenceCountValid, sentenceCountMessage } from '@/lib/curriculum/week-sentence-copy.mjs';
+import { missingTargetMessage } from '@/lib/curriculum/grammar-use-it-guidance.mjs';
 import { checkGrammarUseItTarget } from '@/lib/curriculum/grammar-use-it-target-check.mjs';
 import { sentenceExamples, sentenceSupport } from '@/lib/curriculum/week-sentence-support';
 import { grammarUseItFeedback, type GrammarUseItFeedback } from '@/lib/b1b2/grammar-use-it-feedback';
-import { prioritiseGrammarUseItFeedback, summariseUseItRevision } from '@/lib/curriculum/grammar-use-it-priority.mjs';
+import { certainSentenceRepairs, prioritiseGrammarUseItFeedback, summariseUseItRevision } from '@/lib/curriculum/grammar-use-it-priority.mjs';
 import {
   checkVocabularyTarget,
   repairVocabularyTarget,
@@ -406,6 +407,11 @@ async function checkPersonalSentence({
     if (requestedVersion === 2 && typeof claim.previous?.answer !== 'string') {
       return NextResponse.json({ error: 'Could not load your first answer. Please try again.' }, { status: 503 });
     }
+    // The same words again: the claim is released below, so no check is used and
+    // no AI is called. A 400 shows its message in an older open page too.
+    if (requestedVersion === 2 && sameSentenceWords(claim.previous?.answer, answer)) {
+      return NextResponse.json({ error: LEARNER_MESSAGES.answerNotChanged, unchanged: true }, { status: 400 });
+    }
     const isVocabulary = item.context.kind === 'vocabulary-sentence';
     const capitalNote = writingCapitalisationNote(answer);
     const targetCheck = isVocabulary
@@ -467,6 +473,24 @@ async function checkPersonalSentence({
         id, model: item.model, onTargetWhen: item.context.target, answer, check: targetCheck,
         note: capitalNote, result,
       });
+      // A certain mistake of our own fixed rules, also when the model missed it.
+      const sentence = result.feedback as SentenceFeedback;
+      const certain = targetCheck.modelAnswer ? null
+        : certainSentenceRepairs({ answer, corrected: sentence.corrected, weekNumber: week });
+      if (certain) {
+        const praised = sentence.verdict === 'correct';
+        result = {
+          ...result,
+          onTarget: false,
+          feedback: {
+            ...sentence,
+            good: praised ? 'Your sentence needs one change.' : sentence.good,
+            tip: sentence.tip && !praised ? sentence.tip : certain.explanation,
+            corrected: certain.corrected,
+            verdict: 'nearly',
+          },
+        };
+      }
     } else if (item.context.kind === 'grammar-use-it') {
       const grammar = result.feedback as GrammarUseItFeedback;
       const ordered = prioritiseGrammarUseItFeedback({ target: item.context.target, prompt: item.context.prompt, answer, feedback: grammar, weekNumber: week });
@@ -480,10 +504,19 @@ async function checkPersonalSentence({
         && (result.onTarget || (surfaceOnly && !ordered.hasChanges)
           // The model changed only correct English ("She said she is tired").
           || Boolean(ordered.onlyCorrectEnglish));
+      const support = sentenceSupport(week, id);
       const targetFeedback = !authoredTargetMet && !ordered.targetError && !ordered.meaningError
-        ? (grammarTarget?.message ?? ordered.feedback.target)
+        ? (missingTargetMessage({
+          targetCheck: item.context.targetCheck ?? '', answer,
+          starters: support?.kind === 'grammar-use-it' ? support.starters : [],
+        }) || grammarTarget?.message || ordered.feedback.target)
         : ordered.feedback.target;
-      const remainingPoints = uniqueFeedbackLines([targetFeedback, ...ordered.feedback.otherPoints]);
+      // The missing form comes first; every change in the corrected version
+      // still keeps its own explanation.
+      const fixPoints = targetFeedback !== ordered.feedback.target && ordered.hasChanges
+        ? [ordered.feedback.target, ...ordered.feedback.otherPoints] : ordered.feedback.otherPoints;
+      const spare = fixPoints.slice(2).join(' ');
+      const remainingPoints = uniqueFeedbackLines([targetFeedback, ...fixPoints]);
       const comparison = requestedVersion === 2 ? {
         // Do not trust model praise about changes that did not happen (including
         // capitalization or punctuation). Describe the actual word-level diff.
@@ -493,25 +526,39 @@ async function checkPersonalSentence({
         stillToFix: onTarget ? 'There is nothing else to fix.'
           : (remainingPoints.join(' ') || 'Check the grammar feedback above.'),
       } : {};
-      const corrected = onTarget ? answer : ordered.feedback.corrected;
-      const correctionMeetsTarget = grammarTarget?.checked !== true || grammarTarget.met
-        || checkGrammarUseItTarget({ targetCheck: item.context.targetCheck, answer: corrected }).met;
+      // Explained changes are shown even when this week's form is still missing:
+      // the first line says so. Dropping them hid every other mistake.
       result = {
         ...result,
         onTarget,
         feedback: {
           ...ordered.feedback,
-          ...(!onTarget && targetFeedback !== ordered.feedback.target ? { target: targetFeedback } : {}),
+          ...(!onTarget && targetFeedback !== ordered.feedback.target ? {
+            target: targetFeedback,
+            otherPoints: fixPoints.slice(0, 2),
+            ...(spare ? { also: [ordered.feedback.also ?? 'Also:', spare].join(' ') } : {}),
+          } : {}),
           ...(onTarget ? { target: "You used this week's grammar.", otherPoints: [], also: undefined } : {}),
           ...comparison,
           mainPointKind: !onTarget && ordered.meaningError ? 'meaning' : 'grammar',
-          corrected: onTarget ? answer : (correctionMeetsTarget ? corrected : answer),
+          corrected: onTarget ? answer : ordered.feedback.corrected,
           verdict: onTarget ? 'correct' : 'nearly',
           note: !onTarget && !/[.!?]\s*$/u.test(answer)
             ? [ordered.feedback.note ?? capitalNote, 'Remember: full stop at the end.'].filter(Boolean).join(' ')
             : (ordered.feedback.note ?? capitalNote),
         },
       };
+    }
+
+    // After the last check the learner always sees a right version. When we have
+    // no certain correction, or it still lacks the form, that is an authored example.
+    if (requestedVersion === 2 && !result.onTarget) {
+      const shown = result.feedback.corrected;
+      const complete = !answersEquivalent(answer, shown) && (isVocabulary
+        ? checkVocabularyTarget({ id, onTargetWhen: item.context.target, answer: shown, model: item.model }).met
+        : checkGrammarUseItTarget({ targetCheck: item.context.targetCheck, answer: shown }).met);
+      const own = sentenceSupport(week, id)?.examples ?? [];
+      if (!complete && own[0]) result = { ...result, feedback: { ...result.feedback, example: own[0] } };
     }
 
     if (usedAi) {

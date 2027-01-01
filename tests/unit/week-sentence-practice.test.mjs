@@ -59,7 +59,7 @@ test('guests, invalid weeks and failed reads reveal no saved work', async () => 
   assert.equal(guest.queries, 0);
   const invalid = setup();
   assert.deepEqual(Object.keys(await invalid.loadWeekSentencePractice(0)), []);
-  assert.deepEqual(Object.keys(await invalid.loadWeekSentencePractice(5)), []);
+  assert.deepEqual(Object.keys(await invalid.loadWeekSentencePractice(33)), []);
   assert.equal(invalid.queries, 0);
   const unavailable = setup({ error: { message: 'unavailable' } });
   assert.deepEqual(Object.keys(await unavailable.loadWeekSentencePractice(1)), []);

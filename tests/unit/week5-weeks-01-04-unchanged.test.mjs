@@ -14,11 +14,13 @@ const RULES_GONE = {
   speaking: ['Last night I got a message and then it must know my name.'],
   writing: ['Last night I got a message and then it must know my name.'],
 };
-/** The owner asked for these corrections in every week (speaking-missed-fixes). */
+/** The owner asked for these corrections in every week (speaking-missed-fixes, use-it-feedback). */
 const RULES_ADDED = {
   'He gave me some advices.': ['advices → advice | Advice is uncountable, so it has no plural -s: advice.'],
   'I am studying English since three years.': ['I am studying English since three years → I have been studying English for three years | Say how long with the present perfect and for: I have been … for three years.'],
 };
+/** Writing had this correction already; speaking now has the same one. */
+const SPEAKING_ADDED = 'I got used to live alone.';
 /** A: both tenses are correct after said or told. C as above. */
 const SUGGESTIONS_GONE = [
   'She said she is ill. || she is ill → she was ill',
@@ -45,6 +47,8 @@ for (const week of WEEKS) {
       assert.equal(expected[part][text], undefined, `${text}: the old copy has no correction here`);
       expected[part][text] = result;
     }
+    assert.equal(expected.speaking[SPEAKING_ADDED], undefined);
+    expected.speaking[SPEAKING_ADDED] = expected.writing[SPEAKING_ADDED];
     assert.deepEqual(json(rulesForWeek(week)), expected);
   });
 

@@ -37,7 +37,7 @@ function version(answer: unknown, feedback: unknown, onTarget: unknown): Sentenc
 
 /** Only the signed-in learner's own rows and the selected week are returned. */
 export async function loadWeekSentencePractice(week: number): Promise<SentencePracticeByItem> {
-  if (!Number.isInteger(week) || week < 1 || week > 4) return {};
+  if (!Number.isInteger(week) || week < 1 || week > 32) return {};
   try {
     const client = await createServerSupabase();
     if (!client) return {};
