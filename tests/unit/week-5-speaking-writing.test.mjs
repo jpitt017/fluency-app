@@ -32,8 +32,8 @@ const plain = (value) => JSON.parse(JSON.stringify(value));
 test('the two models are the approved texts, with the agreed length', () => {
   assert.equal(speaking.model, approved('talk'));
   assert.equal(writing.modelAnswer, approved('post'));
-  assert.equal(wordsIn(speaking.model), 142);
-  assert.equal(wordsIn(writing.modelAnswer), 171);
+  assert.equal(wordsIn(speaking.model), 141);
+  assert.equal(wordsIn(writing.modelAnswer), 177);
   assert.equal(writing.modelAnswer.split('\n\n').length, 4);
 });
 

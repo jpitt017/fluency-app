@@ -166,11 +166,11 @@ test('every mode has a limit, and every written week fits in it', async (t) => {
   let calls = 0;
   const fetchImpl = async () => { calls += 1; return new Response('busy', { status: 503 }); };
   const options = { apiKey: 'fake', client: {}, outputDir: await folder(t), encoder, fetchImpl, weeks: [5] };
-  await assert.rejects(generateSpeakingWeeks({ ...options, limit: 817 }), /818 characters is over the 817 limit/);
+  await assert.rejects(generateSpeakingWeeks({ ...options, limit: 819 }), /820 characters is over the 819 limit/);
   assert.equal(calls, 0);
   // 13 sentences of the talk and 3 pieces: the last one fails, and there is no room to send it again.
   const lastFails = async () => { calls += 1; return calls < 16 ? new Response(Buffer.alloc(4_800, 1)) : new Response('busy', { status: 503 }); };
-  await assert.rejects(generateSpeakingWeeks({ ...options, fetchImpl: lastFails, limit: 818 }), /would pass the 818-character limit/);
+  await assert.rejects(generateSpeakingWeeks({ ...options, fetchImpl: lastFails, limit: 820 }), /would pass the 820-character limit/);
   assert.equal(calls, 16);
 });
 

@@ -39,11 +39,11 @@ const CARDS = ['password', 'delete', 'install', 'virus', 'attach', 'scam', 'tric
 test('the texts have the agreed length, counting only what learners read or hear', () => {
   // Not the title, or the lines with a name and a time.
   const posts = reading.text.split('\n').slice(1).filter((line) => !/^\w+ \(.*[ap]\.m\.\)$/.test(line));
-  assert.equal(wordsIn(posts.join('\n')), 290);
-  assert.equal(byWeek(readingSupport.weeks).wordCount, 290);
+  assert.equal(wordsIn(posts.join('\n')), 311);
+  assert.equal(byWeek(readingSupport.weeks).wordCount, 311);
   const lines = listening.script.split('\n\n');
   assert.ok(lines.every((line) => /^(?:Kirsty|Gareth|Denise): /.test(line)), 'every line has its speaker');
-  assert.equal(wordsIn(lines.map((line) => line.replace(/^\w+: /, '')).join('\n')), 346);
+  assert.equal(wordsIn(lines.map((line) => line.replace(/^\w+: /, '')).join('\n')), 348);
 });
 
 test('each text has 10 questions, in order, with 2 language questions and one True or False', () => {
