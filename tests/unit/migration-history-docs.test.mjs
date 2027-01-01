@@ -91,6 +91,10 @@ test('the Before Weeks 5+ list names every week_number 1–4 constraint and RPC 
   for (const table of new Set(capped)) {
     assert.ok(doc.includes(`\`${table}\``), `${table} is missing from docs/BEFORE_WEEKS_5_PLUS.md`);
   }
+  // 0112 widens every one of them, and the document says so.
+  const widen = read('supabase-b1-b2/migrations/0112_week_limits_1_32.sql');
+  for (const table of new Set(capped)) assert.ok(widen.includes(`'${table}'`), `0112 does not widen ${table}`);
+  assert.match(doc, /Migration 0112 changes all twelve database sites/);
   // The two security-definer guards carry the same cap and must be named too.
   assert.ok(doc.includes('claim_week_sentence_check'));
   assert.ok(doc.includes('reserve_week_speaking_take'));

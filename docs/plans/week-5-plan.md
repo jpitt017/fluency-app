@@ -336,7 +336,7 @@ For each one: the old app must work with the new database, and the new app with 
 runs **Apply reviewed migration**. Start the next one only after that. The newest number on `main` is 0111; check `main`, live and open PRs
 again before choosing a number.
 
-3. **PR 3: week limits, 1–4 to 1–32.** Nine tables: `week_grammar_attempts`, `week_vocabulary_attempts`, `week_input_answers`,
+3. **PR 3: week limits, 1–4 to 1–32.** Written as migration 0112, not applied yet ([rollout and undo](../rollouts/week-limits-0112.md)). Nine tables: `week_grammar_attempts`, `week_vocabulary_attempts`, `week_input_answers`,
    `week_skill_completions`, `week_sentence_practice`, `week_speaking_attempts`, `week_speaking_flows`, `week_speaking_takes`, `week_speaking_checks`.
    In the same migration: `claim_week_sentence_check`, `reserve_week_speaking_take` and `guard_week_speaking_storage_object` (the recording
    path rule). Save the live versions of these functions first.
