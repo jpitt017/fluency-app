@@ -44,7 +44,7 @@
         },
         {
           "tap": "borrowed",
-          "meaning": "used something that wasn't his and gave it back",
+          "meaning": "used something that belonged to another person for a time",
           "es": "tomó prestado, pidió prestado",
           "why": "key word; often confused with lend"
         },
@@ -80,7 +80,7 @@
           "target": "borrowed",
           "options": [
             "gave him my bike",
-            "used it and will give it back",
+            "used it for a time, but it's still his",
             "bought it from him"
           ],
           "answerIndex": 1,
@@ -106,7 +106,7 @@
             "want to know where she is"
           ],
           "answerIndex": 2,
-          "feedback": "Wonder = preguntarse. Gareth's neighbour must be wondering why there's no music."
+          "feedback": "Wonder = preguntarse. Gareth's neighbour must be wondering why he can't hear his music."
         },
         {
           "stem": "\"I switched off the radio.\" This means I:",
