@@ -132,3 +132,62 @@ test('walk-in-the-park: a name stays, also when the transcript has small letters
     for (const week of WEEKS) assert.equal(better(text, week), text);
   }
 });
+
+test('loving: "I\'m loving this course" and "I\'m loving it here" stay, also when the AI wants to change them', () => {
+  for (const [said, wrong] of [["I'm loving this course.", 'I love this course.'], ["I'm loving it here.", 'I love it here.'], ['We are loving these lessons.', 'We love these lessons.'], ['She is loving it.', 'She loves it.']]) {
+    for (const week of WEEKS) {
+      for (const model of [[], [[said, wrong]], [[said.split('loving')[0] + 'loving', wrong.split(/(?<=loves?)\s/)[0]]]]) {
+        assert.equal(better(said, week, model), said, `week ${week}`);
+        assert.deepEqual(written(said, week, model), [], `week ${week}, writing: ${said}`);
+      }
+    }
+  }
+});
+
+test('loving: no rule of our own changes "I am loving nature", because it can be right ("on this trip")', () => {
+  for (const text of ['I am loving nature.', 'I am loving nature on this trip.', "I'm loving the food in Rome."]) {
+    for (const week of WEEKS) for (const channel of ['speaking', 'writing']) assert.deepEqual(ruleIds(text, week, channel), [], text);
+  }
+});
+
+checkRule('since-period-perfect', {
+  pairs: [
+    ['I live here since three years.', 'I have lived here for three years.'],
+    ['I work in a small hotel since two months.', 'I have worked in a small hotel for two months.'],
+    ['She works at the airport since five years.', 'She has worked at the airport for five years.'],
+    ['We know each other since ten years.', 'We have known each other for ten years.'],
+    ['I have this phone since a year.', 'I have had this phone for a year.'],
+    ['I am a nurse since six years.', 'I have been a nurse for six years.'],
+    ['I am learning English since 4 months.', 'I have been learning English for 4 months.'],
+    ["I'm waiting for the bus since twenty minutes.", 'I have been waiting for the bus for twenty minutes.'],
+    ['My brother lives in Leeds since a few weeks.', 'My brother has lived in Leeds for a few weeks.'],
+    ['My parents live near the sea since many years.', 'My parents have lived near the sea for many years.'],
+    ['My name is Nora and I live here since two years and I like it.', 'My name is Nora and I have lived here for two years and I like it.'],
+    ['I study at this school since two weeks and I like it.', 'I have studied at this school for two weeks and I like it.'],
+  ],
+  stay: ['I have lived here for three years.', 'I have lived here since 2020.', 'I have worked here since I was twenty.', 'I have lived here since three years ago.', 'I live here.',
+    'I live near my office, since two hours on a train is too much.', 'I work at home since two hours on a train is too much.', 'I am here since a friend invited me.', 'I work here since one year is enough in an office.',
+    'I am going to stay since two weeks is enough.', 'I know that two years is a long time.', 'I lived there for two years.'],
+});
+
+test('since-period-perfect: one fix in "Fix these in try 2", however the AI sends it', () => {
+  for (const [text, words, fixed] of [
+    ['I live here since three years.', 'I live here since three years', 'I have lived here for three years'],
+    ['I work in a small hotel since two months and I like it.', 'I work in a small hotel since two months', 'I have worked in a small hotel for two months'],
+  ]) {
+    const [verb, have] = /live/.test(words) ? ['live', 'lived'] : ['work', 'worked'];
+    const period = words.match(/since (.*)$/)[1];
+    for (const model of [[], [[verb, `have ${have}`], ['since', 'for']], [[`I ${verb}`, `I have ${have}`], [`since ${period}`, `for ${period}`]], [[words, fixed]], [[words, fixed.replace('I have', "I've")]],
+      [[text, text.replace(words, fixed)]], [[`since ${period}`, `for ${period}`]], [[verb, `have ${have}`]]]) {
+      for (const week of WEEKS) assert.deepEqual(fixes(text, model, week), [`${words} → ${fixed}`], `week ${week}: ${JSON.stringify(model)}`);
+      assert.equal(better(text, 1, model), text.replace(words, fixed));
+      assert.deepEqual(written(text, 1, model).map((item) => `${item.original} → ${item.corrected_sentence}`), [`${words} → ${fixed}`], JSON.stringify(model));
+    }
+  }
+});
+
+test('since-period-perfect: another correction inside the same words is not lost', () => {
+  const said = 'I live at London since two years.', wanted = 'I have lived in London for two years.';
+  assert.equal(better(said, 1, [['at London', 'in London']]), wanted);
+  assert.equal(writtenBetter(said, 1, [['at London', 'in London']]), wanted);
+});

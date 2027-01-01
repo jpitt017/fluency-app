@@ -128,7 +128,9 @@ test('the first sentence "Right now, I live in…" stays unchanged', () => {
     proposal('Right now, I live in Barcelona', 'Right now, have lived in Barcelona'),
     proposal('I live in Barcelona', 'live in Barcelona'),
   ]) {
-    assert.equal(checkedSpeakingCorrections(source, [wrong]).length, 0, `${wrong.original} → ${wrong.corrected_sentence}`);
+    // Only our own repair of the other clause is left.
+    assert.deepEqual(checkedSpeakingCorrections(source, [wrong]).map((f) => [f.original, f.corrected_sentence]),
+      [['I live here since three years', 'I have lived here for three years']], `${wrong.original} → ${wrong.corrected_sentence}`);
   }
 });
 

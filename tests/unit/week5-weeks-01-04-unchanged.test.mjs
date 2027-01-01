@@ -7,12 +7,16 @@ const saved = JSON.parse(readFileSync(new URL('../fixtures/weeks-01-04-checker.j
 const json = (value) => JSON.parse(JSON.stringify(value));
 
 // The only changes that the owner agreed for Weeks 1–4. Each one takes away a
-// wrong correction; none of them adds a correction.
+// wrong correction; only RULES_ADDED adds one.
 /** B: need is a base verb, not an -ed form. C: must for a guess in a past story. */
 const RULES_GONE = {
   candidates: ['It must need a new battery.', 'It might need a new battery.'],
   speaking: ['Last night I got a message and then it must know my name.'],
   writing: ['Last night I got a message and then it must know my name.'],
+};
+/** The owner asked for this correction in every week (speaking-missed-fixes). */
+const RULES_ADDED = {
+  'I am studying English since three years.': ['I am studying English since three years → I have been studying English for three years | Say how long with the present perfect and for: I have been … for three years.'],
 };
 /** A: both tenses are correct after said or told. C as above. */
 const SUGGESTIONS_GONE = [
@@ -35,6 +39,10 @@ for (const week of WEEKS) {
     for (const [part, texts] of Object.entries(RULES_GONE)) for (const text of texts) {
       assert.ok(expected[part][text], `${text}: the old copy has a wrong result here`);
       delete expected[part][text];
+    }
+    for (const [text, result] of Object.entries(RULES_ADDED)) for (const part of ['speaking', 'writing']) {
+      assert.equal(expected[part][text], undefined, `${text}: the old copy has no correction here`);
+      expected[part][text] = result;
     }
     assert.deepEqual(json(rulesForWeek(week)), expected);
   });
