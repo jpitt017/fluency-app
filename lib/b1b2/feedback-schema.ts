@@ -625,6 +625,7 @@ MAIN POINTS ("corrections"):
 - Return EVERY real language error, with one small item per error, so the server can produce a fully corrected text. Do not stop at three. The server will show at most three teaching points, ranked by impact on meaning: sentence boundaries and full stops first, then verb forms (for example "got used to", "am used to living", "enjoy cooking"), then prepositions (for example "depend on"), then organisation, vocabulary and spelling.
 - Put mistakes that change meaning or are Spanish false friends in the same highest-priority group as sentence boundaries. NEVER list capital letters as a correction. A neighbour is a person (vecino); a neighbourhood is an area (barrio). Only change neighbour to neighbourhood when the learner means the area.
 - If the text has no real errors, return "corrections": [].
+- Only real mistakes go in "corrections". A style choice, another good word, an optional comma or a chance to use this week's language is not a mistake: leave it out, and never lower "language" for it. A useful improvement can go in "upgrades". Still correct every real mistake.
 - Every item MUST include:
   - "original": the exact words from the learner's text (one clause, phrase or sentence, never a single word).
   - "corrected_sentence": the same words with the SMALLEST change that fixes the error (at most 20 words). Keep the learner's meaning. Add no new ideas, facts or content words. Keep valid American variants unchanged. Do not add an unrelated final full stop; the server adds final punctuation.

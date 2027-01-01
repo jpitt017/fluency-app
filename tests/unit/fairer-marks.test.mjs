@@ -5,6 +5,7 @@ import test from 'node:test';
 import {
   SPEAKING_AREA_SPECS, WRITING_AREA_SPECS, buildSpeakingSystemPrompt, buildWritingSystemPrompt,
 } from '../../lib/b1b2/feedback-schema.ts';
+import { MARKS_ANSWERS } from '../../scripts/real-model-eval/marks-answers.mjs';
 
 const assessments = JSON.parse(readFileSync('supabase-b1-b2/content/curriculum/assessments.json', 'utf8'));
 const BANDS = ['band5', 'band4', 'band3', 'band2', 'band1'];
@@ -52,6 +53,21 @@ test('the rules: length, serious mistakes, clear meaning is at least 3, and hard
       assert.match(prompt, rule, name);
     }
     assert.doesNotMatch(prompt, /Language can be 2\/5|use score 4–5/, name);
+  }
+});
+
+test('writing: a style choice is not a mistake and never lowers the mark, but real mistakes are still corrected', () => {
+  for (const level of ['B1', 'B2']) {
+    const prompt = buildWritingSystemPrompt('British', { weekNumber: 1, grammar: 'past simple' }, level);
+    assert.match(prompt, /Only real mistakes go in "corrections"\. A style choice, .* is not a mistake: leave it out, and never lower "language" for it\./);
+    assert.match(prompt, /Still correct every real mistake\./);
+    assert.match(prompt, /Return EVERY real language error/);
+  }
+  // The speaking prompt already had its own rule.
+  assert.match(prompts.speaking, /Only report real language errors; never rewrite an already-correct sentence or make style-only edits/);
+  // The rule is for every text: no sentence of the test answers is in a prompt.
+  for (const { id, text } of MARKS_ANSWERS) for (const sentence of text.split(/(?<=[.!?])\s+/)) {
+    for (const prompt of Object.values(prompts)) assert.ok(!prompt.includes(sentence), `${id}: ${sentence}`);
   }
 });
 
