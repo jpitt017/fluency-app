@@ -10,6 +10,8 @@ function verdicts(params) {
   const payload = JSON.parse(params.messages[1].content.split('\n').slice(1).join('\n'));
   return { edits: payload.edits.map(({ id }) => ({ id, original_correct: 'no', corrected_correct: 'yes', same_meaning: 'yes' })) };
 }
+// The marking has real marks, so nothing is asked twice.
+const areas = { grammar_and_vocabulary: { score: 3 }, discourse_management: { score: 3 } };
 const longText = `I want change my job. ${'I enjoy learning new skills and I have a clear plan for the future. '.repeat(6)}`;
 function fakeGroq({ failExtra = false } = {}) {
   let calls = 0;
@@ -18,7 +20,7 @@ function fakeGroq({ failExtra = false } = {}) {
       calls++;
       if (params.messages[0].content.includes('independent English correction verifier')) return { choices: [{ message: { content: JSON.stringify(verdicts(params)) } }], usage: {} };
       if (calls > 1 && failExtra) throw Object.assign(new Error('quota'), { status: 429 });
-      const json = calls === 1 ? { corrections: [], feedback: 'You explained your plan.' } : { corrections: [correction] };
+      const json = calls === 1 ? { areas, corrections: [], feedback: 'You explained your plan.' } : { corrections: [correction] };
       return { choices: [{ message: { content: JSON.stringify(json) } }], usage: { prompt_tokens: 10, completion_tokens: 10 } };
     } } } },
     count: () => calls,
@@ -67,7 +69,7 @@ test('a known leftover error gets one focused repair pass before display', async
     const corrections = calls === 1
       ? [{ original: 'want change', corrected_sentence: 'want to change', error_category: 'word_order', explanation: 'Use to after want.', severity: 'moderate' }]
       : [{ original: 'intend to studying', corrected_sentence: 'intend to study', error_category: 'tense', explanation: 'Use the base verb after intend to.', severity: 'moderate' }];
-    return { choices: [{ message: { content: JSON.stringify({ corrections }) } }], usage: {} };
+    return { choices: [{ message: { content: JSON.stringify({ areas, corrections }) } }], usage: {} };
   } } } };
   // Task 42: "will applying" is now a shared rule-backed repair, so the
   // leftover that needs the repair pass is "intend to studying".
@@ -83,7 +85,7 @@ test('a failed leftover repair keeps verified edits visible and is not cacheable
     calls++;
     if (params.messages[0].content.includes('independent English correction verifier')) return { choices: [{ message: { content: JSON.stringify(verdicts(params)) } }], usage: {} };
     if (calls > 1) throw Object.assign(new Error('quota'), { status: 429 });
-    return { choices: [{ message: { content: JSON.stringify({ corrections: [correction] }) } }], usage: {} };
+    return { choices: [{ message: { content: JSON.stringify({ areas, corrections: [correction] }) } }], usage: {} };
   } } } };
   const result = await evaluateSpeakingTranscript({ groq, supabase: null, transcript: 'I want change my job. I intend to studying tomorrow.', prompt: 'Plans', targetPhrase: '' });
   assert.equal(calls, 4); // both repair models failed, then verification ran
@@ -107,7 +109,7 @@ test('a rejected underlying edit cannot ride inside an accepted merged Better ch
       const payload = JSON.parse(params.messages[1].content.split('\n').slice(1).join('\n'));
       return { choices: [{ message: { content: JSON.stringify({ edits: payload.edits.map(e => ({ id: e.id, original_correct: e.id === 0 ? 'yes' : 'no', corrected_correct: 'yes', same_meaning: 'yes' })) }) } }], usage: {} };
     }
-    return { choices: [{ message: { content: JSON.stringify({ corrections: [correction] }) } }], usage: {} };
+    return { choices: [{ message: { content: JSON.stringify({ areas, corrections: [correction] }) } }], usage: {} };
   } } } };
   const result = await evaluateSpeakingTranscript({ groq, supabase: null, transcript: 'I want change my job.', prompt: 'Plans', targetPhrase: '' });
   assert.equal(calls, 2);

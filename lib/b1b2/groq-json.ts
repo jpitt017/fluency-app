@@ -145,6 +145,8 @@ export async function createGroqJsonCompletion(
       }
       promptTokens += res.usage?.prompt_tokens ?? 0;
       completionTokens += res.usage?.completion_tokens ?? 0;
+      // Never silent: a cut answer is not valid JSON, so the next model is asked.
+      if (res.choices[0]?.finish_reason === 'length') console.warn('[feedback] An answer was cut off at the token limit.', JSON.stringify({ model, maxCompletionTokens }));
       try {
         return { parsed: parseJsonObjectFromText(res.choices[0]?.message?.content), promptTokens,
           completionTokens, modelUsed: model, fallbackUsed: model !== primaryModel };

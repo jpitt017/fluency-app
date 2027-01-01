@@ -56,8 +56,8 @@ test('11: "Record this sentence again" skips it, and still works next to a fille
 test('11: the score treats a spelling-only difference as no error', () => {
   const transcript = 'My neighbourhood is remarkably peaceful, although the surrounding boulevards become chaotic during rush hour. Residents frequently gather beneath the enormous chestnut trees, exchanging gossip and homemade pastries. I particularly appreciate the picturesque courtyard behind our building, where musicians occasionally perform melancholic ballads. Everyone contributes something, and newcomers immediately feel included. That atmosphere convinced me to stay here everyday of the week and invite my relatives to visit.';
   assert.ok(hasWideVocabulary(transcript));
-  assert.equal(consistentGrammarVocabularyScore(4, { transcript, corrections: [everyday] }), 5);
-  assert.equal(consistentGrammarVocabularyScore(4, { transcript, corrections: [everyday, suitcase] }), 4);
+  assert.equal(consistentGrammarVocabularyScore(4, { transcript, corrections: [everyday], everyCheckFinished: true }), 5);
+  assert.equal(consistentGrammarVocabularyScore(4, { transcript, corrections: [everyday, suitcase], everyCheckFinished: true }), 4);
 });
 
 test('12: a repeated sentence is never the tip', () => {

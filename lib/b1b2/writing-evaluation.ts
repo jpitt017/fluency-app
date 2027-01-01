@@ -1,6 +1,7 @@
 import type Groq from 'groq-sdk';
-import { hasModelMarks } from './model-marks.mjs';
-import { buildWritingSystemPrompt, type WritingTargetLevel, type WritingWeekGoals } from './feedback-schema';
+import { hasFeedback } from './model-marks.mjs';
+import { askForMissingMarks, markingTokenLimit } from './marking-call';
+import { WRITING_AREA_KEYS, buildMissingMarksPrompt, buildWritingSystemPrompt, correctionsForMarks, type WritingTargetLevel, type WritingWeekGoals } from './feedback-schema';
 import { createGroqJsonCompletion } from './groq-json';
 import { GRAMMAR_CORRECTION_PROMPT, numberCorrectionSentences } from './grammar-correction-prompt.mjs';
 import { wrapLearnerSubmission } from './prompt-guard';
@@ -37,24 +38,26 @@ export interface WritingProposalInput {
 export async function proposeWritingFeedback(groq: Pick<Groq, 'chat'>, input: WritingProposalInput) {
   const { text, prompt, targetKeywords, grammarBrief, grammarCandidates = [] } = input;
   const client = groq as Groq;
-  const pass = (system: string, user: string) => createGroqJsonCompletion(client, {
+  const pass = (system: string, user: string, maxCompletionTokens = 4096) => createGroqJsonCompletion(client, {
     model: MODEL_ID,
     fallbackModel: FALLBACK_MODEL,
     messages: [{ role: 'system', content: system }, { role: 'user', content: user }],
     temperature: 0.25,
-    maxCompletionTokens: 4096,
+    maxCompletionTokens,
   });
   const checklist = candidateChecklist(grammarCandidates);
   const doubtful = unknownWords(text).slice(0, 30);
+  const task = `Task Prompt: ${prompt}
+Target Vocabulary: ${targetKeywords.length > 0 ? targetKeywords.join(', ') : 'None specified'}
+
+${wrapLearnerSubmission(text)}`;
   const numbered = wrapLearnerSubmission(numberCorrectionSentences(text));
 
   const [marking, recall, week] = await Promise.allSettled([
     pass(
       buildWritingSystemPrompt(input.variety ?? 'British', input.weekGoals, input.targetLevel, input.needsGeneratedModel ?? false, input.wordRange ?? null),
-      `Task Prompt: ${prompt}
-Target Vocabulary: ${targetKeywords.length > 0 ? targetKeywords.join(', ') : 'None specified'}
-
-${wrapLearnerSubmission(text)}`,
+      task,
+      markingTokenLimit(text),
     ),
     pass(
       `${GRAMMAR_CORRECTION_PROMPT} This is a written text: correct spelling to British English. A greeting, a sign-off and a name are not sentences.`,
@@ -89,14 +92,26 @@ ${wrapLearnerSubmission(text)}`,
     fallbackUsed ||= Boolean(extra.value.fallbackUsed);
     corrections = mergeGrammarCorrections(corrections, list((extra.value.parsed as Record<string, unknown>)?.corrections));
   }
+  // Nothing to show means an error for the learner, so no second question.
+  const reply = { ...base, corrections } as Record<string, unknown>;
+  const marked = hasFeedback(base);
+  const marks = marked
+    ? await askForMissingMarks(groq, reply, WRITING_AREA_KEYS, {
+        model: MODEL_ID,
+        system: (missing) => buildMissingMarksPrompt(missing, { weekGoals: input.weekGoals }),
+        user: `${task}\n\n${correctionsForMarks(corrections)}`,
+      })
+    : { raw: reply, complete: false, promptTokens: 0, completionTokens: 0 };
+  promptTokens += marks.promptTokens;
+  completionTokens += marks.completionTokens;
   return {
-    raw: { ...base, corrections } as Record<string, unknown>,
+    raw: marks.raw,
     modelUsed: marking.value.modelUsed,
     fallbackUsed,
-    /** False: the model gave no marks, so do not show the filled-in ones. */
-    marked: hasModelMarks(base),
-    /** A pass failed: usable now, but not worth caching for a week. */
-    incomplete,
+    /** False: the model gave no feedback at all. A missing mark is null in `raw`. */
+    marked,
+    /** A pass failed or a mark is missing: usable now, but not worth caching for a week. */
+    incomplete: incomplete || !marks.complete,
     promptTokens,
     completionTokens,
   };

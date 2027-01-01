@@ -9,7 +9,7 @@ const F31_FIXED = F31.transcript.replace('a half an hour', 'half an hour');
 
 test('item 32 (Week 4, F31 fixed): no fixes and a wide range of words is 5/5', () => {
   assert.ok(hasWideVocabulary(F31_FIXED));
-  assert.equal(consistentGrammarVocabularyScore(4, { transcript: F31_FIXED, corrections: [] }), 5);
+  assert.equal(consistentGrammarVocabularyScore(4, { transcript: F31_FIXED, corrections: [], everyCheckFinished: true }), 5);
 });
 
 test('item 32: a remaining fix keeps the model score (Week 4 F31 as said, Week 3 F27)', () => {

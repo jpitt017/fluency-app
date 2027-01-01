@@ -2,8 +2,9 @@ import 'server-only';
 import type Groq from 'groq-sdk';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { buildEvalCacheKey, readEvalCache, writeEvalCache } from './eval-cache';
-import { hasModelMarks } from './model-marks.mjs';
-import { buildSpeakingSystemPrompt, validateSpeakingFeedback } from './feedback-schema';
+import { hasFeedback } from './model-marks.mjs';
+import { askForMissingMarks, markingTokenLimit } from './marking-call';
+import { buildMissingMarksPrompt, buildSpeakingSystemPrompt, correctionsForMarks, validateSpeakingFeedback } from './feedback-schema';
 import { createGroqJsonCompletion } from './groq-json';
 import { wrapLearnerSubmission } from './prompt-guard';
 import { GRAMMAR_CORRECTION_PROMPT, numberCorrectionSentences } from './grammar-correction-prompt.mjs';
@@ -132,8 +133,10 @@ export async function evaluateSpeakingTranscript(params: {
   let extraPassFailed = false;
   let fallbackUsed = false;
   let weekGrammarPassUsed = false;
-  // Only a real marking is ever cached, so a cached answer has its marks.
+  let weekGrammarPassFailed = false;
+  // Only an answer with every mark is ever cached.
   let marked = true;
+  let marksComplete = true;
   const weekGrammarCandidateSpans: string[] = findWeekGrammarCandidates(preCleaned, weekNumber, weekBrief?.structures)
     .map((candidate) => candidate.span);
   let extraPassFailureReason: 'extra_pass_failed' | 'leftover_repair_failed' | 'leftover_unresolved' | null = null;
@@ -186,7 +189,7 @@ ${wrapLearnerSubmission(preCleaned)}`;
         { role: 'user', content: userPrompt },
       ],
       temperature: 0.25,
-      maxCompletionTokens: 4096,
+      maxCompletionTokens: markingTokenLimit(preCleaned),
     });
     fallbackUsed ||= Boolean(evaluation.fallbackUsed);
     promptTokens = evaluation.promptTokens;
@@ -195,7 +198,7 @@ ${wrapLearnerSubmission(preCleaned)}`;
       evaluation.parsed && typeof evaluation.parsed === 'object'
         ? (evaluation.parsed as Record<string, unknown>)
         : {};
-    marked = hasModelMarks(raw);
+    marked = hasFeedback(raw);
 
     // A1: a grammar-specific checking pass for the week's own structures. It
     // runs for every week with a brief, not only long turns, and its proposals
@@ -232,6 +235,7 @@ ${wrapLearnerSubmission(preCleaned)}`;
         weekGrammarPassUsed = extra.length > 0;
       } catch {
         // The first pass and the recording stand on their own.
+        weekGrammarPassFailed = true;
         console.warn('[speaking] Week grammar check unavailable.');
       }
     }
@@ -268,6 +272,20 @@ ${wrapLearnerSubmission(preCleaned)}`;
         extraPassFailureReason = 'extra_pass_failed';
         console.warn('[speaking] Extra grammar check unavailable.');
       }
+    }
+    // A mark that is not a real number is asked for once more, then left out.
+    if (marked) {
+      const marks = await askForMissingMarks(groq, raw, [
+        'grammar_and_vocabulary', 'discourse_management', ...(includeInteractive ? ['interactive_communication' as const] : []),
+      ], {
+        model: correctionModel,
+        system: (missing) => buildMissingMarksPrompt(missing, { optionsList, decisionTask }),
+        user: `Context/Prompt: ${prompt || 'General B1 → B2 speaking practice'}${partLabel ? ` (${partLabel})` : ''}\n\n${conversationFields}\n\n${wrapLearnerSubmission(preCleaned)}\n\n${correctionsForMarks(raw.corrections)}`,
+      });
+      raw = marks.raw;
+      marksComplete = marks.complete;
+      promptTokens += marks.promptTokens;
+      completionTokens += marks.completionTokens;
     }
     validated = validateSpeakingFeedback(raw, transcript, { weekNumber, includeInteractive, weekGrammar, question: prompt });
     if (validated.wordsToBetter?.text && hasObviousLeftoverError(validated.wordsToBetter.text)) {
@@ -343,8 +361,18 @@ ${wrapLearnerSubmission(preCleaned)}`;
     const structure = structurePoint(raw.structure, effectiveTranscript, weekNumber);
     const cuePoints = cuePointEvidence(raw.cuePoints, effectiveTranscript, cueLabels);
     const cueChecklist = cueChecklistFromEvidence(raw.cuePoints, effectiveTranscript, cueLabels);
-    // A failed extra pass must not turn into a durable first-pass-only cache hit.
-    if (marked && !extraPassFailed && !extraPassFailureReason && !fallbackUsed) await writeEvalCache(supabase, {
+    const everyCheckFinished = marked && marksComplete && !extraPassFailed && !extraPassFailureReason && !fallbackUsed && !weekGrammarPassFailed;
+    // Task 42 · 32: a 4 with nothing to correct and a wide B2+ range of words is
+    // 5/5. A suggestion that was dropped later still counts as something found.
+    if (validated.areas?.grammar_and_vocabulary) {
+      validated.areas.grammar_and_vocabulary.score = consistentGrammarVocabularyScore(validated.areas.grammar_and_vocabulary.score, {
+        transcript: effectiveTranscript,
+        corrections: [...(Array.isArray(raw.corrections) ? raw.corrections : []), ...validated.corrections, ...(validated.wordsToBetter?.changes ?? [])],
+        everyCheckFinished: everyCheckFinished && !hasObviousLeftoverError(effectiveTranscript),
+      });
+    }
+    // A failed pass must not turn into a durable cache hit with fewer checks.
+    if (everyCheckFinished) await writeEvalCache(supabase, {
       cacheKey,
       endpoint: '/api/speaking/evaluate',
       model: correctionModel,
@@ -397,11 +425,6 @@ ${wrapLearnerSubmission(preCleaned)}`;
   // Task 42 · 5: the tracker follows the corrections the learner actually
   // sees, so a structure that needed a fix is never ticked as used.
   validated.targetChecklist = targetGrammarChecklist(effectiveTranscript, weekGrammar, weekNumber, kept);
-  // Task 42 · 32: no fix left and a wide B2+ range of words is 5/5.
-  if (validated.areas?.grammar_and_vocabulary) {
-    validated.areas.grammar_and_vocabulary.score = consistentGrammarVocabularyScore(
-      validated.areas.grammar_and_vocabulary.score, { transcript: effectiveTranscript, corrections: kept });
-  }
   validated.tryTwoFixes = rankTryTwoFixes(kept, { weekGrammar, weekGrammarCandidates: weekGrammarCandidateSpans })
     .map(fix => ({ before: fix.before.slice(0, 300), after: fix.after.slice(0, 300), reason: fix.reason }));
   const normal = (value: string) => value.toLowerCase().replace(/\s+/g, ' ').trim();
@@ -448,7 +471,7 @@ ${wrapLearnerSubmission(preCleaned)}`;
     extraPassFailed,
     extraPassFailureReason,
     fallbackUsed,
-    /** False: the model gave no marks, so the marks here are not real. Do not show them. */
+    /** False: the model gave no feedback at all. A missing mark is null in `validated.areas`. */
     marked,
     structure: structurePoint(raw.structure, effectiveTranscript, weekNumber),
     cuePoints,

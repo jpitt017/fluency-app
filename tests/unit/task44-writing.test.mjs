@@ -128,7 +128,10 @@ test('8: the range comes from the curriculum for the weekly and the lab tasks', 
 test('4 and 17: line breaks survive the input guard and four paragraphs are not "needs work"', () => {
   assert.equal(sanitizeLearnerText(W3.text, 5000, { keepLineBreaks: true }).text, W3.text);
   const out = validateWritingFeedback({ areas: areas(2), corrections: [] }, W3.text, { weekNumber: 3, wordRange: [120, 150] });
-  assert.ok(out.areas.organisation.score >= 4);
+  // Paragraphs alone are worth a 3, never a 4; a real 4 or 5 stays.
+  assert.equal(out.areas.organisation.score, 3);
+  const strong = validateWritingFeedback({ areas: areas(5), corrections: [] }, W3.text, { weekNumber: 3, wordRange: [120, 150] });
+  assert.equal(strong.areas.organisation.score, 5);
   assert.equal(out.corrected, W3.text);
 });
 
