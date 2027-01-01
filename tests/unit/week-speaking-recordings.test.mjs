@@ -47,7 +47,7 @@ test('invalid or foreign recording paths are rejected', () => {
     null,
     `not-a-uuid/week-speaking/2/${ATTEMPT_ID}/take-1.webm`,
     `${USER_ID}/other/2/${ATTEMPT_ID}/take-1.webm`,
-    `${USER_ID}/week-speaking/9/${ATTEMPT_ID}/take-1.webm`,
+    `${USER_ID}/week-speaking/33/${ATTEMPT_ID}/take-1.webm`,
     `${USER_ID}/week-speaking/2/${ATTEMPT_ID}/take-3.webm`,
     `${USER_ID}/week-speaking/2/${ATTEMPT_ID}/take-1.exe`,
     `${USER_ID}/week-speaking/2/${ATTEMPT_ID}/../take-1.webm`,
