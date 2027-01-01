@@ -113,3 +113,22 @@ checkRule('feel-relaxed', {
   stay: ['I feel relaxed after a swim.', 'I relax at the weekend.', 'When I feel stressed, I relax at home.', 'It is a relaxing place.',
     'I feel good when I relax.', 'You can sit down and relax.', 'I feel that relax is the wrong word.', 'The music feels relaxing.'],
 });
+
+checkRule('walk-in-the-park', {
+  pairs: [
+    ['We go for a walk in park every Sunday.', 'We go for a walk in the park every Sunday.'],
+    ['I went for a long walk with my dog in park.', 'I went for a long walk with my dog in the park.'],
+    ['She goes for a run in forest after work.', 'She goes for a run in the forest after work.'],
+    ['They go for a walk in city centre.', 'They go for a walk in the city centre.'],
+    ['I like walking in park with my sister.', 'I like walking in the park with my sister.'],
+    ['We had a picnic in park.', 'We had a picnic in the park.'],
+  ],
+  stay: ['We go for a walk in Hyde Park.', 'We went for a run in Central Park every day.', 'I go for a walk in Park Street.', 'We go for a walk in the park.', 'I go for a walk in a park near my house.',
+    'I like a walk in parks and gardens.', 'There are walks in park areas near here.', 'Leave the car in park.', 'We went for a walk and left the car in park.', 'I go for a walk in town.', 'We went for a walk in Forest Hill.', 'I love to walk in nature.'],
+});
+
+test('walk-in-the-park: a name stays, also when the transcript has small letters', () => {
+  for (const text of ['we go for a walk in hyde park', 'we go for a walk in park güell', 'we go for a walk in park lane']) {
+    for (const week of WEEKS) assert.equal(better(text, week), text);
+  }
+});
