@@ -212,3 +212,9 @@ test('an edit that could be a choice is not shown', () => {
     assert.equal(result.knownError, false);
   }
 });
+
+test('the joined verbs change too, also when the AI changes only the first one', () => {
+  const answer = 'Before I start my new job, I always wake up late and watch TV. Now I am used to get up, eat and run.';
+  const result = check(answer, answer.replace('always wake', 'always woke'), 'Any correct sentence', [], 'Look at this.');
+  assert.equal(result.feedback.corrected, 'Before I started my new job, I always woke up late and watched TV. Now I am used to getting up, eating and running.');
+});
