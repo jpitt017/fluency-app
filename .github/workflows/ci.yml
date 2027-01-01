@@ -97,6 +97,9 @@ jobs:
       # Every route that takes a week: closed, unpublished and open. A new weekly
       # route without the shared check fails here. Review shows published weeks only.
       - run: node --test tests/unit/week-access-routes.test.mjs tests/unit/review-published-weeks.test.mjs
+      # Weeks 1-32 have one limit: saved work, listening and the teacher's page. A
+      # draft week stays closed, and Week 33 does not exist.
+      - run: node --test tests/unit/course-weeks.test.mjs
       # Task 18b: the dashboard shows the current week plus every earlier week
       # the learner has opened (never a week that has not opened yet), and
       # `?week=` is honoured only backwards.

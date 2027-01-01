@@ -116,7 +116,7 @@ export function learnerGrammar(weekNumber: number): LearnerGrammar | null {
       .map((item) => {
         const step = String(item.step);
         const support = step === 'Use it' ? useItSupport?.items.find((entry) => entry.id === item.id) : undefined;
-        if (step === 'Use it' && weekNumber <= 4 && !support) {
+        if (step === 'Use it' && !support) {
           throw new Error(`Missing Use it support for ${item.id}`);
         }
         return {
