@@ -87,3 +87,29 @@ test('habit-present-simple: one fix, and another correction between the two verb
   assert.equal(fixes(plain, [['am resting', 'rest'], ['drinking', 'drink']]).length, 1);
   assert.equal(fixes(plain, [[plain, 'I usually rest at home and drink tea.']]).length, 1);
 });
+
+checkRule('help-to-base-verb', {
+  pairs: [
+    ['Yoga helps me to sleeping better.', 'Yoga helps me to sleep better.'],
+    ['Music helps us to feeling happy.', 'Music helps us to feel happy.'],
+    ['My teacher helped me to understanding the news.', 'My teacher helped me to understand the news.'],
+    ['The app helps people to learning new words.', 'The app helps people to learn new words.'],
+    ['She helps my brother to doing his homework.', 'She helps my brother to do his homework.'],
+    ['It helps me to sleeping well and waking up early.', 'It helps me to sleep well and wake up early.'],
+    ['A bath helps me to feeling relax.', 'A bath helps me to feel relaxed.'],
+  ],
+  stay: ['Yoga helps me to sleep better.', 'Yoga helps me sleep better.', 'My coach helped me with training.', 'She helped us to training sessions in the city.',
+    'I am used to working at night.', 'I look forward to feeling better.', 'Reading helps me to enjoy travelling and cooking.', 'He helped them to win something.', 'They helped the family to housing near the centre.'],
+});
+
+checkRule('feel-relaxed', {
+  pairs: [
+    ['I feel relax after a swim.', 'I feel relaxed after a swim.'],
+    ['I like feeling relax at the weekend.', 'I like feeling relaxed at the weekend.'],
+    ['She feels very relax and happy.', 'She feels very relaxed and happy.'],
+    ['We felt more relax on the beach.', 'We felt more relaxed on the beach.'],
+    ['Tea makes me feel relax.', 'Tea makes me feel relaxed.'],
+  ],
+  stay: ['I feel relaxed after a swim.', 'I relax at the weekend.', 'When I feel stressed, I relax at home.', 'It is a relaxing place.',
+    'I feel good when I relax.', 'You can sit down and relax.', 'I feel that relax is the wrong word.', 'The music feels relaxing.'],
+});
