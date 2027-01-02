@@ -765,6 +765,8 @@ export interface TeacherRosterLearner {
     /** Read beside the roster RPC; absent if that read failed. */
     week_number?: number | null;
     part3?: boolean;
+    /** " (Practice)" for a discussion from the Labs, from Week 5. */
+    part3_place?: string;
     recordings?: import('./teacher-part3.mjs').Part3Recording[];
   }[];
   recent_writing: {

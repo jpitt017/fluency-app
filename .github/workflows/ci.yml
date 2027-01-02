@@ -80,7 +80,7 @@ jobs:
       - name: Check rolling migration compatibility evidence
         if: github.event_name == 'pull_request'
         run: node scripts/check-migration-compatibility.mjs "${{ github.event.pull_request.base.sha }}"
-      - run: node --test tests/unit/migration-compatibility-contract.test.mjs tests/unit/deletion-cors.test.mjs tests/unit/retryable-deletion-rollout.test.mjs tests/unit/search-path-pin-0103.test.mjs tests/unit/anon-privilege-reduction-0104.test.mjs tests/unit/live-drift-0105.test.mjs tests/unit/authenticated-revoke-0106.test.mjs tests/unit/week-input-reflections-0107-compat.test.mjs tests/unit/extra-words-0109-compat.test.mjs tests/unit/recording-retention-0110-compat.test.mjs tests/unit/week-limits-0112-compat.test.mjs tests/unit/weeks-5-32-audio-addresses-0113-compat.test.mjs tests/unit/recording-retention.test.mjs tests/unit/extra-words.test.mjs tests/unit/extra-practice.test.mjs tests/unit/saved-words.test.mjs
+      - run: node --test tests/unit/migration-compatibility-contract.test.mjs tests/unit/deletion-cors.test.mjs tests/unit/retryable-deletion-rollout.test.mjs tests/unit/search-path-pin-0103.test.mjs tests/unit/anon-privilege-reduction-0104.test.mjs tests/unit/live-drift-0105.test.mjs tests/unit/authenticated-revoke-0106.test.mjs tests/unit/week-input-reflections-0107-compat.test.mjs tests/unit/extra-words-0109-compat.test.mjs tests/unit/recording-retention-0110-compat.test.mjs tests/unit/week-limits-0112-compat.test.mjs tests/unit/weeks-5-32-audio-addresses-0113-compat.test.mjs tests/unit/part3-conversation-source-0114-compat.test.mjs tests/unit/part3-separate-conversations.test.mjs tests/unit/recording-retention.test.mjs tests/unit/extra-words.test.mjs tests/unit/extra-practice.test.mjs tests/unit/saved-words.test.mjs
       - run: npm run validate:syllabus
       - run: node --test tests/unit/week-content-status.test.mjs
       # One loader for each kind of course content: the same text as the files, a
@@ -991,6 +991,10 @@ jobs:
               # Record the state 0112 starts from, to prove what it changes.
               TEST_DATABASE_URL="$db" node tests/database/week-limits-0112.mjs capture
             fi
+            if [[ "$file" == */0114_part3_conversation_source.sql ]]; then
+              # Record the Part 3 table before 0114, to rehearse its undo.
+              TEST_DATABASE_URL="$db" node tests/database/part3-conversation-source-0114.mjs capture
+            fi
             if [[ "$file" == */0104_anon_privilege_reduction.sql ]]; then
               # 0104, before it applies: the signed-out reads the app makes with
               # the anon key must already work against the previous schema.
@@ -1068,6 +1072,9 @@ jobs:
           # 0113: 28 empty rows for the audio addresses of Weeks 5-32; no other
           # row changes; any other row stops it; and its undo text.
           TEST_DATABASE_URL="$db" node tests/database/weeks-5-32-audio-addresses-0113.mjs
+          # 0114: from Week 5 two Part 3 conversations, each with its own 12
+          # turns; Weeks 1-4 and every saved row as before; and its undo text.
+          TEST_DATABASE_URL="$db" node tests/database/part3-conversation-source-0114.mjs verify
           # 0100 wrote four functions out in full: prove the live definitions
           # equal the pre-0100 ones plus exactly the marked Part 3 blocks.
           TEST_DATABASE_URL="$db" PART3_DELTA_FILE=/tmp/part3-pre-defs.json node tests/database/part3-function-delta.mjs verify
@@ -1165,6 +1172,9 @@ jobs:
           # 0113 again: the rows are already there, so it changes nothing.
           psql "$db" -v ON_ERROR_STOP=1 -q -f supabase-b1-b2/migrations/0113_weeks_5_32_audio_addresses.sql
           TEST_DATABASE_URL="$db" node tests/database/weeks-5-32-audio-addresses-0113.mjs
+          # 0114 again, after 0110 above: nothing changes.
+          psql "$db" -v ON_ERROR_STOP=1 -q -f supabase-b1-b2/migrations/0114_part3_conversation_source.sql
+          TEST_DATABASE_URL="$db" node tests/database/part3-conversation-source-0114.mjs verify
 
       - name: Stop local Supabase
         if: always()

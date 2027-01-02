@@ -19,7 +19,11 @@ import {
   part3TurnHref,
   parsePart3TurnPath,
   PART3_MAX_TURNS_PER_WEEK,
+  part3Source,
   part3TurnsUsed,
+  readPart3Turns,
+  reservePart3Turn,
+  type Part3Source,
 } from '@/lib/b1b2/speaking-part3.mjs';
 import { buildPartnerSystemPrompt } from '@/lib/b1b2/partner-prompt.mjs';
 import { PARTNER_MODEL, PARTNER_FALLBACK_MODEL, requestPartnerWithFallback } from '@/lib/b1b2/partner-completion.mjs';
@@ -55,18 +59,19 @@ interface ChatMessage {
 }
 
 /**
- * How many of the 12 turns are used, with this one. The database counts them
- * (0110). An older schema does not say, so count this week's turns here.
+ * How many of the conversation's 12 turns are used, with this one. The database
+ * counts them (0110). An older schema does not say, so count the turns here.
  */
 async function reservedTurnsUsed(
   admin: NonNullable<ReturnType<typeof createAdminSupabase>>,
   userId: string,
   weekNumber: number,
+  source: Part3Source,
   reserved: { turnIndex: number; turnsUsed?: unknown },
 ): Promise<number> {
   if (typeof reserved.turnsUsed === 'number') return reserved.turnsUsed;
-  const { data, error } = await admin.from('speaking_part3_turns')
-    .select('created_at').eq('user_id', userId).eq('week_number', weekNumber);
+  const { data, error } = await readPart3Turns(weekNumber, source, (ofSource) => ofSource(admin.from('speaking_part3_turns')
+    .select('created_at').eq('user_id', userId).eq('week_number', weekNumber)));
   return error || !data ? reserved.turnIndex : part3TurnsUsed(data);
 }
 
@@ -114,9 +119,15 @@ export async function POST(req: NextRequest) {
     const weekNumber = Number.isInteger(rawWeek) && rawWeek >= 1 && rawWeek <= 32
       ? rawWeek
       : await currentLearnerWeek();
+    // From Week 5 the source decides which conversation the turn is saved in.
+    const source = part3Source(form.get('source'));
+    if (!source) {
+      statusCode = 400;
+      return NextResponse.json({ error: 'This recording cannot be saved now. Refresh the page and try again.' }, { status: 400, headers: NO_STORE });
+    }
     // Before any AI check or saved turn; the page keeps the recording. Topics in
     // Practice ("labs") are open for every published week.
-    const access = await checkWeekOpen({ client: supabase, userId: user.id, week: weekNumber, practice: form.get('source') === 'labs' });
+    const access = await checkWeekOpen({ client: supabase, userId: user.id, week: weekNumber, practice: source === 'labs' });
     if (!access.ok) {
       statusCode = access.status;
       return NextResponse.json({ error: access.error }, { status: statusCode, headers: NO_STORE });
@@ -134,12 +145,13 @@ export async function POST(req: NextRequest) {
     // and answered. Give that answer back, with no new turn and no new AI call.
     const saveKey = recordingSaveKey(form.get('saveKey'));
     if (saveKey && form.get('again') === '1') {
-      const recent = await admin.from('speaking_part3_turns').select('id,turn_index,recording_path,transcript,reply')
-        .eq('user_id', user.id).eq('week_number', weekNumber).eq('status', 'ready')
-        .order('created_at', { ascending: false }).limit(3);
+      const recent = await readPart3Turns(weekNumber, source, (ofSource) => ofSource(admin.from('speaking_part3_turns')
+        .select('id,turn_index,recording_path,transcript,reply')
+        .eq('user_id', user.id).eq('week_number', weekNumber).eq('status', 'ready'))
+        .order('created_at', { ascending: false }).limit(3));
       const saved = await findSavedRecording(admin, recent.data, saveKey);
       if (saved) {
-        const turnsUsed = await reservedTurnsUsed(admin, user.id, weekNumber, { turnIndex: Number(saved.turn_index) });
+        const turnsUsed = await reservedTurnsUsed(admin, user.id, weekNumber, source, { turnIndex: Number(saved.turn_index) });
         return NextResponse.json({
           turnId: saved.id, turnIndex: Number(saved.turn_index), weekNumber, href: part3TurnHref(saved.id),
           transcript: saved.transcript ?? '', reply: saved.reply ?? '',
@@ -204,12 +216,12 @@ export async function POST(req: NextRequest) {
     // the Storage fence can authorise exactly this object.
     const generation = await readDeletionGeneration(admin, user.id, req.headers);
     const turnId = await freshRecordingKeyId(admin, generation);
-    const { data: reserved, error: reserveError } = await admin.rpc('reserve_speaking_part3_turn', {
+    const { data: reserved, error: reserveError } = await reservePart3Turn(admin, {
       p_user_id: user.id,
       p_week_number: weekNumber,
       p_turn_id: turnId,
       p_extension: extension,
-    });
+    }, source);
     if (reserveError || !reserved || typeof reserved.path !== 'string' || typeof reserved.turnIndex !== 'number') {
       statusCode = 409;
       return NextResponse.json(
@@ -218,7 +230,7 @@ export async function POST(req: NextRequest) {
       );
     }
     reservation = { turnId, path: reserved.path };
-    const turnsUsed = await reservedTurnsUsed(admin, user.id, weekNumber, reserved);
+    const turnsUsed = await reservedTurnsUsed(admin, user.id, weekNumber, source, reserved);
     const parsed = parsePart3TurnPath(reserved.path);
     if (!parsed || parsed.userId !== user.id || parsed.weekNumber !== weekNumber || parsed.turnId !== turnId) {
       throw new Error('Invalid reserved Part 3 recording key');

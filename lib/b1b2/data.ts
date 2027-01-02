@@ -29,7 +29,8 @@ import type {
   VocabDueRow,
   XpEventRow,
 } from './types';
-import { isPart3Attempt, part3AttemptRecordings, teacherPart3Recordings, type Part3Recording } from './teacher-part3.mjs';
+import { isPart3Attempt, part3AttemptPlaceLabel, part3AttemptRecordings, part3PlaceLabel, teacherPart3Recordings, type Part3Recording } from './teacher-part3.mjs';
+import { readPart3TurnsWithSource } from './speaking-part3.mjs';
 import { TRANSCRIPTION_BACKUP_ENDPOINT, transcriptionBackupSummary } from './transcription-backup.mjs';
 
 /** The live placement diagnostic. `legacy` rows exist alongside it and must not leak in. */
@@ -978,7 +979,7 @@ export async function loadTeacherRoster(): Promise<{
 async function loadRecentSpeakingSources(
   client: NonNullable<Awaited<ReturnType<typeof createServerSupabase>>>,
   roster: TeacherRosterLearner[],
-): Promise<Map<string, { week_number: number | null; part3: boolean; recordings: Part3Recording[] }>> {
+): Promise<Map<string, { week_number: number | null; part3: boolean; part3_place: string; recordings: Part3Recording[] }>> {
   const ids = roster.flatMap((learner) => (learner.recent_speaking ?? []).map((item) => item.id));
   if (ids.length === 0) return new Map();
   const { data: attempts, error } = await client
@@ -989,17 +990,18 @@ async function loadRecentSpeakingSources(
   }
   const owners = [...new Set((attempts ?? []).filter(isPart3Attempt).map((attempt) => attempt.user_id))];
   const { data: turns, error: turnError } = owners.length
-    ? await client
+    ? await readPart3TurnsWithSource((sourceColumn) => client
         .from('speaking_part3_turns')
-        .select('id,user_id,week_number,turn_index,recording_path,status,created_at')
+        .select(`id,user_id,week_number,turn_index,recording_path,status,created_at${sourceColumn}`)
         .in('user_id', owners).eq('status', 'ready')
-        .order('created_at', { ascending: false }).limit(1000)
+        .order('created_at', { ascending: false }).limit(1000))
     : { data: [], error: null };
   if (turnError) console.error('teacher Part 3 recordings failed:', turnError.message);
   const recordings = await teacherPart3Recordings(client, turns ?? []);
   return new Map((attempts ?? []).map((attempt) => [String(attempt.id), {
     week_number: typeof attempt.week_number === 'number' ? attempt.week_number : null,
     part3: isPart3Attempt(attempt),
+    part3_place: part3AttemptPlaceLabel(attempt, turns ?? []),
     recordings: part3AttemptRecordings(attempt, turns ?? [], recordings),
   }]));
 }
@@ -1152,14 +1154,14 @@ export async function loadTeacherFeedbackQueue(
       .in('user_id', ids)
       .order('created_at', { ascending: false })
       .limit(200),
-    client
+    readPart3TurnsWithSource((sourceColumn) => client
       .from('speaking_part3_turns')
-      .select('id,user_id,week_number,turn_index,recording_path,transcript,reply,status,created_at')
+      .select(`id,user_id,week_number,turn_index,recording_path,transcript,reply,status,created_at${sourceColumn}`)
       .in('user_id', ids)
       .eq('status', 'ready')
       .order('created_at', { ascending: false })
       // More than the queue lists, so an older discussion still finds its turns.
-      .limit(1000),
+      .limit(1000)),
   ]);
 
   for (const result of [writingRes, takeRes, attemptRes, part3Res]) {
@@ -1232,7 +1234,7 @@ export async function loadTeacherFeedbackQueue(
       weekNumber: typeof record.week_number === 'number' ? record.week_number : null,
       title:
         typeof record.week_number === 'number'
-          ? isPart3Attempt(record) ? `Week ${record.week_number} · Part 3 discussion` : `Week ${record.week_number} speaking`
+          ? isPart3Attempt(record) ? `Week ${record.week_number} · Part 3 discussion${part3AttemptPlaceLabel(record, part3Res.data ?? [])}` : `Week ${record.week_number} speaking`
           : source === 'labs'
             ? 'Practice speaking'
             : 'Speaking',
@@ -1245,7 +1247,7 @@ export async function loadTeacherFeedbackQueue(
   }
 
   for (const row of (part3Res.data ?? []).slice(0, 200)) {
-    const record = row as Record<string, unknown>;
+    const record = row as unknown as Record<string, unknown>;
     const recording = part3Recordings.get(String(record.id));
     push({
       targetType: 'part3',
@@ -1253,7 +1255,7 @@ export async function loadTeacherFeedbackQueue(
       learnerId: String(record.user_id),
       kind: 'speaking',
       weekNumber: typeof record.week_number === 'number' ? record.week_number : null,
-      title: `Week ${record.week_number} · Part 3 turn ${Number(record.turn_index) || 1}`,
+      title: `Week ${record.week_number} · Part 3 turn ${Number(record.turn_index) || 1}${part3PlaceLabel(record)}`,
       preview: typeof record.transcript === 'string' ? record.transcript.slice(0, 600) : '',
       createdAt: String(record.created_at),
       corrections: [],

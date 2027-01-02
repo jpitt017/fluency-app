@@ -19,7 +19,7 @@ import { speakingSupportConfig } from '@/lib/curriculum/week-speaking-support';
 import { recordWeekSubmission } from '@/lib/curriculum/week-models';
 import { sanitizeLearnerText } from '@/lib/b1b2/prompt-guard';
 import { talkPartLabel } from '@/lib/b1b2/talk-length.mjs';
-import { parsePart3TurnPath, part3ContentTypeFromPath } from '@/lib/b1b2/speaking-part3.mjs';
+import { parsePart3TurnPath, part3ContentTypeFromPath, readPart3Turns } from '@/lib/b1b2/speaking-part3.mjs';
 import { isUnusableTranscript, stripLeadingCountdown } from '@/lib/b1b2/verbatim-transcription.mjs';
 import { transcribeLearnerAudio } from '@/lib/b1b2/learner-transcription.mjs';
 import { flagHardWords, LOW_CONFIDENCE, unclearWords } from '@/lib/b1b2/pronunciation-flags.mjs';
@@ -412,15 +412,16 @@ export async function POST(req: NextRequest) {
       // instead of trusting a client-supplied Storage path.
       let part3AudioPath: string | null = null;
       if (partType === 'discuss_and_decide' && savedWeek) {
-        const { data: turn, error: turnError } = await supabase
+        // From Week 5: the latest turn of this place's own conversation.
+        const { data: turn, error: turnError } = await readPart3Turns(savedWeek, practice ? 'labs' : 'week', (ofSource) => ofSource(supabase
           .from('speaking_part3_turns')
           .select('id,recording_path')
           .eq('user_id', guard.userId)
           .eq('week_number', savedWeek)
-          .eq('status', 'ready')
+          .eq('status', 'ready'))
           .order('turn_index', { ascending: false })
           .limit(1)
-          .maybeSingle();
+          .maybeSingle());
         // A pre-0100 schema has no such table; the feedback can still be
         // saved, but it is not a finished discussion. A newer turn from
         // another tab also must not be completed using this tab's transcript.

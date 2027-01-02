@@ -1,7 +1,7 @@
 import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { isMissingColumn } from '@/lib/b1b2/schema-compat.mjs';
-import { part3TurnRecording } from '@/lib/b1b2/speaking-part3.mjs';
+import { PART3_SEPARATE_FROM_WEEK, part3TurnRecording, part3TurnSource, readPart3TurnsWithSource, type Part3Source } from '@/lib/b1b2/speaking-part3.mjs';
 import { deletedRecordings } from '@/lib/b1b2/recording-retention.mjs';
 import { weekSpeakingAttemptRecordings } from '@/lib/b1b2/week-speaking-recordings.mjs';
 
@@ -407,6 +407,11 @@ export type SavedRecording = {
   /** Part 3 turns only: the order in the discussion and the partner's reply. */
   turnIndex?: number;
   reply?: string;
+  /**
+   * Part 3 from Week 5: the conversation this turn, or this checked discussion,
+   * belongs to. Null: saved before the app knew. Absent: the week has one.
+   */
+  part3Source?: Part3Source | null;
 };
 
 type TakeRow = {
@@ -551,19 +556,25 @@ export async function loadRecordings(
     // Spoken "Discuss and decide" (Part 3) turns. Only a saved turn whose key
     // is the canonical owner-prefixed reservation becomes a playback route;
     // a pre-0100 schema simply has no rows here.
-    let part3 = client
-      .from('speaking_part3_turns')
-      .select('id,user_id,week_number,turn_index,recording_path,transcript,reply,status,created_at')
-      .eq('user_id', userId)
-      .eq('status', 'ready')
-      .order('created_at', { ascending: false })
-      .limit(limit);
-    if (typeof options.weekNumber === 'number') part3 = part3.eq('week_number', options.weekNumber);
-    const { data: part3Rows, error: part3Error } = await part3;
+    const { data: part3Rows, error: part3Error } = await readPart3TurnsWithSource((sourceColumn) => {
+      const part3 = client
+        .from('speaking_part3_turns')
+        .select(`id,user_id,week_number,turn_index,recording_path,transcript,reply,status,created_at${sourceColumn}`)
+        .eq('user_id', userId)
+        .eq('status', 'ready')
+        .order('created_at', { ascending: false })
+        .limit(limit);
+      return typeof options.weekNumber === 'number' ? part3.eq('week_number', options.weekNumber) : part3;
+    });
     if (!part3Error) {
-      for (const row of part3Rows ?? []) {
+      for (const row of (part3Rows ?? []) as unknown as Record<string, unknown>[]) {
         const turn = part3TurnRecording(row);
         if (!turn) continue;
+        const part3Source = part3TurnSource(row);
+        // A checked discussion keeps the file of its last turn: same conversation.
+        const checked = part3Source === undefined ? []
+          : files.filter((file) => file.item.kind === 'attempt' && file.path === row.recording_path);
+        for (const file of checked) file.item.part3Source = part3Source;
         out.push({
           recordingUrl: turn.href,
           targetKey: `part3:${turn.id}`,
@@ -571,17 +582,18 @@ export async function loadRecordings(
           source: 'labs',
           kind: 'part3',
           turnIndex: turn.turnIndex,
-          reply: typeof (row as Record<string, unknown>).reply === 'string' ? String((row as Record<string, unknown>).reply) : '',
+          ...(part3Source === undefined ? {} : { part3Source }),
+          reply: typeof row.reply === 'string' ? String(row.reply) : '',
           takeKind: null,
-          transcript: typeof (row as Record<string, unknown>).transcript === 'string'
-            ? String((row as Record<string, unknown>).transcript)
+          transcript: typeof row.transcript === 'string'
+            ? String(row.transcript)
             : null,
           feedback: null,
-          createdAt: typeof (row as Record<string, unknown>).created_at === 'string'
-            ? String((row as Record<string, unknown>).created_at)
+          createdAt: typeof row.created_at === 'string'
+            ? String(row.created_at)
             : new Date(0).toISOString(),
         });
-        files.push({ item: out[out.length - 1], path: String((row as Record<string, unknown>).recording_path) });
+        files.push({ item: out[out.length - 1], path: String(row.recording_path) });
       }
     }
   } catch (error) {
@@ -600,10 +612,16 @@ export async function loadRecordings(
 /**
  * The week page's "done" state for speaking: a kept recording for that week, as
  * before, plus a 0090-era Labs attempt for the week. A completion marker with no
- * recording behind it does not count.
+ * recording behind it does not count, and from Week 5 neither does a Part 3
+ * conversation from the Labs, or a checked discussion with no known place.
  */
 export function speakingDoneForWeek(recordings: SavedRecording[], weekNumber: number): boolean {
-  return recordings.some((item) => item.weekNumber === weekNumber);
+  return recordings.some((item) => {
+    if (item.weekNumber !== weekNumber) return false;
+    if (weekNumber < PART3_SEPARATE_FROM_WEEK) return true;
+    if (item.kind === 'attempt' && item.feedback?.partType === 'discuss_and_decide') return item.part3Source === 'week';
+    return item.part3Source !== 'labs' && item.part3Source !== null;
+  });
 }
 
 /** Everything the portfolio needs, in one round trip per table. */

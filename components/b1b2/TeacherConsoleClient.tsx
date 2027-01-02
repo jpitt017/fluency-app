@@ -508,7 +508,7 @@ export default function TeacherConsoleClient({ learners }: { learners: TeacherRo
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="font-bold text-stone-900">
                           {spk.part3 && spk.week_number
-                            ? `Week ${spk.week_number} · Part 3 discussion`
+                            ? `Week ${spk.week_number} · Part 3 discussion${spk.part3_place ?? ''}`
                             : [spk.week_number ? `Week ${spk.week_number}` : null, spk.task_title ?? 'Speaking recording'].filter(Boolean).join(' · ')}
                         </span>
                         <span className="rounded-full bg-white px-2.5 py-0.5 font-semibold text-indigo-800 ring-1 ring-stone-200">
