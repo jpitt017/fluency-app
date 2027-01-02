@@ -121,6 +121,10 @@ test('My work and the week page list keep the two discussions, and their feedbac
   const { speakingDoneForWeek } = await world.load('lib/curriculum/work-storage.ts');
   assert.equal(speakingDoneForWeek(saved, 5), true);
   assert.equal(speakingDoneForWeek(saved.filter((item) => item.part3Source === 'labs'), 5), false);
+  // A checked discussion whose turn is not known could be from the Labs.
+  const unknown = { ...saved.find((item) => item.kind === 'attempt'), part3Source: undefined };
+  assert.equal(speakingDoneForWeek([unknown], 5), false);
+  assert.equal(speakingDoneForWeek([{ ...unknown, weekNumber: 4 }], 4), true, 'Weeks 1-4 as before');
 });
 
 test('the teacher page plays only the turns of the same discussion, and says which place', async () => {

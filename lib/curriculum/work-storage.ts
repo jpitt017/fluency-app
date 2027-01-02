@@ -1,7 +1,7 @@
 import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { isMissingColumn } from '@/lib/b1b2/schema-compat.mjs';
-import { part3TurnRecording, part3TurnSource, readPart3TurnsWithSource, type Part3Source } from '@/lib/b1b2/speaking-part3.mjs';
+import { PART3_SEPARATE_FROM_WEEK, part3TurnRecording, part3TurnSource, readPart3TurnsWithSource, type Part3Source } from '@/lib/b1b2/speaking-part3.mjs';
 import { deletedRecordings } from '@/lib/b1b2/recording-retention.mjs';
 import { weekSpeakingAttemptRecordings } from '@/lib/b1b2/week-speaking-recordings.mjs';
 
@@ -613,10 +613,15 @@ export async function loadRecordings(
  * The week page's "done" state for speaking: a kept recording for that week, as
  * before, plus a 0090-era Labs attempt for the week. A completion marker with no
  * recording behind it does not count, and from Week 5 neither does a Part 3
- * conversation from the Labs.
+ * conversation from the Labs, or a checked discussion with no known place.
  */
 export function speakingDoneForWeek(recordings: SavedRecording[], weekNumber: number): boolean {
-  return recordings.some((item) => item.weekNumber === weekNumber && item.part3Source !== 'labs');
+  return recordings.some((item) => {
+    if (item.weekNumber !== weekNumber) return false;
+    if (weekNumber < PART3_SEPARATE_FROM_WEEK) return true;
+    if (item.kind === 'attempt' && item.feedback?.partType === 'discuss_and_decide') return item.part3Source === 'week';
+    return item.part3Source !== 'labs' && item.part3Source !== null;
+  });
 }
 
 /** Everything the portfolio needs, in one round trip per table. */
