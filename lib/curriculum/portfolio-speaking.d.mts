@@ -26,4 +26,5 @@ export function savedSpeakingFeedback(feedback: Record<string, unknown> | null |
   grammarTip: string;
 };
 export function savedSpeakingSummary(feedback: Record<string, unknown> | null | undefined, turns?: { transcript?: string | null }[]): string;
+export function hasSavedSpeakingFeedback(feedback: Record<string, unknown> | null | undefined, turns?: { transcript?: string | null }[]): boolean;
 export function oneLineSpeakingFeedback(feedback: Record<string, unknown> | null | undefined, turns?: { transcript?: string | null }[]): string;
