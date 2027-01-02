@@ -15,7 +15,11 @@ export const F17 = {
     "I live in Barcelona since two years. I'm living in a flat near the beach. I like it because the weather is very warm and sunny, so I can walk outside every day. At weekends, I usually go to the park with my friends. We play football or we eating tapas in a small bar. I like weekends because I can to relax and I know have work. This is good for me because my job is sometimes tiring and I need to rest.",
   expected: [
     // Week grammar (WHOLE verb phrase, not only since→for).
-    ['I live in Barcelona since two years', "I've lived in Barcelona for two years", 'I have lived in Barcelona for two years'],
+    [
+      'I live in Barcelona since two years',
+      "I've lived in Barcelona for two years", 'I have lived in Barcelona for two years',
+      "I've been living in Barcelona for two years", 'I have been living in Barcelona for two years',
+    ],
     ['we eating', 'we eat'],
     ['can to relax', 'can relax'],
   ],
@@ -35,7 +39,13 @@ export const F18 = {
     ['never had lived', 'had never lived', "I'd never lived", 'I had never lived'],
     ['It take me a long time to getting used to', 'It took me a long time to get used to'],
     ['I make some new friends', 'I made some new friends'],
-    ['I am living here for one year', "I've been living here for a year", 'I have been living here for a year'],
+    [
+      'I am living here for one year',
+      "I've been living here for a year", 'I have been living here for a year',
+      "I've been living here for one year", 'I have been living here for one year',
+      "I've lived here for a year", 'I have lived here for a year',
+      "I've lived here for one year", 'I have lived here for one year',
+    ],
   ],
   // Task 48b: "I know have" stays. "I went to stay" may stay or become "I used
   // to stay" (the text proves the habit), but never "I stayed".

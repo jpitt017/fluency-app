@@ -35,8 +35,8 @@ To verify approval behaviour, use one of these instead:
 
 **Do not count on the week number to keep a track silent.** `resolveTrialAudio()`
 is not limited to Weeks 1–4: any course week (1–32) with a listening script plays
-as soon as its row is `released`. Week 5 has a script, so a released Week 5 row
-would play for a teacher now, and for learners from the moment the week is published.
+as soon as its row is `released`. Week 5 has a script, so its released track plays
+for teachers while the week is `draft`, and for learners once the week is published.
 
 If a guard can only be demonstrated by writing to production, the guard is not
 tested enough — write the fake-client test. See
