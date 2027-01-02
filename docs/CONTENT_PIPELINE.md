@@ -698,8 +698,8 @@ The approved files are fixed in `lib/curriculum/word-clips.json`. It has one ent
 each group of weeks that was approved together, and the weeks are its name: `"1,2,3,4"`
 (58 clips) and `"5"` (15 clips). Each entry has its own run, the SHA-256 of its
 `vocab-levelled` download, the hash of its texts and its own `released` switch. While
-the switch is `false`, no card of those weeks points at a new clip. Both entries have
-an approved run. `"5"` is still `false`.
+the switch is `false`, no card of those weeks points at a new clip. Both
+entries are released: their files are online and their switch is `true`.
 
 **To approve a new group,** record it with `vocab-generate` and listen to it. Then put the
 run and the two hashes in its entry, and keep `released` as `false`. `sha256sum` of the

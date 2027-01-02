@@ -223,26 +223,36 @@ test('each Week 5 quick check has the address of the clip that says its words, a
 
 // ------------------------------------------------------------- word cards
 
-test('Week 5 word cards: approved, not released, and no card has an address yet', () => {
+test('Week 5 word cards: approved and released, and the switch of another group changes nothing here', () => {
   assert.deepEqual(WORD_CLIPS['5'], {
-    released: false,
+    released: true,
     run: '53211127422',
     artifactSha256: '11496541d6506c4e407987cd3e8630d568a20ecdd6964b04417a3e4479947620',
     // A card that changes after the approval needs a new recording.
     textSha256: spokenTextSha256(cards5),
   });
-  assert.equal(cards5.length, 15);
   const { vocabulary } = weekDetails.weeks.find(({ number }) => number === 5);
   for (const card of [...vocabulary.core, ...vocabulary.collocations, ...vocabulary.optional]) {
-    assert.equal(wordClipUrl(5, card), null, card.target);
-    // The switch of another group changes nothing here.
-    assert.equal(wordClipUrl(5, card, { ...WORD_CLIPS, '1,2,3,4': { released: true } }), null, card.target);
+    assert.equal(wordClipUrl(5, card, { '1,2,3,4': { released: true }, 5: { released: false } }), null, card.target);
   }
   // A week that is in no group yet has none either, and switching Week 5 on uses its own folder only.
   const on = { '1,2,3,4': { released: false }, 5: { released: true } };
   assert.equal(wordClipUrl(6, { target: 'scam' }, on), null);
   assert.equal(wordClipUrl(1, { target: 'regret' }, on), null);
   assert.equal(wordClipUrl(5, { target: 'log in' }, on), `${COURSE_AUDIO}${FOLDER}vocab-w5-log-in.mp3`);
+});
+
+test('each of the 15 Week 5 cards has the address of its own clip', () => {
+  const { vocabulary } = weekDetails.weeks.find(({ number }) => number === 5);
+  const cards = [...vocabulary.core, ...vocabulary.collocations, ...vocabulary.optional];
+  const names = ['password', 'virus', 'install', 'attach', 'delete', 'log-in', 'click-on-a-link', 'scam', 'trick', 'convince', 'warn', 'switch-off', 'run-out-of', 'turn-out', 'get-rid-of'];
+  assert.equal(cards.length, 15);
+  for (const card of cards) {
+    const { name } = cards5.find(({ text }) => text === card.target);
+    assert.equal(wordClipUrl(5, card), `${COURSE_AUDIO}${FOLDER}${name}.mp3`, card.target);
+  }
+  // The 15 files that the release put online, each used once.
+  assert.deepEqual(cards.map((card) => wordClipUrl(5, card)).sort(), names.map((name) => `${COURSE_AUDIO}${FOLDER}vocab-w5-${name}.mp3`).sort());
 });
 
 test('Week 5 is approved alone, and a later group does not change its approval', async (t) => {
@@ -301,8 +311,8 @@ test('the background check leaves out a later week that is not online, but never
 
 test('the check asks for Week 5 word cards only when their switch is on', async () => {
   const words = async (approvals) => (await publicRecordings(approvals)).filter(({ kind, week }) => kind === 'word' && week === 5).map(({ url }) => url);
-  assert.deepEqual(await words(), []);
-  assert.deepEqual(await words({ 5: { released: true } }), cards5.map(({ name }) => `${COURSE_AUDIO}${FOLDER}${name}.mp3`));
+  assert.deepEqual(await words({ 5: { released: false } }), []);
+  assert.deepEqual(await words(), cards5.map(({ name }) => `${COURSE_AUDIO}${FOLDER}${name}.mp3`));
 });
 
 test('a cleaned copy of a Week 5 recording is made, released and played in the Week 5 folder', async (t) => {

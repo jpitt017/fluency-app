@@ -6,7 +6,7 @@
     "textSha256": "a21bcef4823956190e9a86d78b36e8c00ca84883e5ef89e0a8d854c9f888391a"
   },
   "5": {
-    "released": false,
+    "released": true,
     "run": "53211127422",
     "artifactSha256": "11496541d6506c4e407987cd3e8630d568a20ecdd6964b04417a3e4479947620",
     "textSha256": "810de0664bb25130f1b5dcf54c0d55ffd3a283e5acafa5a5f3e1eb87c0881fec"
