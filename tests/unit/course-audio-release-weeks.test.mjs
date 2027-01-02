@@ -210,6 +210,17 @@ test('each Week 5 Say it line has the address of its own clip, and none is missi
   );
 });
 
+test('each Week 5 quick check has the address of the clip that says its words, and every clip is used', () => {
+  const { grammar } = weekDetails.weeks.find(({ number }) => number === 5);
+  assert.deepEqual(grammar.sayItChecks.map(({ id, audioUrl }) => [id, audioUrl]), [
+    ['W5-S1', `${FOLDER}say-it-w5-s3.mp3`],
+    ['W5-S2', `${FOLDER}say-it-w5-c2.mp3`],
+  ]);
+  for (const { id, audioText, audioUrl } of grammar.sayItChecks) assert.equal(lines5.find(({ key }) => key === audioUrl).text, audioText, id);
+  const used = new Set([...grammar.sayIt, ...grammar.sayItChecks].map(({ audioUrl }) => audioUrl));
+  assert.deepEqual([...used].sort(), lines5.map(({ key }) => key).sort());
+});
+
 // ------------------------------------------------------------- word cards
 
 test('Week 5 word cards: approved, not released, and no card has an address yet', () => {

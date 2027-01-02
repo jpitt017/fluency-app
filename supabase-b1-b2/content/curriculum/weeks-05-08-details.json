@@ -862,7 +862,8 @@
               "it might be"
             ],
             "answer": "it might be",
-            "audioText": "It might be true."
+            "audioText": "It might be true.",
+            "audioUrl": "weeks-05-08/ai-trial/say-it-w5-s3.mp3"
           },
           {
             "id": "W5-S2",
@@ -872,7 +873,8 @@
               "she said it's"
             ],
             "answer": "she said it was",
-            "audioText": "She said it was fine."
+            "audioText": "She said it was fine.",
+            "audioUrl": "weeks-05-08/ai-trial/say-it-w5-c2.mp3"
           }
         ],
         "rememberPlan": "From error cards; otherwise one Week 3 item (mustn't) and one Week 4 item (past passive), in new sentences."

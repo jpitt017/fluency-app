@@ -137,7 +137,7 @@ test('Learn it: seven marked forms, each with a box, and a picture that fits a g
   assert.ok(!JSON.stringify(weekDetails.weeks.filter((week) => week.number < 5)).match(/almost-sure|maybe-true|reported-words/));
 });
 
-test('Say it: six lines with audio, and two hearing checks without, so the checks stay hidden', () => {
+test('Say it: six lines and two hearing checks, all with audio, and no address gives an answer away', () => {
   assert.equal(grammar.sayIt.length, 6);
   for (const entry of grammar.sayIt) assert.deepEqual(sayItIssues(entry), [], entry.written);
   const all = weekDetails.weeks.flatMap((week) => week.grammar.sayIt);
@@ -145,7 +145,9 @@ test('Say it: six lines with audio, and two hearing checks without, so the check
   assert.ok(grammar.sayIt.some((entry) => /must be/.test(entry.written)) && grammar.sayIt.some((entry) => /can't be/.test(entry.written)));
   assert.equal(grammar.sayItChecks.length, 2);
   for (const check of grammar.sayItChecks) assert.ok(check.options.includes(check.answer) && check.audioText.toLowerCase().includes(check.answer), check.id);
-  assert.deepEqual(learnerSayItChecks(grammar.sayItChecks, 5), []);
+  const sent = learnerSayItChecks(grammar.sayItChecks, 5);
+  assert.deepEqual(sent.map((check) => check.audioUrl), ['W5-S1', 'W5-S2'].map((id) => `/api/week/grammar/say-it-audio?week=5&id=${id}`));
+  for (const check of sent) assert.deepEqual(Object.keys(check).sort(), ['audioUrl', 'id', 'options', 'question']);
   assert.doesNotMatch(JSON.stringify(grammar), /https?:/);
 });
 
