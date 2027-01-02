@@ -729,32 +729,38 @@
           {
             "written": "It must be late.",
             "said": "/ɪt ˈmʌs bi ˈleɪt/",
-            "tip": "The t in **must** usually disappears before **be**: \"muss be\". **be** is short."
+            "tip": "The t in **must** usually disappears before **be**: \"muss be\". **be** is short.",
+            "audioUrl": "weeks-05-08/ai-trial/say-it-w5-s1.mp3"
           },
           {
             "written": "It can't be right.",
             "said": "/ɪt ˈkɑːnt bi ˈraɪt/",
-            "tip": "Stress **can't**, with a long vowel: \"kahnt\". The final t is often not heard."
+            "tip": "Stress **can't**, with a long vowel: \"kahnt\". The final t is often not heard.",
+            "audioUrl": "weeks-05-08/ai-trial/say-it-w5-s2.mp3"
           },
           {
             "written": "It might be true.",
             "said": "/ɪt ˈmaɪt bi ˈtruː/",
-            "tip": "**might** rhymes with night. The t is very short before **be**."
+            "tip": "**might** rhymes with night. The t is very short before **be**.",
+            "audioUrl": "weeks-05-08/ai-trial/say-it-w5-s3.mp3"
           },
           {
             "written": "She could be sleeping.",
             "said": "/ʃiː kəd bi ˈsliːpɪŋ/",
-            "tip": "**could** is weak: \"kuhd\". The l is silent. Stress **sleeping**."
+            "tip": "**could** is weak: \"kuhd\". The l is silent. Stress **sleeping**.",
+            "audioUrl": "weeks-05-08/ai-trial/say-it-w5-s4.mp3"
           },
           {
             "written": "She said that it was fine.",
             "said": "/ʃiː ˈsed ðət ɪt wəz ˈfaɪn/",
-            "tip": "**said** rhymes with bed. **that** is weak: \"thuht\". **was** is weak too: \"wuhz\"."
+            "tip": "**said** rhymes with bed. **that** is weak: \"thuht\". **was** is weak too: \"wuhz\".",
+            "audioUrl": "weeks-05-08/ai-trial/say-it-w5-s5.mp3"
           },
           {
             "written": "He told me he was busy.",
             "said": "/hiː ˈtəʊld mi hiː wəz ˈbɪzi/",
-            "tip": "Say the d in **told**. **me** is short, and **busy** starts like \"biz\"."
+            "tip": "Say the d in **told**. **me** is short, and **busy** starts like \"biz\".",
+            "audioUrl": "weeks-05-08/ai-trial/say-it-w5-s6.mp3"
           }
         ],
         "learnIt": [
@@ -856,7 +862,8 @@
               "it might be"
             ],
             "answer": "it might be",
-            "audioText": "It might be true."
+            "audioText": "It might be true.",
+            "audioUrl": "weeks-05-08/ai-trial/say-it-w5-s3.mp3"
           },
           {
             "id": "W5-S2",
@@ -866,7 +873,8 @@
               "she said it's"
             ],
             "answer": "she said it was",
-            "audioText": "She said it was fine."
+            "audioText": "She said it was fine.",
+            "audioUrl": "weeks-05-08/ai-trial/say-it-w5-c2.mp3"
           }
         ],
         "rememberPlan": "From error cards; otherwise one Week 3 item (mustn't) and one Week 4 item (past passive), in new sentences."

@@ -661,7 +661,12 @@ the loudness of the public listening tracks and speaking models, for comparison.
 `review_run`, with the same checkbox and phrase as every other release. It
 refuses a file that is not the reviewed one, or whose line has changed since. It
 writes no database row: learners hear a clip once its URL is in
-`weeks-01-04-details.json`, which is a normal reviewed change.
+`weeks-01-04-details.json` or `weeks-05-08-details.json`, which is a normal reviewed
+change, and the week is open. There is no switch, and CI does not check that these clips
+are online: release them before that change is merged.
+
+**Week 5** has 7 approved clips: six lines and `say-it-w5-c2`. Quick check W5-S1 uses
+the clip of line 3 again. Their addresses are in `weeks-05-08-details.json`.
 
 ### Word card clips
 
@@ -693,7 +698,8 @@ The approved files are fixed in `lib/curriculum/word-clips.json`. It has one ent
 each group of weeks that was approved together, and the weeks are its name: `"1,2,3,4"`
 (58 clips) and `"5"` (15 clips). Each entry has its own run, the SHA-256 of its
 `vocab-levelled` download, the hash of its texts and its own `released` switch. While
-the switch is `false`, no card of those weeks points at a new clip.
+the switch is `false`, no card of those weeks points at a new clip. Both
+entries are released: their files are online and their switch is `true`.
 
 **To approve a new group,** record it with `vocab-generate` and listen to it. Then put the
 run and the two hashes in its entry, and keep `released` as `false`. `sha256sum` of the

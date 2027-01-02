@@ -399,7 +399,8 @@ again before choosing a number.
 
     Then record: 1 listening track, 1 model talk, 3 pieces to repeat, about 8 "Say it" clips and 15 word clips.
 16. Listen and approve. Files stay private and unreleased. The word cards of Week 5 are approved alone, in the entry `"5"`
-    of `word-clips.json`; Weeks 6–8 get their own entry later. **Only the owner releases audio**, with the two-key workflow.
+    of `word-clips.json`; Weeks 6–8 get their own entry later. The owner has approved the 15 word clips and the 7 "Say it" clips,
+    and they are online. The app has their addresses, and the word cards are switched on. **Only the owner releases audio**, with the two-key workflow.
 
 **F. Tests**
 

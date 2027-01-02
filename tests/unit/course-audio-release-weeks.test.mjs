@@ -202,16 +202,38 @@ test('Say it clips are levelled and released by the week in their name', async (
   }
 });
 
+test('each Week 5 Say it line has the address of its own clip, and none is missing', () => {
+  const { grammar } = weekDetails.weeks.find(({ number }) => number === 5);
+  assert.deepEqual(
+    grammar.sayIt.map(({ written, audioUrl }) => [written, audioUrl]),
+    [1, 2, 3, 4, 5, 6].map((line) => [lines5.find(({ name }) => name === `say-it-w5-s${line}`).text, `${FOLDER}say-it-w5-s${line}.mp3`]),
+  );
+});
+
+test('each Week 5 quick check has the address of the clip that says its words, and every clip is used', () => {
+  const { grammar } = weekDetails.weeks.find(({ number }) => number === 5);
+  assert.deepEqual(grammar.sayItChecks.map(({ id, audioUrl }) => [id, audioUrl]), [
+    ['W5-S1', `${FOLDER}say-it-w5-s3.mp3`],
+    ['W5-S2', `${FOLDER}say-it-w5-c2.mp3`],
+  ]);
+  for (const { id, audioText, audioUrl } of grammar.sayItChecks) assert.equal(lines5.find(({ key }) => key === audioUrl).text, audioText, id);
+  const used = new Set([...grammar.sayIt, ...grammar.sayItChecks].map(({ audioUrl }) => audioUrl));
+  assert.deepEqual([...used].sort(), lines5.map(({ key }) => key).sort());
+});
+
 // ------------------------------------------------------------- word cards
 
-test('Week 5 word cards: not approved, not released, and no card has an address', () => {
-  assert.deepEqual(WORD_CLIPS['5'], { released: false, run: null, artifactSha256: null, textSha256: null });
-  assert.equal(cards5.length, 15);
+test('Week 5 word cards: approved and released, and the switch of another group changes nothing here', () => {
+  assert.deepEqual(WORD_CLIPS['5'], {
+    released: true,
+    run: '53211127422',
+    artifactSha256: '11496541d6506c4e407987cd3e8630d568a20ecdd6964b04417a3e4479947620',
+    // A card that changes after the approval needs a new recording.
+    textSha256: spokenTextSha256(cards5),
+  });
   const { vocabulary } = weekDetails.weeks.find(({ number }) => number === 5);
   for (const card of [...vocabulary.core, ...vocabulary.collocations, ...vocabulary.optional]) {
-    assert.equal(wordClipUrl(5, card), null, card.target);
-    // The switch of another group changes nothing here.
-    assert.equal(wordClipUrl(5, card, { ...WORD_CLIPS, '1,2,3,4': { released: true } }), null, card.target);
+    assert.equal(wordClipUrl(5, card, { '1,2,3,4': { released: true }, 5: { released: false } }), null, card.target);
   }
   // A week that is in no group yet has none either, and switching Week 5 on uses its own folder only.
   const on = { '1,2,3,4': { released: false }, 5: { released: true } };
@@ -220,13 +242,27 @@ test('Week 5 word cards: not approved, not released, and no card has an address'
   assert.equal(wordClipUrl(5, { target: 'log in' }, on), `${COURSE_AUDIO}${FOLDER}vocab-w5-log-in.mp3`);
 });
 
+test('each of the 15 Week 5 cards has the address of its own clip', () => {
+  const { vocabulary } = weekDetails.weeks.find(({ number }) => number === 5);
+  const cards = [...vocabulary.core, ...vocabulary.collocations, ...vocabulary.optional];
+  const names = ['password', 'virus', 'install', 'attach', 'delete', 'log-in', 'click-on-a-link', 'scam', 'trick', 'convince', 'warn', 'switch-off', 'run-out-of', 'turn-out', 'get-rid-of'];
+  assert.equal(cards.length, 15);
+  for (const card of cards) {
+    const { name } = cards5.find(({ text }) => text === card.target);
+    assert.equal(wordClipUrl(5, card), `${COURSE_AUDIO}${FOLDER}${name}.mp3`, card.target);
+  }
+  // The 15 files that the release put online, each used once.
+  assert.deepEqual(cards.map((card) => wordClipUrl(5, card)).sort(), names.map((name) => `${COURSE_AUDIO}${FOLDER}vocab-w5-${name}.mp3`).sort());
+});
+
 test('Week 5 is approved alone, and a later group does not change its approval', async (t) => {
   const artifactDir = await reviewedFolder(path.join(await folder(t), 'clips'), 'vocab-review.json', cards5, '777');
   const entry = { released: false, run: '777', artifactSha256: sha256('zip'), textSha256: spokenTextSha256(cards5) };
   const approvals = { ...WORD_CLIPS, 5: entry, '6,7,8': { released: false, run: null, artifactSha256: null, textSha256: null } };
   const { client, files, fetchImpl } = fakeStorage();
   const options = { client, fetchImpl, artifactDir, url: PREVIEW, allowProductionRelease: false, wait: async () => {}, approvals };
-  await assert.rejects(releaseVocabClips({ ...options, set: '5', approvals: WORD_CLIPS }), /The word card clips of "5" are not approved yet/);
+  // The clips of any other run are refused.
+  await assert.rejects(releaseVocabClips({ ...options, set: '5', approvals: WORD_CLIPS }), /is not a levelled clip of run 53211127422/);
   await assert.rejects(releaseVocabClips({ ...options, set: '6,7,8' }), /are not approved yet/);
   // A part of a group, two groups together, or no week at all.
   for (const set of ['1', '1,2,3,4,5', '', undefined, 'constructor']) await assert.rejects(releaseVocabClips({ ...options, set }), /Give the weeks of one entry/, String(set));
@@ -275,8 +311,8 @@ test('the background check leaves out a later week that is not online, but never
 
 test('the check asks for Week 5 word cards only when their switch is on', async () => {
   const words = async (approvals) => (await publicRecordings(approvals)).filter(({ kind, week }) => kind === 'word' && week === 5).map(({ url }) => url);
-  assert.deepEqual(await words(), []);
-  assert.deepEqual(await words({ 5: { released: true } }), cards5.map(({ name }) => `${COURSE_AUDIO}${FOLDER}${name}.mp3`));
+  assert.deepEqual(await words({ 5: { released: false } }), []);
+  assert.deepEqual(await words(), cards5.map(({ name }) => `${COURSE_AUDIO}${FOLDER}${name}.mp3`));
 });
 
 test('a cleaned copy of a Week 5 recording is made, released and played in the Week 5 folder', async (t) => {
