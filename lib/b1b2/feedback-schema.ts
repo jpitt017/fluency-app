@@ -188,8 +188,8 @@ export const WRITING_AREA_SPECS: Record<
     label: 'Grammar and words',
     band5: 'Almost all sentences are correct. Mistakes are rare and small, or happen in harder grammar. Good range of words.',
     band4: 'Most sentences are correct. There are some mistakes, but basic grammar is usually right. Enough words for the task.',
-    band3: 'Mistakes are common, also in basic grammar, but the meaning is clear. Simple words.',
-    band2: 'Most sentences have a mistake, and the reader sometimes has to guess the meaning.',
+    band3: 'Many sentences have a mistake, also in basic grammar, but the meaning is clear. Simple words.',
+    band2: 'Basic sentences are often broken, for example with missing verbs or words. The reader sometimes has to guess the meaning.',
     band1: 'Almost every sentence has mistakes, or there are very few words. The message is hard to follow.',
   },
 };
@@ -213,8 +213,8 @@ export const SPEAKING_AREA_SPECS: Record<
     markedBy: 'AI',
     band5: 'Almost all sentences are correct. Mistakes are rare and small, or happen in harder grammar. Good range of words.',
     band4: 'Most sentences are correct. There are some mistakes, but basic grammar is usually right. Enough words for the task.',
-    band3: 'Mistakes are common, also in basic grammar, but the meaning is clear. Simple words.',
-    band2: 'Most sentences have a mistake, and the listener sometimes has to guess the meaning.',
+    band3: 'Many sentences have a mistake, also in basic grammar, but the meaning is clear. Simple words.',
+    band2: 'Basic sentences are often broken, for example with missing verbs or words. The listener sometimes has to guess the meaning.',
     band1: 'Almost every sentence has mistakes, or there are very few words. The message is hard to follow.',
   },
   discourse_management: {
@@ -264,7 +264,7 @@ const bandRules = (area: string, person: 'reader' | 'listener') => `HOW TO CHOOS
 - Choose the band that fits best. Do not choose 4 because you are not sure. Use 0 only when there is no English to mark.
 - For "${area}", judge how often mistakes happen for the length of the answer and how serious they are. Never use a fixed number of mistakes. In a long sentence, judge each part.
 - A mistake is serious when it changes the meaning or is in basic grammar (for example verb forms, plurals, he/she, word order). The same mistake again counts, but less than a different mistake.
-- If the meaning is clear all the way through, do not give "${area}" less than 3 because of the number of mistakes. Give 2 only when the ${person} sometimes has to guess the meaning.
+- The meaning decides between 3 and 2. If the meaning is clear all the way through, do not give "${area}" less than 3, also when most sentences have a mistake. Many mistakes alone never give a 2. Give 2 only when sentences are often broken and the ${person} sometimes has to guess the meaning.
 - A mistake in harder grammar (for example conditionals, the passive, relative clauses, reported speech) counts less than a mistake in basic grammar. Never give a lower mark because the learner tried something difficult.
 - This week's grammar helps, but a strong answer without it can still get 5.`;
 

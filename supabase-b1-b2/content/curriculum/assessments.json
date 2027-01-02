@@ -40,8 +40,8 @@
         "question": "Are your grammar and words clear?",
         "band5": "Almost all sentences are correct. Mistakes are rare and small, or happen in harder grammar. Good range of words.",
         "band4": "Most sentences are correct. There are some mistakes, but basic grammar is usually right. Enough words for the task.",
-        "band3": "Mistakes are common, also in basic grammar, but the meaning is clear. Simple words.",
-        "band2": "Most sentences have a mistake, and the reader sometimes has to guess the meaning.",
+        "band3": "Many sentences have a mistake, also in basic grammar, but the meaning is clear. Simple words.",
+        "band2": "Basic sentences are often broken, for example with missing verbs or words. The reader sometimes has to guess the meaning.",
         "band1": "Almost every sentence has mistakes, or there are very few words. The message is hard to follow."
       }
     ],
@@ -90,8 +90,8 @@
         "markedBy": "AI",
         "band5": "Almost all sentences are correct. Mistakes are rare and small, or happen in harder grammar. Good range of words.",
         "band4": "Most sentences are correct. There are some mistakes, but basic grammar is usually right. Enough words for the task.",
-        "band3": "Mistakes are common, also in basic grammar, but the meaning is clear. Simple words.",
-        "band2": "Most sentences have a mistake, and the listener sometimes has to guess the meaning.",
+        "band3": "Many sentences have a mistake, also in basic grammar, but the meaning is clear. Simple words.",
+        "band2": "Basic sentences are often broken, for example with missing verbs or words. The listener sometimes has to guess the meaning.",
         "band1": "Almost every sentence has mistakes, or there are very few words. The message is hard to follow."
       },
       {

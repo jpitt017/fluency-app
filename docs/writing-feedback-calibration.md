@@ -17,7 +17,7 @@ The additional cases are deterministic regression inputs, not recordings of hist
 
 ## Safeguards
 
-- Since January 2027 the prompt describes all five bands. An understandable answer with many errors gets at least 3 for Language, not 2; 2 means that the reader sometimes has to guess the meaning. The table above is from before this change.
+- Since January 2027 the prompt describes all five bands. An understandable answer with many errors gets at least 3 for Language, not 2; 2 means that basic sentences are often broken and the reader sometimes has to guess the meaning. Many mistakes alone never give a 2. The table above is from before this change.
 - A mark that the model does not give is asked for once more and then left out. It is never filled in with a 3.
 - Clear paragraphs raise **Easy to follow?** to 3 at most.
 - New feedback has `marksVersion`. Marks from different versions are never compared, and saved marks never change.

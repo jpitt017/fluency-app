@@ -56,6 +56,18 @@ test('the rules: length, serious mistakes, clear meaning is at least 3, and hard
   }
 });
 
+test('the meaning decides between 3 and 2, and many mistakes alone never give a 2', () => {
+  const three = 'Many sentences have a mistake, also in basic grammar, but the meaning is clear. Simple words.';
+  const two = (person) => `Basic sentences are often broken, for example with missing verbs or words. The ${person} sometimes has to guess the meaning.`;
+  assert.deepEqual([WRITING_AREA_SPECS.language.band3, WRITING_AREA_SPECS.language.band2], [three, two('reader')]);
+  assert.deepEqual([SPEAKING_AREA_SPECS.grammar_and_vocabulary.band3, SPEAKING_AREA_SPECS.grammar_and_vocabulary.band2], [three, two('listener')]);
+  for (const [name, prompt] of Object.entries(prompts)) {
+    assert.match(prompt, /Many mistakes alone never give a 2\./, name);
+    assert.match(prompt, /also when most sentences have a mistake\./, name);
+    assert.doesNotMatch(prompt, /- 2: Most sentences have a mistake/, name);
+  }
+});
+
 test('writing: a style choice is not a mistake and never lowers the mark, but real mistakes are still corrected', () => {
   for (const level of ['B1', 'B2']) {
     const prompt = buildWritingSystemPrompt('British', { weekNumber: 1, grammar: 'past simple' }, level);
