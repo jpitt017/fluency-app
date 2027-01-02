@@ -28,9 +28,15 @@ To verify approval behaviour, use one of these instead:
    exercised with a fake client. This is the default.
 2. **A preview / branch database** — release the fake row there and point the
    pipeline at it.
-3. **A fake week number learners cannot open** — e.g. week 31. Every page path
-   outside Weeks 1–4 stays "Audio coming soon." regardless of the flag, and
-   `resolveTrialAudio()` fails closed for unscheduled weeks.
+3. **A fake week number learners cannot open** — e.g. week 31. It is safe for two
+   reasons: it is `draft`, so learners cannot open its page, and it has no
+   listening script, so `resolveTrialAudio()` returns null even for a released
+   row. Before you use a week, check that both are still true.
+
+**Do not count on the week number to keep a track silent.** `resolveTrialAudio()`
+is not limited to Weeks 1–4: any course week (1–32) with a listening script plays
+as soon as its row is `released`. Week 5 has a script, so a released Week 5 row
+would play for a teacher now, and for learners from the moment the week is published.
 
 If a guard can only be demonstrated by writing to production, the guard is not
 tested enough — write the fake-client test. See
