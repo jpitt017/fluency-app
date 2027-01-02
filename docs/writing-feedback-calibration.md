@@ -17,7 +17,12 @@ The additional cases are deterministic regression inputs, not recordings of hist
 
 ## Safeguards
 
-- The system prompt explicitly separates task relevance, style, organisation and language, and anchors an understandable but error-filled B1 answer near 3/3/3/2 rather than 1/5 everywhere.
+- Since January 2027 the prompt describes all five bands. For grammar, 3 means complete sentences with many wrong forms; 2 means that many sentences are not complete, even if the reader can guess the meaning. Many mistakes alone never give a 2. The table above is from before this change.
+- After all checks, a grammar mark of 4 can become 5 and a 3 can become 4, in writing and in speaking, by the same rule (`lib/b1b2/writing-language-score.mjs`).
+- A mark that the model does not give is asked for once more and then left out. It is never filled in with a 3.
+- Clear paragraphs raise **Easy to follow?** to 3 at most.
+- New feedback has `marksVersion`. Marks from different versions are never compared, and saved marks never change.
+- The real check is the `marks` box of the **Real-model fixture evaluation** workflow: eight invented answers, 1 or 3 runs, with a stop at $0.30.
 - `calibrateFlatB1Bands` is a narrow deterministic safety net: it only changes a flat profile where **every** area is 1–2, the text has at least 45 words and 25 distinct words, there is a connecting word, and the text is a clearly personal narrative or shares at least two content words with the prompt. It raises only the middle bands (Language to 2, the others to 3). Tiny fragments and non-flat profiles are unchanged.
 - The under-length Content cap note is emitted only when the cap actually lowered the model's Content score.
 - Each area card has one band and one **Good** note. Good notes quote exact learner language once per card, preferring real linkers or verb phrases (for example “Since then” and “I've been living”), rather than generic praise.

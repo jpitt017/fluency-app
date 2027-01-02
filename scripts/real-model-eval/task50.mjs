@@ -179,7 +179,7 @@ export async function writing(groq, text, week) {
   const proposed = await proposeWritingFeedback(groq, { text, prompt: PROMPT, targetKeywords: [], targetLevel, wordRange: null, grammarBrief, grammarCandidates, weekGoals: { weekNumber: week, grammar } });
   const { validated, verification, trace } = await verifiedWritingFeedback(groq, proposed.raw, text, {
     weekNumber: week, wordRange: null, targetGrammar: grammar, targetLevel, prompt: PROMPT, weekGrammarCandidates: grammarCandidates.map((item) => item.span), targetWords: [],
-  });
+  }, { proposalsComplete: !proposed.fallbackUsed && !proposed.incomplete });
   return {
     final: validated.correctedAvailable ? validated.corrected : text,
     shown: [...(validated.allCorrections ?? []), ...(validated.corrections ?? [])].map((item) => ({ before: item.original, after: item.corrected_sentence, reason: item.explanation })),

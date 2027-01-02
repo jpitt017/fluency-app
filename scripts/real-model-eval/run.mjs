@@ -214,7 +214,7 @@ async function feedback(spec) {
     const proposed = await proposeWritingFeedback(client, { text: spec.text, prompt: spec.prompt, targetKeywords: f5.targetKeywords, weekGoals: goals, targetLevel, grammarBrief, grammarCandidates });
     fallbackUsed = proposed.fallbackUsed;
     raw = proposed.raw;
-    const checked = await verifiedWritingFeedback(client, raw, spec.text, options);
+    const checked = await verifiedWritingFeedback(client, raw, spec.text, options, { proposalsComplete: !proposed.fallbackUsed && !proposed.incomplete });
     validation = checked.validated;
     verification = checked.verification;
     const candidates = Array.isArray(raw.corrections) ? raw.corrections : [];

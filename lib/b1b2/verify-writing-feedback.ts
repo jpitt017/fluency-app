@@ -1,11 +1,12 @@
 import type Groq from 'groq-sdk';
-import { validateWritingFeedback, writingEditKey, type WritingEditTrace, type WritingFeedback } from './feedback-schema';
+import { validateWritingFeedback, writingEditKey, type RefusedWritingEdit, type WritingEditTrace, type WritingFeedback } from './feedback-schema';
 import { verifySelectedEdits, type VerifiableEdit } from './edit-verifier.mjs';
+import { consistentWritingLanguageScore } from './writing-language-score.mjs';
 
 /** Production passes the Groq SDK; the task-39 eval passes a provider adapter
  * behind the same `chat.completions.create` shape. */
 type CorrectionClient = Pick<Groq, 'chat'>;
-type PlacedEdit = VerifiableEdit & { at?: number; trusted?: boolean };
+type PlacedEdit = VerifiableEdit & { at?: number; end?: number; trusted?: boolean };
 
 /**
  * Verify the entire kept set, not just the three teaching points.
@@ -15,11 +16,15 @@ type PlacedEdit = VerifiableEdit & { at?: number; trusted?: boolean };
  * bad edit can make its good neighbours look wrong. A refused edit whose
  * neighbour was also refused is therefore read once more with only the
  * approved edits beside it.
+ *
+ * `proposalsComplete`: every AI check before this one finished. Only then can
+ * the Language mark go up (see writing-language-score.mjs).
  */
-export async function verifiedWritingFeedback(groq: CorrectionClient, raw: unknown, text: string, options: Parameters<typeof validateWritingFeedback>[2]) {
+export async function verifiedWritingFeedback(groq: CorrectionClient, raw: unknown, text: string, options: Parameters<typeof validateWritingFeedback>[2], { proposalsComplete = false }: { proposalsComplete?: boolean } = {}) {
   let selected: PlacedEdit[] = [];
   let trace: WritingEditTrace = [];
-  validateWritingFeedback(raw, text, { ...options, onSelectedEdits: edits => { selected = edits.map((edit) => ({ ...edit, channel: 'writing' as const })); }, onEditTrace: rows => { trace = rows; } });
+  let refusedByRules: RefusedWritingEdit[] = [];
+  validateWritingFeedback(raw, text, { ...options, onSelectedEdits: edits => { selected = edits.map((edit) => ({ ...edit, channel: 'writing' as const })); }, onEditTrace: rows => { trace = rows; }, onRefusedEdits: items => { refusedByRules = items; } });
   const create: Parameters<typeof verifySelectedEdits>[0] = (params, requestOptions) => groq.chat.completions.create(params, requestOptions);
   // A certain spelling fix or a capital letter needs no opinion.
   const certain = selected.filter((item) => item.trusted);
@@ -40,6 +45,7 @@ export async function verifiedWritingFeedback(groq: CorrectionClient, raw: unkno
     return Math.max(...['.', '!', '?', '\n'].map((mark) => text.lastIndexOf(mark, Math.max(0, at - 1))));
   };
   const refused = first.failed ? [] : open.filter((item) => !accepted.includes(item));
+  let secondFailed = false;
   const again = refused.filter((item) => refused.some((other) => other !== item && sentenceStart(other) === sentenceStart(item)));
   if (again.length) {
     // One at a time beside the approved edits, so two refused edits in one
@@ -50,6 +56,7 @@ export async function verifiedWritingFeedback(groq: CorrectionClient, raw: unkno
       const second = await verifySelectedEdits(create, text, round, [...verification.accepted, ...round], undefined, { weekNumber: options?.weekNumber });
       verification.promptTokens += second.promptTokens;
       verification.completionTokens += second.completionTokens;
+      secondFailed ||= Boolean(second.failed);
       // An unavailable verifier cannot overturn its own first answer.
       if (!second.failed) doubt(round, second.decisions);
       if (!second.failed) verification.accepted = [...verification.accepted, ...second.accepted];
@@ -69,8 +76,23 @@ export async function verifiedWritingFeedback(groq: CorrectionClient, raw: unkno
   // The learner's words are never called correct while a doubt is open.
   const openDoubt = selected.some((item) => !approved.has(writingEditKey(item)) && doubted.get(item));
   validated.possibleMistake = !validated.allCorrections?.length && (validated.possibleMistake || knownErrorLeft || openDoubt);
+  // The AI marked the text before its corrections were checked.
+  const everyCheckFinished = proposalsComplete && !verification.failed && !secondFailed;
+  const { language, ...others } = validated.areas;
+  language.score = consistentWritingLanguageScore(language.score, {
+    text,
+    wordCount: validated.wordCount,
+    everyCheckFinished,
+    shown: selected.filter((item) => approved.has(writingEditKey(item))),
+    doubted: selected.filter((item) => !approved.has(writingEditKey(item)) && doubted.get(item)),
+    refused: refusedByRules,
+    possibleMistake: validated.possibleMistake,
+    knownErrorLeft,
+    // The app's own limit: no mark is more than 2 above the lowest one.
+    highest: Math.min(5, ...Object.values(others).map(({ score }) => (score ?? 5) + 2)),
+  });
   // Counts and reasons only: which sentence kept what, never what it says.
   const verifierDropped = selected.length - approved.size;
   console.info('[writing-edits]', JSON.stringify({ kept: approved.size, verifierDropped, sentences: trace }));
-  return { validated, verification, trace };
+  return { validated, verification, trace, everyCheckFinished };
 }

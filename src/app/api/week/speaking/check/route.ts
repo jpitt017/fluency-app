@@ -3,7 +3,7 @@ import { createGroqClient } from '@/lib/b1b2/groq-client';
 import { createServerSupabase } from '@/utils/supabase/server';
 import { createAdminSupabase } from '@/utils/supabase/admin';
 import { enforceAiUsage } from '@/lib/b1b2/ai-guard';
-import { NoFeedbackError } from '@/lib/b1b2/model-marks.mjs';
+import { MARKS_VERSION, NoFeedbackError } from '@/lib/b1b2/model-marks.mjs';
 import { evaluateSpeakingTranscript } from '@/lib/b1b2/speaking-evaluation';
 import {
   cueChecklistFromEvidence,
@@ -354,6 +354,7 @@ export async function POST(req: NextRequest) {
         targetChecklist: evaluation.validated.targetChecklist,
         grammarTip: evaluation.validated.grammarTip,
         areas: evaluation.validated.areas ?? null,
+        marksVersion: MARKS_VERSION,
         improvedResponse: evaluation.validated.improvedResponse ?? null,
         highlights: evaluation.validated.highlights ?? [],
         ...(info.kind === 'retry' ? { usedHighlights } : {}),

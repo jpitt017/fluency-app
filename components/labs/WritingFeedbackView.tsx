@@ -17,7 +17,8 @@ export interface WritingCorrectionItem {
 }
 
 export interface WritingAreaItem {
-  score: number;
+  /** Null: the AI gave no mark for this area. */
+  score: number | null;
   strength: string;
   improvement: string;
 }
@@ -60,6 +61,8 @@ export interface WritingFeedbackData {
     organisation: WritingAreaItem;
     language: WritingAreaItem;
   };
+  /** The marking rules behind these marks. Old feedback has none. */
+  marksVersion?: number;
   wordCount?: number;
   contentCappedUnder100?: boolean;
   wordCountTip?: string | null;

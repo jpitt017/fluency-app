@@ -14,7 +14,7 @@ import {
   type WritingWeekGoals,
 } from '@/lib/b1b2/feedback-schema';
 import { proposeWritingFeedback } from '@/lib/b1b2/writing-evaluation';
-import { NoFeedbackError } from '@/lib/b1b2/model-marks.mjs';
+import { MARKS_VERSION, NoFeedbackError } from '@/lib/b1b2/model-marks.mjs';
 import { verifiedWritingFeedback } from '@/lib/b1b2/verify-writing-feedback';
 import { logAiRequest } from '@/lib/b1b2/observability';
 import { providerFailureResponse } from '@/lib/b1b2/provider-failure-response';
@@ -249,19 +249,22 @@ export async function POST(req: NextRequest) {
       paragraphPlan: weekGoals?.paragraphPlan,
     };
 
+    // v15: new bands, and the corrections come before the marks.
     // v14: paragraphs are kept and every pass is in the cached proposals.
     // v12: cache raw model output so every verified fix can be reapplied on a
     // cache hit; teach three points without losing the rest of Corrected.
     const cacheKey = buildEvalCacheKey({
       endpoint: ENDPOINT,
       model: MODEL_ID,
-      prompt: `writing-cambridge-v14|level:${targetLevel}|model:${needsGeneratedModel}|w:${weekNumber ?? ''}|r:${wordRange?.join('-') ?? ''}|${prompt}|${targetKeywords.join(',')}`,
+      prompt: `writing-cambridge-v16|level:${targetLevel}|model:${needsGeneratedModel}|w:${weekNumber ?? ''}|r:${wordRange?.join('-') ?? ''}|${prompt}|${targetKeywords.join(',')}`,
       input: text,
       variety,
     });
 
     let validated: WritingFeedback | null = null;
     let feedbackRaw: unknown = null;
+    // Only a complete answer is ever cached.
+    let proposalsComplete = true;
     const cachedRaw = await readEvalCache<Record<string, unknown>>(supabase, cacheKey);
     if (cachedRaw) {
       try {
@@ -282,9 +285,10 @@ export async function POST(req: NextRequest) {
       completionTokens = proposed.completionTokens;
       if (!proposed.marked) throw new NoFeedbackError();
       feedbackRaw = proposed.raw;
+      proposalsComplete = !proposed.fallbackUsed && !proposed.incomplete;
       validated = validateWritingFeedback(proposed.raw, text, validationOptions);
 
-      if (!proposed.fallbackUsed && !proposed.incomplete) await writeEvalCache(supabase, {
+      if (proposalsComplete) await writeEvalCache(supabase, {
         cacheKey,
         endpoint: ENDPOINT,
         model: MODEL_ID,
@@ -292,7 +296,7 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    const verified = await verifiedWritingFeedback(groq, feedbackRaw, text, validationOptions);
+    const verified = await verifiedWritingFeedback(groq, feedbackRaw, text, validationOptions, { proposalsComplete });
     validated = verified.validated;
     promptTokens += verified.verification.promptTokens;
     completionTokens += verified.verification.completionTokens;
@@ -360,6 +364,7 @@ export async function POST(req: NextRequest) {
               errorPatterns: validated.errorPatterns,
               variety,
               areas: validated.areas,
+              marksVersion: MARKS_VERSION,
               wordCount: validated.wordCount,
               contentCappedUnder100: validated.contentCappedUnder100,
               wordCountTip: validated.wordCountTip,
@@ -450,6 +455,7 @@ export async function POST(req: NextRequest) {
         draftProgress: progress,
         errorPatterns: validated.errorPatterns,
         areas: validated.areas,
+        marksVersion: MARKS_VERSION,
         wordCount: validated.wordCount,
         contentCappedUnder100: validated.contentCappedUnder100,
         wordCountTip: validated.wordCountTip,

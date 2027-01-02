@@ -89,7 +89,7 @@ const feedbackSchema = transpileLoad('lib/b1b2/feedback-schema.ts', {
   './task-tips.mjs': taskTips,
   './feedback-display.mjs': feedbackDisplay,
   './speaking-quality.mjs': speakingQuality,
-  './speaking-score.mjs': await import('../../lib/b1b2/speaking-score.mjs'),
+  './model-marks.mjs': await import('../../lib/b1b2/model-marks.mjs'),
 });
 
 test('writing feedback marks four 0-5 areas, has no overall score, caps Content under 100 words, warns over 150 words, and caps teaching points at 3 with sentence boundaries first', () => {
@@ -192,7 +192,7 @@ test('Weeks 1-4 curriculum has Week 3 email+4 notes, Week 4 call for articles, 4
   for (const doc of [assessments.speakingDescriptors, assessments.writingDescriptors]) {
     for (const c of doc.criteria) {
       assert.ok(c.question.endsWith('?'));
-      assert.ok(c.band5 && c.band3 && c.band1);
+      assert.ok(c.band5 && c.band4 && c.band3 && c.band2 && c.band1);
     }
   }
 });

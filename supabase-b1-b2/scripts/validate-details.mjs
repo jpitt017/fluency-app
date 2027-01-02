@@ -321,7 +321,7 @@ for (const set of [assessments.writingDescriptors, assessments.speakingDescripto
   check(set?.criteria?.length === 4, 'descriptor sets need four criteria');
   set?.criteria?.forEach((criterion) => {
     check(Boolean(criterion.question?.trim()), `${criterion.key} needs a learner question`);
-    for (const band of ['band5', 'band3', 'band1']) {
+    for (const band of ['band5', 'band4', 'band3', 'band2', 'band1']) {
       check(Boolean(criterion[band]?.trim()), `${criterion.key} needs a ${band} descriptor`);
     }
   });

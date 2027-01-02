@@ -309,15 +309,15 @@ export default function PlacementQuizClient({ questions, texts, learnerId = null
             score?: number;
             feedback?: string;
             areas?: {
-              content?: { score?: number };
-              communicative_achievement?: { score?: number };
-              organisation?: { score?: number };
-              language?: { score?: number };
+              content?: { score?: number | null };
+              communicative_achievement?: { score?: number | null };
+              organisation?: { score?: number | null };
+              language?: { score?: number | null };
             };
           };
-          if (data.areas?.content && typeof data.areas.content.score === 'number') {
+          if (data.areas && Object.values(data.areas).some((area) => typeof area?.score === 'number')) {
             evaluatedAreaSummary = [
-              `Content ${data.areas.content.score}/5`,
+              typeof data.areas.content?.score === 'number' ? `Content ${data.areas.content.score}/5` : null,
               typeof data.areas.communicative_achievement?.score === 'number'
                 ? `Style ${data.areas.communicative_achievement.score}/5`
                 : null,

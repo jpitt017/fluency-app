@@ -6,7 +6,7 @@ export type CuePointEvidence = { label: string; quote: string };
 export type CueChecklistItem = { label: string; covered: boolean; quote?: string };
 export type ImprovedHighlight = { substring: string; label: string; explanation: string; before?: string };
 export type UsedHighlightReport = { substring: string; label: string; used: boolean };
-export type SpeakingAreaDetail = { score: number; strength: string; improvement: string };
+export type SpeakingAreaDetail = { score: number | null; strength: string; improvement: string };
 export type SpeakingAreasPayload = {
   grammar_and_vocabulary: SpeakingAreaDetail;
   discourse_management: SpeakingAreaDetail;

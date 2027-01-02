@@ -29,6 +29,7 @@ import type {
 } from '@/lib/curriculum/week-writing-support.mjs';
 import {
   bandChangeGroups,
+  sameMarkingRules,
   draftTabs,
   isRevisedText,
   revisionSkipReason,
@@ -185,7 +186,7 @@ function checkedDraftFromSaved(row: SavedWriting): CheckedDraft {
     const raw = rawAreas[key];
     if (!raw || typeof raw !== 'object') return null;
     const item = raw as Record<string, unknown>;
-    return typeof item.score === 'number' && typeof item.strength === 'string'
+    return (typeof item.score === 'number' || item.score === null) && typeof item.strength === 'string'
       ? { score: item.score, strength: item.strength, improvement: value(item.improvement) } : null;
   };
   const content = area('content');
@@ -231,6 +232,7 @@ function checkedDraftFromSaved(row: SavedWriting): CheckedDraft {
       notes: Array.isArray(feedback.notes) ? feedback.notes.filter((item): item is string => typeof item === 'string') : [],
       areas: content && communicative && organisation && language
         ? { content, communicative_achievement: communicative, organisation, language } : undefined,
+      marksVersion: typeof feedback.marksVersion === 'number' ? feedback.marksVersion : undefined,
       wordCount: row.wordCount,
       contentCappedUnder100: feedback.contentCappedUnder100 === true,
       wordCountTip: value(feedback.wordCountTip) || null,
@@ -1210,7 +1212,7 @@ function WritingLabContent({
               organisation: 'Organisation',
               language: 'Language',
             };
-            const moreScores = result.areas ? (
+            const moreScores = result.areas && Object.values(result.areas).some((item) => item.score !== null) ? (
               <section aria-label="How you did (estimate)" className="space-y-2.5">
                 <span className="text-xs font-semibold uppercase tracking-wide text-stone-600">
                   {HOW_YOU_DID_ESTIMATE_LABEL}
@@ -1228,7 +1230,7 @@ function WritingLabContent({
                           {meta.label}{' '}
                           <span className="font-normal text-stone-500">({cambridgeName[meta.key]})</span>
                           {': '}
-                          <span className="text-indigo-800">{item.score}/5 — {scoreWord(item.score)}</span>
+                          <span className="text-indigo-800">{item.score === null ? 'Not marked' : `${item.score}/5 — ${scoreWord(item.score)}`}</span>
                         </p>
                         {meta.key === 'content' && result.contentCapChangedScore && (result.wordCount ?? wordCount) < CONTENT_CAP_WORDS && (
                           <p className="text-sm font-medium text-amber-800">
@@ -1244,7 +1246,8 @@ function WritingLabContent({
             ) : null;
 
             const moreComparison = (drafts.length === 2 && activeDraft === 1) ? (() => {
-              const groups = bandChangeGroups(drafts[0].result.areas, drafts[1].result.areas);
+              const groups = sameMarkingRules(drafts[0].result, drafts[1].result)
+                ? bandChangeGroups(drafts[0].result.areas, drafts[1].result.areas) : [];
               // A3: hide comparison when there is nothing useful to show.
               const hasBandComparison = groups.length > 0;
               const hasTextChange = drafts[0].text.trim() !== drafts[1].text.trim();

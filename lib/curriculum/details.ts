@@ -280,7 +280,9 @@ export interface DescriptorCriterion {
   question: string;
   markedBy?: string;
   band5: string;
+  band4: string;
   band3: string;
+  band2: string;
   band1: string;
   beyondTarget?: string;
   onTarget?: string;

@@ -52,7 +52,7 @@ async function evaluate(fixture) {
     text: fixture.text, prompt, targetKeywords: fixture.keywords, targetLevel, wordRange, grammarBrief, grammarCandidates,
     weekGoals: weekly ? { weekNumber: fixture.week, readerAndPurpose: weekly.readerAndPurpose, requiredPoints: weekly.requiredPoints, linkers: weekly.linkers, grammar: weekly.grammar, featuredWords: weekly.featuredWords, paragraphPlan: weekly.paragraphPlan, usefulLanguage: weekly.usefulLanguage } : { weekNumber: fixture.week, grammar },
   });
-  const { validated, verification, trace } = await verifiedWritingFeedback(client, proposed.raw, fixture.text, options);
+  const { validated, verification, trace } = await verifiedWritingFeedback(client, proposed.raw, fixture.text, options, { proposalsComplete: !proposed.fallbackUsed && !proposed.incomplete });
   return { ...scoreWriting(fixture, validated), incomplete: proposed.incomplete, fallbackUsed: proposed.fallbackUsed,
     proposed: proposed.raw.corrections, decisions: verification.decisions ?? [], verifierFailed: Boolean(verification.failed), trace,
     selfProgress: draftProgress(fixture.text, validated.corrected, validated.allCorrections) };

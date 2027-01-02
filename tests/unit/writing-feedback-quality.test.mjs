@@ -80,7 +80,7 @@ const feedbackSchema = transpileLoad('lib/b1b2/feedback-schema.ts', {
   './task-tips.mjs': taskTips,
   './feedback-display.mjs': feedbackDisplay,
   './speaking-quality.mjs': speakingQuality,
-  './speaking-score.mjs': await import('../../lib/b1b2/speaking-score.mjs'),
+  './model-marks.mjs': await import('../../lib/b1b2/model-marks.mjs'),
 });
 
 function validate(candidate, text, weekNumber = 4, prompt) {

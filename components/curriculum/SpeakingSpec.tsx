@@ -21,13 +21,15 @@ export function SpeakingDescriptors({ descriptors }: { descriptors: DescriptorSe
         <p className="mt-1 max-w-3xl text-sm leading-6 text-stone-600">{descriptors.intro}</p>
       </div>
       <div className="overflow-x-auto rounded-2xl border border-stone-200 bg-white">
-        <table className="w-full min-w-[900px] text-left text-xs">
+        <table className="w-full min-w-[1100px] text-left text-xs">
           <thead className="bg-stone-50 text-[10px] font-bold uppercase tracking-wider text-stone-500">
             <tr>
               <th className="px-4 py-3">Area &amp; learner question</th>
               <th className="px-4 py-3">Marked by</th>
               <th className="px-4 py-3">5 · Strong B1+</th>
+              <th className="px-4 py-3">4 · Good B1</th>
               <th className="px-4 py-3">3 · Solid B1</th>
+              <th className="px-4 py-3">2 · Nearly B1</th>
               <th className="px-4 py-3">1 · Below B1</th>
             </tr>
           </thead>
@@ -42,7 +44,9 @@ export function SpeakingDescriptors({ descriptors }: { descriptors: DescriptorSe
                 </th>
                 <td className="px-4 py-3 leading-5 text-stone-600">{criterion.markedBy ?? 'AI'}</td>
                 <td className="px-4 py-3 leading-5 text-stone-800">{criterion.band5 ?? criterion.beyondTarget}</td>
+                <td className="px-4 py-3 leading-5 text-stone-800">{criterion.band4}</td>
                 <td className="px-4 py-3 leading-5 text-stone-700">{criterion.band3 ?? criterion.onTarget}</td>
+                <td className="px-4 py-3 leading-5 text-stone-700">{criterion.band2}</td>
                 <td className="px-4 py-3 leading-5 text-stone-600">{criterion.band1 ?? criterion.gettingThere}</td>
               </tr>
             ))}

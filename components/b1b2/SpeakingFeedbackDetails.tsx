@@ -47,7 +47,7 @@ const SPEAKING_AREAS_META = [
     label: 'Talking with your partner',
     cambridge: 'Interactive Communication',
     question: 'Did you answer your partner and keep the talk going?',
-    emptyBadge: 'Discuss & decide only',
+    emptyBadge: 'Not marked',
   },
 ];
 
