@@ -34,12 +34,12 @@ export const F15 = {
   transcript:
     "I live in this neighbourhood since then, and it is quiet and near my school, so I walk there every day. The old bridge was build in 1890, so it was more easy than the new one to cross. We would eating ice cream after school, but now we buy it at the shop. There is many tourists in summer, and I don't know nothing about them. My sister had played football before she broke her arm, and the bridge was repaired last year.",
   expected: [
-    ['I live in this neighbourhood since then', "I've lived in this neighbourhood since then", 'I have lived in this neighbourhood since then'],
+    ['I live in this neighbourhood since then', "I've lived in this neighbourhood since then", 'I have lived in this neighbourhood since then', "I've been living in this neighbourhood since then", 'I have been living in this neighbourhood since then'],
     ['was build in 1890', 'was built in 1890'],
     ['was more easy than', 'was easier than'],
     ['We would eating', 'We would eat'],
     ['There is many tourists', 'There are many tourists'],
-    ["I don't know nothing", "I don't know anything"],
+    ["I don't know nothing", "I don't know anything", 'I know nothing'],
   ],
   mustNotChange: ['My sister had played football', 'the bridge was repaired last year'],
   tips: [],
@@ -56,7 +56,7 @@ export const F16 = {
     ['was damage in the storm', 'was damaged in the storm'],
     ['more big than', 'bigger than'],
     ['I never tried sailing before', 'I had never tried sailing before', "I'd never tried sailing before"],
-    ['There was much people', 'There were many people'],
+    ['There was much people', 'There were many people', 'There were a lot of people', 'There were lots of people'],
     ['explained me the results', 'explained the results to me'],
   ],
   mustNotChange: ['the most interesting I have ever attended', 'I would recommend it'],

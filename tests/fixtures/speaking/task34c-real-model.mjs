@@ -54,7 +54,7 @@ export const F11 = {
   transcript:
     "I live here for two years, in a apartment near the city centre. It is small so it has a nice balcony. There is many shops and restaurants near my building. In my free time I like play football with my friends. On Sundays we eating lunch together.",
   expected: [
-    ['I live here for two years', "I've lived here for two years", 'I have lived here for two years'],
+    ['I live here for two years', "I've lived here for two years", 'I have lived here for two years', "I've been living here for two years", 'I have been living here for two years'],
     ['small so it has', 'small but it has'],
     ['There is many', 'There are many'],
     ['I like play', 'I like playing', 'I like to play'],
@@ -76,7 +76,7 @@ export const F12 = {
     ['There is many', 'There are many'],
     ['The buildings is', 'The buildings are'],
     ['the most cheap', 'the cheapest'],
-    ['recommend visit', 'recommend visiting'],
+    ['recommend visit', 'recommend visiting', 'recommend you visit', 'recommend that you visit'],
     ['people who likes', 'people who like'],
   ],
   // The week's own structures, used correctly: they must never be "fixed".

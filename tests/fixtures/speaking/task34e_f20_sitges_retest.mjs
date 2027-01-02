@@ -14,7 +14,7 @@ export const part = 2;
 export const expected = [
   ['more quieter', 'quieter'],
   ['is hold', 'is held'],
-  ['recommend to visit', 'recommend visiting'],
+  ['recommend to visit', 'recommend visiting', 'recommend you visit', 'recommend that you visit'],
   ['who loves', 'who love'],
   ['who enjoys', 'who enjoy'],
   ['should setting off', 'should set off'],

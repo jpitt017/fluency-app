@@ -25,7 +25,7 @@ export const F25 = {
   part: 1,
   transcript: f25Transcript,
   expected: [
-    ['I lived there since three years', "I've lived there for three years", 'I have lived there for three years'],
+    ['I lived there since three years', "I've lived there for three years", 'I have lived there for three years', "I've been living there for three years", 'I have been living there for three years'],
     ['there is many', 'there are many'],
     ['close of', 'close to'],
     // Task 42 (recorded here for the rate, not fixed in 41c).
@@ -33,7 +33,7 @@ export const F25 = {
     ['go to shopping', 'go shopping'],
     ['more cheap', 'cheaper'],
     // Task 42 (recorded here for the rate, not fixed in 41c).
-    ['I like relax and preparing', 'I like relaxing and preparing'],
+    ['I like relax and preparing', 'I like relaxing and preparing', 'I like to relax and prepare'],
   ],
   mustNotChange: [
     'Right now, I live in a small flat near the city centre',

@@ -125,8 +125,10 @@ test('no track plays without a release, or in a week with no script', async () =
     assert.equal(await playable(week, []), null, `Week ${week}: no row`);
     assert.equal(await playable(week, [{ ...released(week), released: false }]), null, `Week ${week}: not released`);
   }
-  // Even a released row plays nothing here: Week 32 has no script, and there is no Week 33.
-  for (const week of [32, 33, 0]) assert.equal(await playable(week, [released(week)]), null, `Week ${week}`);
+  // Even a released row plays nothing here: Weeks 31 and 32 have no script, and there is no Week 33.
+  // AGENTS.md gives Week 31 as the safe example: if this fails, choose another week there.
+  assert.equal(contentStatus.isLearnerVisibleWeek(31), false);
+  for (const week of [31, 32, 33, 0]) assert.equal(await playable(week, [released(week)]), null, `Week ${week}`);
 });
 
 // ----------------------------------------------------- grammar "Use it"

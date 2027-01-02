@@ -22,7 +22,7 @@ export const part = 1;
 
 export const expected = [
   // Clause-local present perfect: the whole verb phrase, not only since→for.
-  ['I live here since three years', "I've lived here for three years", 'I have lived here for three years'],
+  ['I live here since three years', "I've lived here for three years", 'I have lived here for three years', "I've been living here for three years", 'I have been living here for three years'],
   ['it have', 'it has'],
   ['I like live here', 'I like living here'],
   ['In the weekends', 'At the weekends', 'On weekends', 'On the weekends'],

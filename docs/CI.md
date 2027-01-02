@@ -167,24 +167,25 @@ and image pulls, replay, seed, build, Playwright, post-suite verifications);
 the Playwright step at 32 minutes and cleanup at 5, so a hang fails fast. The
 sum is pinned by `tests/unit/e2e-project-health.test.mjs`.
 
-`live-prompt-evals` only runs on manual dispatch with its input ticked. It is not a
-merge gate. No workflow runs the production test scripts; only the owner starts them
-by hand.
+`live-prompt-evals` only runs on manual dispatch with its input ticked, and only the
+owner starts it. It is not a merge gate. No workflow runs the production test scripts;
+only the owner starts them by hand.
 
 ## Why `live-prompt-evals` is not required
 
 It is the only job that spends real Groq tokens, and **it shares one
 `GROQ_API_KEY` with the product**: the writing-feedback route calls
 `openai/gpt-oss-120b` on the same key, with `openai/gpt-oss-20b` as backup. A full
-pass costs roughly 220k tokens. While the key is on the free plan, with its cap of 200k
-tokens a day, one run consumes the whole day's budget and learners get 429s until it
-resets.
+pass costs roughly 220k tokens. The key is on Groq's paid **Developer plan**, so the
+free plan's cap of 200k tokens a day no longer applies and one run does not use up a
+day's budget. But a run still costs money, and it shares the key's rate limits with
+learners: a burst of calls can slow their feedback or make it fail with a 429.
 
 Because of that:
 
-- it runs **only on manual dispatch with `live_prompt_evals` ticked**, never on a
-  pull request and no longer on a schedule;
-- it is **not a required check**, so a quota error or a red model result cannot
+- it runs **only when the owner starts it by hand with `live_prompt_evals` ticked**,
+  never on a pull request and no longer on a schedule;
+- it is **not a required check**, so a rate-limit error or a red model result cannot
   block a merge;
 - prompt changes still get a fast, deterministic gate on every PR through
   `npm run eval:prompts -- --offline` inside `build-and-offline-evals`.
@@ -204,17 +205,20 @@ if: github.event_name == 'workflow_dispatch' && inputs.live_prompt_evals == true
 
 so it never starts on the `schedule` event, and a routine dispatch of the
 workflow for some other reason (a production smoke test, say) does not start it
-either. To run it, dispatch the workflow and tick **Run the live Groq prompt
-gate (spends the day's Groq quota for the app)**.
+either. To run it, the owner dispatches the workflow and ticks **Run the live Groq
+prompt gate (spends the day's Groq quota for the app)**. That label is from the time
+of the free plan; the run now costs money instead of a day's quota.
 
-> **Do not run `live-prompt-evals` while `GROQ_API_KEY` is on the free Groq plan.** One full run uses roughly **220k tokens** — more than the free Groq daily token limit (~200k tokens/day) — and will exhaust the whole day's learner budget before finishing. Keep it un-run until the paid Groq plan is active.
+> **Only the owner starts a real AI test.** This is true for `live-prompt-evals` and for
+> every job of the real-model test (`real-model-eval.yml`). The paid plan does not change
+> it: no agent, schedule, pull request or other workflow may start one.
 
 ### Why it was turned off
 
-A scheduled run goes off at 03:00 UTC and spends the whole day's Groq budget
-before learners wake up, which breaks writing feedback for that day — including
-for a manual dispatch of the same job later on. That is a high price for an
-unattended canary, and the run it produces has to be read by a person anyway.
+This is history, from when the key was on the free plan. A scheduled run went off at
+03:00 UTC and spent the whole day's Groq budget before learners woke up, which broke
+writing feedback for that day. That was a high price for an unattended canary, and a
+person has to read the result of a run anyway.
 
 In its last three nights the job passed twice and failed once.
 [Run 45107954616](https://github.com/jpitt017/fluency-app/actions/runs/45107954616)
@@ -224,24 +228,12 @@ on the same commit. That 03:46 run also exhausted the day's Groq budget: the
 repo records it as the reason "every writing submission after it failed" (see
 the commit that first scoped this job to the schedule). So the canary failed
 unattended, spent the budget it shares with the product to do it, and gated
-nothing — none of which is worth leaving switched on while the key is metered.
+nothing.
 
-### Re-enabling it
+### Why it stays off on the paid plan
 
-Once `GROQ_API_KEY` is on a paid plan with headroom — enough that one full pass
-(roughly 220k tokens) does not eat the day's organisation allowance — bring the
-schedule back:
-
-1. In `.github/workflows/ci.yml`, add back to the job's `if:`:
-
-   ```yaml
-   if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.live_prompt_evals == true)
-   ```
-
-2. Keep the dispatch input. It costs nothing and keeps routine dispatches cheap.
-3. Update this page and the comment above the job, so the next reader does not
-   have to work out which of the two states is current.
-
-Do not re-enable the schedule while the key is still metered to a 200k
-token-per-day cap: the first nightly of the month would be indistinguishable
-from the outage that turned it off.
+The Developer plan removes the daily cap, but not the other reasons: each run costs
+money, it uses the same rate limits as the learners, and a person must read the
+result. So the schedule stays off, and the owner starts the test when a change needs
+it. Do not add `schedule` back to the job's `if:` unless the owner asks for it; then
+update this page and the comment above the job in `ci.yml` too.

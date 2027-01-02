@@ -115,7 +115,8 @@ const allExpected = {
     {
       "wrong": "don't like plan",
       "accepted": [
-        "don't like planning"
+        "don't like planning",
+        "don't like to plan"
       ]
     },
     {
@@ -384,7 +385,9 @@ const allExpected = {
     {
       "wrong": "I recommend to visit",
       "accepted": [
-        "I recommend visiting"
+        "I recommend visiting",
+        "I recommend you visit",
+        "I recommend that you visit"
       ]
     },
     {
@@ -397,7 +400,8 @@ const allExpected = {
       "wrong": "there is always much people",
       "accepted": [
         "there are always lots of people",
-        "there are always many people"
+        "there are always many people",
+        "there are always a lot of people"
       ]
     }
   ],
@@ -437,7 +441,8 @@ const allExpected = {
     {
       "wrong": "on the weekend",
       "accepted": [
-        "at the weekend"
+        "at the weekend",
+        "at weekends"
       ]
     },
     {
@@ -463,7 +468,7 @@ const allExpected = {
   "F20": [
     { "wrong": "more quieter", "accepted": ["quieter"] },
     { "wrong": "is hold", "accepted": ["is held"] },
-    { "wrong": "recommend to visit", "accepted": ["recommend visiting"] },
+    { "wrong": "recommend to visit", "accepted": ["recommend visiting", "recommend you visit", "recommend that you visit"] },
     { "wrong": "who loves", "accepted": ["who love"] },
     { "wrong": "who enjoys", "accepted": ["who enjoy"] },
     { "wrong": "should setting off", "accepted": ["should set off"] }
@@ -489,7 +494,7 @@ const allExpected = {
     { "wrong": "I move to Bristol", "accepted": ["I moved to Bristol"] },
     { "wrong": "would to meet", "accepted": ["would meet"] },
     { "wrong": "make a challenge", "accepted": ["face a challenge", "faced a challenge"] },
-    { "wrong": "am going to that club since one year", "accepted": ["I've been going to that club for a year", "have been going to that club for a year", "I have been going to that club for a year"] }
+    { "wrong": "am going to that club since one year", "accepted": ["I've been going to that club for a year", "have been going to that club for a year", "I have been going to that club for a year", "I've been going to that club for one year", "have been going to that club for one year", "I have been going to that club for one year"] }
   ],
   "T1": [
     {
@@ -575,6 +580,6 @@ export const expectedTips = {
   ],
   F6: [{ wrong: 'I already paid', accepted: ["I've already paid"] }, { wrong: 'practice', accepted: ['practise'] }],
   F7: [{ wrong: 'neighborhood', accepted: ['neighbourhood'] }],
-  F8: [{ wrong: 'movie', accepted: ['film'] }, { wrong: 'on the weekend', accepted: ['at the weekend'] }, { wrong: 'book a table before', accepted: ['book a table in advance'] }],
+  F8: [{ wrong: 'movie', accepted: ['film'] }, { wrong: 'on the weekend', accepted: ['at the weekend', 'at weekends'] }, { wrong: 'book a table before', accepted: ['book a table in advance'] }],
   F5: [{ wrong: 'habit', accepted: ['custom'] }, { wrong: 'regional', accepted: ['local'] }],
 };
