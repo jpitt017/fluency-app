@@ -52,17 +52,19 @@ test('present-perfect repair changes only the clause with the for/since duration
   const item = proposal('I live here since three years', "I've lived here for three years", 'Use the present perfect with for or since.');
   const fixed = checkedSpeakingCorrections(source, [item]);
   assert.deepEqual(fixed.map((f) => [f.original, f.corrected_sentence]), [
-    ['I live here since three years', "I've lived here for three years"],
+    ['I live here since three years', 'I have lived here for three years'],
   ]);
   assert.equal(applyAllCorrections(source, fixed).text,
-    "Right now, I live in Barcelona, Spain, and I've lived here for three years. My apartment is very small.");
+    'Right now, I live in Barcelona, Spain, and I have lived here for three years. My apartment is very small.');
   // The correct present-context clause is never rewritten.
   for (const wrong of [
     proposal('Right now, I live in Barcelona', "Right now, I've lived in Barcelona", 'Use the present perfect with for or since.'),
     proposal('Right now, I live', 'Right now, I have lived', 'Use the present perfect with for or since.'),
     proposal('I live in Barcelona', "I've lived in Barcelona", 'Use the present perfect with for or since.'),
   ]) {
-    assert.equal(checkedSpeakingCorrections(source, [wrong]).length, 0, `${wrong.original} → ${wrong.corrected_sentence}`);
+    // Only our own repair of the other clause is left.
+    assert.deepEqual(checkedSpeakingCorrections(source, [wrong]).map((f) => [f.original, f.corrected_sentence]),
+      [['I live here since three years', 'I have lived here for three years']], `${wrong.original} → ${wrong.corrected_sentence}`);
   }
 });
 
@@ -76,9 +78,9 @@ test('a whole-sentence present-perfect proposal salvages only the broken clause'
   assert.equal(speakingCorrectionDropReason(wide, source), 'unexplained_change');
   const fixed = checkedSpeakingCorrections(source, [wide]);
   assert.deepEqual(fixed.map((f) => [f.original, f.corrected_sentence]), [
-    ['I live here since three years', "I've lived here for three years"],
+    ['I live here since three years', 'I have lived here for three years'],
   ]);
-  assert.equal(applyAllCorrections(source, fixed).text, "Right now, I live in Barcelona, Spain, and I've lived here for three years.");
+  assert.equal(applyAllCorrections(source, fixed).text, 'Right now, I live in Barcelona, Spain, and I have lived here for three years.');
 });
 
 test('the clause repair is kept, not dropped as a half-fix leftover', () => {
