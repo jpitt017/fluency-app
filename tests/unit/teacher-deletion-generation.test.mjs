@@ -7,6 +7,7 @@ import ts from 'typescript';
 import * as epoch from '../../lib/b1b2/deletion-epoch.mjs';
 import * as transcriptionBackup from '../../lib/b1b2/transcription-backup.mjs';
 import { weekSpeakingTakeRecording } from '../../lib/b1b2/week-speaking-recordings.mjs';
+import * as speakingPart3 from '../../lib/b1b2/speaking-part3.mjs';
 import * as teacherPart3 from '../../lib/b1b2/teacher-part3.mjs';
 import * as ttsConfig from '../../lib/b1b2/improved-tts-config.mjs';
 
@@ -70,6 +71,7 @@ function rosterFixture(generationResult, takes = [], { recentSpeaking, tables = 
     './improved-tts-config.mjs': ttsConfig,
     './transcription-backup.mjs': transcriptionBackup,
     './teacher-part3.mjs': teacherPart3,
+    './speaking-part3.mjs': speakingPart3,
     './review-queue.mjs': { orderQueue() {}, planQueue() {} },
     './diff': { normalizeSentenceForCompare: (text) => String(text ?? '').trim().toLowerCase() },
     // The roster asks whether 0070's columns exist. This fixture is the schema

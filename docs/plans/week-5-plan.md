@@ -365,18 +365,13 @@ again before choosing a number.
 9. **PR 9: Review and Labs.** `week-vocab-review.ts` must also look in the new deck. Show the Week 5 help level ("Need help?").
 10. **PR 10: talk length.** Done in #255: the syllabus (Weeks 5–8) and the app say 60–90 seconds, 90 seconds, then 2 minutes. It is a target: a shorter talk does not lower the feedback.
 
-    **Problem to fix before Week 5 opens: two Part 3 topics share one saved conversation.** Found by reading the code, not tested.
-    `speaking_part3_turns` saves a turn by learner, week and turn number, with no topic. In Week 5 the Labs topic is *choosing a phone* and the
-    week page topic is *helping your aunt to stay safe online*. Both save under Week 5, so the week page can show, count or mark the *phone*
-    conversation, and one topic uses the turns of the other. Weeks 1–4 are safe: both places have the same topic.
+    **Problem to fix before Week 5 opens: two Part 3 topics share one saved conversation.** Fixed in the app and in migration 0114.
+    `speaking_part3_turns` saved a turn by learner, week and turn number, with no topic. In Week 5 the Labs topic is *choosing a phone* and the
+    week page topic is *helping your aunt to stay safe online*. Both saved under Week 5, so the week page showed the *phone* conversation.
+    Now each place has its own conversation and its own 12 turns from Week 5. Weeks 1–4 have the same topic in both places and still share one.
 
-    **Suggested fix (a separate PR, not started):**
-
-    - Add one empty-by-default column, `source` (`week` or `labs`), to `speaking_part3_turns`, and put it in the rule for unique turns.
-    - The app saves the source with each turn, and loads, counts and marks only turns with the same source.
-    - Old rows have no source. For Weeks 1–4, read them as they are now, so nobody loses a conversation.
-    - The old app must work with the new column, and the new app without it. Check the turn limit, the final check and data deletion too.
-    - Tests: talk in the Labs, then open the week page: the page starts empty. Then the other way round.
+    **Apply 0114 before Week 5 opens.** Until then, the app works but the two places still share one conversation in Week 5. See
+    [`part3-conversation-source-0114.md`](../rollouts/part3-conversation-source-0114.md).
 
 **D. Content**
 

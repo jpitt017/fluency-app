@@ -55,7 +55,7 @@ export async function part3World({ schema = 'new' } = {}) {
   const files = new Map();
   const reserveCalls = [];
   const turns = tables.speaking_part3_turns;
-  const world = { schema, tables, turns, files, reserveCalls, asked: [], user: USER, clock: Date.now() - 3_600_000 };
+  const world = { schema, tables, turns, files, reserveCalls, user: USER, clock: Date.now() - 3_600_000 };
   const tick = () => new Date(world.clock += 1000).toISOString();
 
   /** The same rules as the two database functions. */
@@ -80,7 +80,6 @@ export async function part3World({ schema = 'new' } = {}) {
     from(table) {
       const rows = tables[table] ?? [];
       const chain = query(rows, table === 'speaking_part3_turns' && world.schema === 'old' ? 'source' : undefined);
-      if (table === 'speaking_part3_turns') world.asked.push(chain);
       return { ...chain, insert(row) {
         const saved = { id: randomUUID(), created_at: tick(), ...row };
         (tables[table] ??= []).push(saved);

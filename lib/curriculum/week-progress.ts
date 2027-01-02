@@ -68,7 +68,7 @@ export async function loadWeekProgress(userId: string | null, week: number): Pro
     // owner-scoped Part 3 conversation (including its evaluation) separately.
     const [writingRows, conversation] = await Promise.all([
       loadWritings(client, userId, { weekNumber: week, limit: 50 }),
-      readPart3Conversation(client, userId, week, { withAudioState: false }),
+      readPart3Conversation(client, userId, week, { withAudioState: false, source: 'week' }),
     ]);
     const writing = weeklyWritingState(writingRows, week, {
       minWords: weeklyWritingMinimum(week), marked: (writingMarkerResult.data ?? []).length > 0,
