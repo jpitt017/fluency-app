@@ -256,7 +256,7 @@ export async function POST(req: NextRequest) {
     const cacheKey = buildEvalCacheKey({
       endpoint: ENDPOINT,
       model: MODEL_ID,
-      prompt: `writing-cambridge-v15|level:${targetLevel}|model:${needsGeneratedModel}|w:${weekNumber ?? ''}|r:${wordRange?.join('-') ?? ''}|${prompt}|${targetKeywords.join(',')}`,
+      prompt: `writing-cambridge-v16|level:${targetLevel}|model:${needsGeneratedModel}|w:${weekNumber ?? ''}|r:${wordRange?.join('-') ?? ''}|${prompt}|${targetKeywords.join(',')}`,
       input: text,
       variety,
     });

@@ -14,7 +14,7 @@ import { weekGrammarBrief } from '../curriculum/week-grammar.mjs';
 import { cleanSpokenVersion, hasObviousLeftoverError, targetGrammarChecklist } from './speaking-quality.mjs';
 import { verifySelectedEdits } from './edit-verifier.mjs';
 import { improvedAnswerProblems, improvedAnswerRetryPrompt } from './improved-answer.mjs';
-import { consistentGrammarVocabularyScore } from './speaking-score.mjs';
+import { consistentGrammarVocabularyScore, doubtedSpeakingCorrections } from './speaking-score.mjs';
 import { applyAllCorrections, rankTryTwoFixes } from './speaking-corrections.mjs';
 import { changeHunks, diffWords } from './writing-feedback-quality.mjs';
 import { finalFixExplanation } from './feedback-display.mjs';
@@ -122,7 +122,7 @@ export async function evaluateSpeakingTranscript(params: {
   const cacheKey = buildEvalCacheKey({
     endpoint: '/api/speaking/evaluate',
     model: correctionModel,
-    prompt: `speaking-cambridge-v17|${prompt}|${targetPhrase}|w:${weekNumber ?? ''}|g:${weekGrammar ?? ''}|gb:${briefText}|int:${includeInteractive ? '1' : '0'}|${partLabel ?? ''}|${preferred ?? ''}|${JSON.stringify(cueLabels)}${conversationForPrompt ? `|conv:${JSON.stringify(conversationForPrompt)}` : ''}`,
+    prompt: `speaking-cambridge-v18|${prompt}|${targetPhrase}|w:${weekNumber ?? ''}|g:${weekGrammar ?? ''}|gb:${briefText}|int:${includeInteractive ? '1' : '0'}|${partLabel ?? ''}|${preferred ?? ''}|${JSON.stringify(cueLabels)}${conversationForPrompt ? `|conv:${JSON.stringify(conversationForPrompt)}` : ''}`,
     input: preCleaned,
     variety: 'British',
   });
@@ -137,6 +137,7 @@ export async function evaluateSpeakingTranscript(params: {
   // Only an answer with every mark is ever cached.
   let marked = true;
   let marksComplete = true;
+  let checksBeforeVerifier = true;
   const weekGrammarCandidateSpans: string[] = findWeekGrammarCandidates(preCleaned, weekNumber, weekBrief?.structures)
     .map((candidate) => candidate.span);
   let extraPassFailureReason: 'extra_pass_failed' | 'leftover_repair_failed' | 'leftover_unresolved' | null = null;
@@ -357,27 +358,7 @@ ${wrapLearnerSubmission(preCleaned)}`;
         };
       }
     }
-    const effectiveTranscript = validated.cleanedTranscript || preCleaned;
-    const structure = structurePoint(raw.structure, effectiveTranscript, weekNumber);
-    const cuePoints = cuePointEvidence(raw.cuePoints, effectiveTranscript, cueLabels);
-    const cueChecklist = cueChecklistFromEvidence(raw.cuePoints, effectiveTranscript, cueLabels);
-    const everyCheckFinished = marked && marksComplete && !extraPassFailed && !extraPassFailureReason && !fallbackUsed && !weekGrammarPassFailed;
-    // Task 42 · 32: a 4 with nothing to correct and a wide B2+ range of words is
-    // 5/5. A suggestion that was dropped later still counts as something found.
-    if (validated.areas?.grammar_and_vocabulary) {
-      validated.areas.grammar_and_vocabulary.score = consistentGrammarVocabularyScore(validated.areas.grammar_and_vocabulary.score, {
-        transcript: effectiveTranscript,
-        corrections: [...(Array.isArray(raw.corrections) ? raw.corrections : []), ...validated.corrections, ...(validated.wordsToBetter?.changes ?? [])],
-        everyCheckFinished: everyCheckFinished && !hasObviousLeftoverError(effectiveTranscript),
-      });
-    }
-    // A failed pass must not turn into a durable cache hit with fewer checks.
-    if (everyCheckFinished) await writeEvalCache(supabase, {
-      cacheKey,
-      endpoint: '/api/speaking/evaluate',
-      model: correctionModel,
-      response: { ...validated, structure, cuePoints, cueChecklist },
-    });
+    checksBeforeVerifier = marked && marksComplete && !extraPassFailed && !extraPassFailureReason && !fallbackUsed && !weekGrammarPassFailed;
   }
   // Verify the actual merged changes, not merely the individual proposals:
   // overlap composition can itself introduce a new error. Rebuild from the
@@ -421,6 +402,41 @@ ${wrapLearnerSubmission(preCleaned)}`;
     weekGrammarPass: weekGrammarPassUsed,
     decisions: verification.decisions ?? [],
   }));
+  const everyCheckFinished = checksBeforeVerifier && !verification.failed;
+  const cuePoints = cuePointEvidence(raw.cuePoints, effectiveTranscript, cueLabels);
+  const cueChecklist = cueChecklistFromEvidence(raw.cuePoints, effectiveTranscript, cueLabels);
+  const structure = structurePoint(raw.structure, effectiveTranscript, weekNumber);
+  // The AI marked the talk before its corrections were checked. A cached answer
+  // already has its final mark, so the same talk never gets a different one.
+  if (!cacheHit) {
+    const grammar = validated.areas?.grammar_and_vocabulary;
+    if (grammar) {
+      const shown = applied.text ? [...kept, ...approvedGroups] : [];
+      const cleared = (item: (typeof groups)[number] | (typeof individual)[number], id: number) => shown.includes(item)
+        || verification.decisions?.find((entry: { id: number; verdict: string }) => entry.id === id)?.verdict === 'original_correct';
+      grammar.score = consistentGrammarVocabularyScore(grammar.score, {
+        transcript: effectiveTranscript,
+        everyCheckFinished,
+        shown,
+        doubted: [
+          // The second AI check did not say that these words are right.
+          ...[...individual, ...groups].filter((item, id) => !cleared(item, id)),
+          // These never reached it.
+          ...validated.corrections.filter((item) => !individual.includes(item)),
+          ...doubtedSpeakingCorrections(raw.corrections, validated.corrections, effectiveTranscript, {
+            weekNumber, misheardWords: validated.repairedWords,
+          }),
+        ],
+      });
+    }
+    // A failed pass must not turn into a durable cache hit with fewer checks.
+    if (checksBeforeVerifier && !verification.unverified) await writeEvalCache(supabase, {
+      cacheKey,
+      endpoint: '/api/speaking/evaluate',
+      model: correctionModel,
+      response: { ...validated, corrections: kept, structure, cuePoints, cueChecklist },
+    });
+  }
   validated.corrections = kept;
   // Task 42 · 5: the tracker follows the corrections the learner actually
   // sees, so a structure that needed a fix is never ticked as used.
@@ -461,8 +477,6 @@ ${wrapLearnerSubmission(preCleaned)}`;
     String(validated.nextStep ?? '').replace(/^You should ask\b/, 'Use should to give advice: you should ask'),
     ...taskTips(effectiveTranscript, { weekNumber: weekNumber ?? null }),
   ], { transcript: effectiveTranscript, better: validated.wordsToBetter?.text ?? '' });
-  const cuePoints = cuePointEvidence(raw.cuePoints, effectiveTranscript, cueLabels);
-  const cueChecklist = cueChecklistFromEvidence(raw.cuePoints, effectiveTranscript, cueLabels);
   return {
     verification,
     validated,
@@ -473,7 +487,9 @@ ${wrapLearnerSubmission(preCleaned)}`;
     fallbackUsed,
     /** False: the model gave no feedback at all. A missing mark is null in `validated.areas`. */
     marked,
-    structure: structurePoint(raw.structure, effectiveTranscript, weekNumber),
+    /** Only then can the grammar mark go up. */
+    everyCheckFinished,
+    structure,
     cuePoints,
     cueChecklist,
     cacheHit,

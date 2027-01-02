@@ -188,8 +188,8 @@ export const WRITING_AREA_SPECS: Record<
     label: 'Grammar and words',
     band5: 'Almost all sentences are correct. Mistakes are rare and small, or happen in harder grammar. Good range of words.',
     band4: 'Most sentences are correct. There are some mistakes, but basic grammar is usually right. Enough words for the task.',
-    band3: 'Many sentences have a mistake, also in basic grammar, but the meaning is clear. Simple words.',
-    band2: 'Basic sentences are often broken, for example with missing verbs or words. The reader sometimes has to guess the meaning.',
+    band3: 'Most sentences are complete and the meaning is clear, but many have a mistake, also in basic grammar. Simple words.',
+    band2: 'Many sentences are not complete: the verb, the subject or other important words are missing. The reader has to fill in the gaps.',
     band1: 'Almost every sentence has mistakes, or there are very few words. The message is hard to follow.',
   },
 };
@@ -213,8 +213,8 @@ export const SPEAKING_AREA_SPECS: Record<
     markedBy: 'AI',
     band5: 'Almost all sentences are correct. Mistakes are rare and small, or happen in harder grammar. Good range of words.',
     band4: 'Most sentences are correct. There are some mistakes, but basic grammar is usually right. Enough words for the task.',
-    band3: 'Many sentences have a mistake, also in basic grammar, but the meaning is clear. Simple words.',
-    band2: 'Basic sentences are often broken, for example with missing verbs or words. The listener sometimes has to guess the meaning.',
+    band3: 'Most sentences are complete and the meaning is clear, but many have a mistake, also in basic grammar. Simple words.',
+    band2: 'Many sentences are not complete: the verb, the subject or other important words are missing. The listener has to fill in the gaps.',
     band1: 'Almost every sentence has mistakes, or there are very few words. The message is hard to follow.',
   },
   discourse_management: {
@@ -260,11 +260,11 @@ const CORRECTIONS_FIRST = '- List the corrections first. Then choose each mark f
 const MISHEARD_MARK_RULE = '- Words that speech-to-text probably heard wrong are not mistakes and never lower a mark.';
 
 /** How to choose a band: the same rules for speaking and writing. */
-const bandRules = (area: string, person: 'reader' | 'listener') => `HOW TO CHOOSE A BAND:
+const bandRules = (area: string) => `HOW TO CHOOSE A BAND:
 - Choose the band that fits best. Do not choose 4 because you are not sure. Use 0 only when there is no English to mark.
 - For "${area}", judge how often mistakes happen for the length of the answer and how serious they are. Never use a fixed number of mistakes. In a long sentence, judge each part.
 - A mistake is serious when it changes the meaning or is in basic grammar (for example verb forms, plurals, he/she, word order). The same mistake again counts, but less than a different mistake.
-- The meaning decides between 3 and 2. If the meaning is clear all the way through, do not give "${area}" less than 3, also when most sentences have a mistake. Many mistakes alone never give a 2. Give 2 only when sentences are often broken and the ${person} sometimes has to guess the meaning.
+- Complete sentences decide between 3 and 2, not only the meaning. Complete sentences with wrong forms are a 3 for "${area}", even when most of them have a mistake. Give 2 when many sentences are not complete, even if you can guess what the person means. Many mistakes alone never give a 2.
 - A mistake in harder grammar (for example conditionals, the passive, relative clauses, reported speech) counts less than a mistake in basic grammar. Never give a lower mark because the learner tried something difficult.
 - This week's grammar helps, but a strong answer without it can still get 5.`;
 
@@ -602,7 +602,7 @@ ${writingLevelRules}
 FEEDBACK & CORRECTION RULES:
 ${STRETCH_MARKING_RULE}- Score each of the four areas independently from its descriptors. CALIBRATION: a short B1 text can be understandable and relevant even with frequent errors. In that case Content, Communicative achievement and Organisation are often 3/5 or higher. Never give every area 1 just because the grammar has errors. Use 1 only when that area's band-1 description is true; a relevant, understandable answer is not off-topic. For Language, 5/5 is for consistently accurate writing, never for a short text with basic errors.
 ${CORRECTIONS_FIRST}
-${bandRules('language', 'reader')}
+${bandRules('language')}
 - Write every "strength", "improvement", "explanation", and "feedback" in plain B1 English (one short sentence each for "strength" and "improvement"). Avoid generic praise such as "Good effort" or "Well done"; name something specific from the learner's text or leave "feedback" empty.
 - A next step must name the exact word, phrase, change or detail to add. Never say only "check the wording" or "add detail". If you cannot name one, return an empty improvement. Match the text type: do not ask for a greeting or sign-off in a personal story or article.
 - Never tell the learner to add a linker when their text already contains one (for example, "Since then" is already a linker). If sentences run together, ask for full stops and capital letters instead of another linker.
@@ -752,7 +752,7 @@ ${bandLines(SPEAKING_AREA_SPECS.discourse_management)}
 ${interactiveBlock}
 ${interactionBlock}
 ${CORRECTIONS_FIRST}
-${bandRules('grammar_and_vocabulary', 'listener')}
+${bandRules('grammar_and_vocabulary')}
 ${MISHEARD_MARK_RULE}
 - Write every "strength" and "improvement" as ONE plain B1 sentence in British English. Valid American English and other correct task-fit choices are not errors: never lower a band for them or change them in Better. Optional British or target-language alternatives belong only in task tips.
 
@@ -858,7 +858,7 @@ ${keys.map((key) => `"${key}" — ${specs[key].label}\n${bandLines(specs[key])}`
 ${weekGoals?.requiredPoints?.length ? `Required points: ${weekGoals.requiredPoints.join('; ')}\n` : ''}${weekGoals?.readerAndPurpose ? `Reader and tone: ${weekGoals.readerAndPurpose}\n` : ''}${optionsList?.length ? `Options to discuss: ${optionsList.join(' · ')} (${decisionTask ?? 'agree on the best choice'})\n` : ''}
 ${UNTRUSTED_DATA_SYSTEM_RULE}
 
-${bandRules(spoken ? 'grammar_and_vocabulary' : 'language', spoken ? 'listener' : 'reader')}
+${bandRules(spoken ? 'grammar_and_vocabulary' : 'language')}
 ${spoken ? `${MISHEARD_MARK_RULE}\n` : ''}- The list of corrections can help you, but it may miss mistakes.
 
 Return ONLY valid JSON. Each score is a number, not words:

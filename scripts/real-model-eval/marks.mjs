@@ -1,9 +1,8 @@
 /**
  * The marks test: does the AI use the five bands fairly? It sends eight invented
- * answers through the app's own speaking and writing code. Only the marking is
- * asked for real in speaking; its other checks get an empty answer and cost
- * nothing. In writing every check is real, because the app can raise the
- * Language mark after them: the test judges the mark that the learner sees.
+ * answers through the app's own speaking and writing code. Every check is real,
+ * because the app can raise the grammar mark after them: the test judges the
+ * mark that the learner sees.
  */
 import { proposeWritingFeedback } from '../../lib/b1b2/writing-evaluation.ts';
 import { evaluateSpeakingTranscript } from '../../lib/b1b2/speaking-evaluation.ts';
@@ -31,7 +30,6 @@ const AREAS = {
 };
 const GRAMMAR = { speaking: 'grammar_and_vocabulary', writing: 'language' };
 
-const reply = (content) => ({ choices: [{ message: { content: JSON.stringify(content) }, finish_reason: 'stop' }], usage: { prompt_tokens: 0, completion_tokens: 0 } });
 /** Which request is this? Only the first two are about marks. */
 const kindOf = ({ messages }) => (messages[0].content.includes('Mark ONLY the areas below') ? 'second ask'
   : messages[0].content.includes('"areas": {') ? 'marking'
@@ -65,8 +63,6 @@ async function mark(create, answer) {
   const answers = {};
   const groq = { chat: { completions: { create: async (params) => {
     const kind = kindOf(params);
-    const real = answer.skill === 'writing' || (kind === 'second check' && answer.level === 'strong');
-    if ((kind === 'other' || kind === 'second check') && !real) return reply({ corrections: [] });
     // The backup model is not part of this test, so its marks are never counted.
     if (params.model !== MODEL) throw new Error('The backup model is not part of this test.');
     const result = await create(params);
@@ -84,8 +80,11 @@ async function mark(create, answer) {
   const follow = (details) => { if (answer.level === 'strong') followed = followCorrections(given(), details); };
   try {
     if (answer.skill === 'speaking') {
-      const { validated, verification } = await evaluateSpeakingTranscript({ groq, supabase: null, transcript: answer.text, prompt: TALK.prompt, targetPhrase: '', weekNumber: WEEK, weekGrammar: brief?.grammarPoints.join('; '), partLabel: talkPartLabel(WEEK) });
+      const { validated, verification, proposedCorrections, everyCheckFinished } = await evaluateSpeakingTranscript({ groq, supabase: null, transcript: answer.text, prompt: TALK.prompt, targetPhrase: '', weekNumber: WEEK, weekGrammar: brief?.grammarPoints.join('; '), partLabel: talkPartLabel(WEEK) });
       const options = { weekNumber: WEEK, weekGrammar: brief?.grammarPoints.join('; '), question: TALK.prompt };
+      given = () => proposedCorrections;
+      final = validated.areas;
+      checksFinished = everyCheckFinished;
       follow({ shown: validated.corrections, verification, selectedFor: (item) => ({
         kept: validateSpeakingFeedback({ ...answers.marking, corrections: [item] }, answer.text, options).corrections,
         reasons: Object.keys(diagnoseSpeakingCorrections(answer.text, [item], WEEK).droppedByReason),
@@ -115,8 +114,8 @@ async function mark(create, answer) {
   const both = withMissingMarks(first, answers['second ask'], keys);
   const fromAi = Object.fromEntries(keys.map((key) => [key, readMark(both.areas[key]?.score ?? both.areas[key]?.mark)]));
   return {
-    // Writing: the marks the learner sees. Without the app's checks there is none.
-    marks: answer.skill === 'writing' ? Object.fromEntries(keys.map((key) => [key, final?.[key]?.score ?? null])) : fromAi,
+    // The marks the learner sees. Without the app's checks there is none.
+    marks: Object.fromEntries(keys.map((key) => [key, final?.[key]?.score ?? null])),
     firstGrammar: fromAi[GRAMMAR[answer.skill]],
     checksFinished,
     corrections: answers.marking ? given().length : null,
@@ -177,7 +176,7 @@ function reportOf({ rows, runs, budget, problems, complete }) {
     budget.stopped ? `**${STOP_MESSAGES[budget.stopped]}**\n` : '',
     complete ? (problems.length ? `**${problems.length} problem(s).**` : '**All marks are inside the agreed limits.**') : '**Not complete: this is not a result.**', '',
     ...problems.map((problem) => `- ${problem}`), '',
-    "Grammar is the mark that is judged. In writing it is the final mark, after the app's checks. In speaking it is the AI's own mark, because the other speaking checks are not run here.", '',
+    "Grammar is the mark that is judged. It is the final mark that the learner sees, after all the app's checks.", '',
     '| Answer | Run | Grammar | First mark from the AI | Other marks | Corrections | Marks missing at first | Still missing | Note |', '|---|---|---|---|---|---|---|---|---|',
     ...rows.map((row) => `| ${row.id} | ${row.run} | ${cell(row.marks[GRAMMAR[row.skill]])} | ${cell(row.firstGrammar)} | ${Object.entries(row.marks).filter(([key]) => key !== GRAMMAR[row.skill]).map(([key, value]) => `${key} ${cell(value)}`).join(', ')} | ${cell(row.corrections)} | ${row.missingAtFirst} | ${row.stillMissing} | ${[row.broken && `answer not readable (${row.broken})`, !row.checked && 'not marked', !row.checksFinished && 'a check did not finish, so the mark could not go up', row.error].filter(Boolean).join('; ').replace(/[|\n]/g, ' ')} |`), '',
     ...strongCorrections(rows),

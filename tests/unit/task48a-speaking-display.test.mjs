@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { DEFAULT_SPEAKING_TIP, displayBetter, isSpellingOnlyChange, repeatsASentence, speakingTip, spokenDisplayText, spokenFixesOnly, tidyTip } from '../../lib/b1b2/spoken-display.mjs';
 import { cleanSpokenVersion, hasObviousLeftoverError } from '../../lib/b1b2/speaking-quality.mjs';
 import { pickPracticeSentence, pickRerecordSentence, rankTryTwoFixes } from '../../lib/b1b2/speaking-corrections.mjs';
-import { consistentGrammarVocabularyScore, hasWideVocabulary } from '../../lib/b1b2/speaking-score.mjs';
+import { consistentGrammarVocabularyScore } from '../../lib/b1b2/speaking-score.mjs';
 import { SOUND_RULES, soundTips, tipRepeatsWord, visibleSoundTips } from '../../lib/b1b2/speaking-feedback.mjs';
 
 test('10: Better has no um, uh or er and has British spelling', () => {
@@ -54,10 +54,9 @@ test('11: "Record this sentence again" skips it, and still works next to a fille
 });
 
 test('11: the score treats a spelling-only difference as no error', () => {
-  const transcript = 'My neighbourhood is remarkably peaceful, although the surrounding boulevards become chaotic during rush hour. Residents frequently gather beneath the enormous chestnut trees, exchanging gossip and homemade pastries. I particularly appreciate the picturesque courtyard behind our building, where musicians occasionally perform melancholic ballads. Everyone contributes something, and newcomers immediately feel included. That atmosphere convinced me to stay here everyday of the week and invite my relatives to visit.';
-  assert.ok(hasWideVocabulary(transcript));
-  assert.equal(consistentGrammarVocabularyScore(4, { transcript, corrections: [everyday], everyCheckFinished: true }), 5);
-  assert.equal(consistentGrammarVocabularyScore(4, { transcript, corrections: [everyday, suitcase], everyCheckFinished: true }), 4);
+  const transcript = 'My neighbourhood is remarkably peaceful, although the surrounding boulevards become chaotic during rush hour. Residents frequently gather beneath the enormous chestnut trees, exchanging gossip and homemade pastries. I particularly appreciate the picturesque courtyard behind our building, where musicians occasionally perform melancholic ballads. Everyone contributes something, and newcomers immediately feel included. That atmosphere convinced me to stay here everyday of the week and invite my relatives to visit. They often bring two suitcase, and we laugh about that, because they only stay for one or two nights before they go home again.';
+  assert.equal(consistentGrammarVocabularyScore(4, { transcript, shown: [everyday], everyCheckFinished: true }), 5);
+  assert.equal(consistentGrammarVocabularyScore(4, { transcript, shown: [everyday, suitcase], everyCheckFinished: true }), 4);
 });
 
 test('12: a repeated sentence is never the tip', () => {

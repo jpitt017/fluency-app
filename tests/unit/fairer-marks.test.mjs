@@ -46,9 +46,9 @@ test('no example shows a mark, and the corrections come before the marks', () =>
   }
 });
 
-test('the rules: length, serious mistakes, clear meaning is at least 3, and harder grammar is never punished', () => {
+test('the rules: length, serious mistakes, complete sentences are at least 3, and harder grammar is never punished', () => {
   for (const [name, prompt] of Object.entries(prompts)) {
-    for (const rule of [/for the length of the answer and how serious/, /Never use a fixed number of mistakes/, /meaning is clear all the way through, do not give .* less than 3/,
+    for (const rule of [/for the length of the answer and how serious/, /Never use a fixed number of mistakes/, /Complete sentences with wrong forms are a 3/,
       /Do not choose 4 because you are not sure/, /Never give a lower mark because the learner tried something difficult/, /a strong answer without it can still get 5/]) {
       assert.match(prompt, rule, name);
     }
@@ -56,15 +56,15 @@ test('the rules: length, serious mistakes, clear meaning is at least 3, and hard
   }
 });
 
-test('the meaning decides between 3 and 2, and many mistakes alone never give a 2', () => {
-  const three = 'Many sentences have a mistake, also in basic grammar, but the meaning is clear. Simple words.';
-  const two = (person) => `Basic sentences are often broken, for example with missing verbs or words. The ${person} sometimes has to guess the meaning.`;
+test('complete sentences decide between 3 and 2, and many mistakes alone never give a 2', () => {
+  const three = 'Most sentences are complete and the meaning is clear, but many have a mistake, also in basic grammar. Simple words.';
+  const two = (person) => `Many sentences are not complete: the verb, the subject or other important words are missing. The ${person} has to fill in the gaps.`;
   assert.deepEqual([WRITING_AREA_SPECS.language.band3, WRITING_AREA_SPECS.language.band2], [three, two('reader')]);
   assert.deepEqual([SPEAKING_AREA_SPECS.grammar_and_vocabulary.band3, SPEAKING_AREA_SPECS.grammar_and_vocabulary.band2], [three, two('listener')]);
   for (const [name, prompt] of Object.entries(prompts)) {
     assert.match(prompt, /Many mistakes alone never give a 2\./, name);
-    assert.match(prompt, /also when most sentences have a mistake\./, name);
-    assert.doesNotMatch(prompt, /- 2: Most sentences have a mistake/, name);
+    assert.match(prompt, /even when most of them have a mistake\. Give 2 when many sentences are not complete, even if you can guess what the person means\./, name);
+    assert.doesNotMatch(prompt, /- 2: Most sentences have a mistake|The meaning decides|has to guess the meaning/, name);
   }
 });
 
@@ -84,6 +84,6 @@ test('writing: a style choice is not a mistake and never lowers the mark, but re
 });
 
 test('an answer that was checked with the old rules is not reused for a new check', () => {
-  assert.match(readFileSync('lib/b1b2/speaking-evaluation.ts', 'utf8'), /speaking-cambridge-v17\|/);
-  assert.match(readFileSync('src/app/api/writing/correct/route.ts', 'utf8'), /writing-cambridge-v15\|/);
+  assert.match(readFileSync('lib/b1b2/speaking-evaluation.ts', 'utf8'), /speaking-cambridge-v18\|/);
+  assert.match(readFileSync('src/app/api/writing/correct/route.ts', 'utf8'), /writing-cambridge-v16\|/);
 });

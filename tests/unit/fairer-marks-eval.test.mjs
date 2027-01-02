@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import YAML from 'yaml';
 import { MARKS_ANSWERS } from '../../scripts/real-model-eval/marks-answers.mjs';
-import { BUDGET_USD, runMarks } from '../../scripts/real-model-eval/marks.mjs';
+import { BUDGET_USD, judge, runMarks } from '../../scripts/real-model-eval/marks.mjs';
 
 const pacing = { wait: async () => {} };
 const usage = { prompt_tokens: 3000, completion_tokens: 1500 };
@@ -52,7 +52,7 @@ test('the eight answers: four talks, four texts, and a real number of mistakes',
   }
 });
 
-test('fair marks pass, writing gets every check, and the tokens are in the report', async () => {
+test('fair marks pass, every answer gets every check, and the tokens are in the report', async () => {
   for (const runs of [1, 3]) {
     const groq = fakeGroq();
     const result = await runMarks({ create: groq.create, runs, pacing });
@@ -60,8 +60,10 @@ test('fair marks pass, writing gets every check, and the tokens are in the repor
     assert.equal(result.passed, true);
     assert.equal(groq.calls.filter(isMarking).length, 8 * runs);
     // And 7 more for the texts: 4 sentence checks, 1 check of the week's grammar,
-    // and the second check for the 2 texts with corrections.
-    const requests = 15 * runs;
+    // and the second check for the 2 texts with corrections. The talks get 9 more:
+    // 4 sentence checks, 2 checks of the week's grammar, and the second check for
+    // the 3 talks where the app's own rules find a mistake.
+    const requests = 24 * runs;
     assert.equal(groq.calls.length, requests);
     assert.ok(groq.calls.every((call) => call.model === 'openai/gpt-oss-120b'));
     assert.match(result.report, new RegExp(`\\| openai/gpt-oss-120b \\| ${requests} \\| ${3000 * requests} \\| ${1500 * requests} \\|`));
@@ -80,8 +82,10 @@ test('weak and strong answers, and big changes between runs, are reported', asyn
   const run = (change, runs = 3) => runMarks({ runs, pacing, create: fakeGroq(change).create });
   assert.match((await run((answer) => (answer.level === 'weak' ? 3 : undefined))).problems.join(), /speaking-weak: should get 1 or 2/);
   assert.match((await run((answer) => (answer.id === 'writing-strong-harder' ? 2 : undefined))).problems.join(), /writing-strong-harder: should get 4 or 5/);
-  assert.match((await run((answer) => (answer.level === 'strong' ? 4 : undefined))).problems.join(), /speaking: no strong answer gets a 5/);
-  assert.match((await run((answer, call) => (answer.id === 'speaking-strong' && call === 1 ? 3 : undefined))).problems.join(), /changes by more than 1 between runs/);
+  const { rows } = await run();
+  const noFive = rows.map((row) => ({ ...row, marks: Object.fromEntries(Object.entries(row.marks).map(([key, value]) => [key, Math.min(4, value)])) }));
+  assert.deepEqual(judge(noFive, 3), ['speaking: no strong answer gets a 5 for grammar', 'writing: no strong answer gets a 5 for grammar']);
+  assert.match((await run((answer, call) => (answer.id === 'speaking-strong' && call === 1 ? 2 : undefined))).problems.join(), /changes by more than 1 between runs/);
 });
 
 test('writing is judged on the final mark, with the first mark beside it', async () => {
@@ -101,8 +105,22 @@ test('writing is judged on the final mark, with the first mark beside it', async
   assert.equal(broken.rows.find((item) => item.id === 'writing-strong').marks.language, 4);
   assert.match(broken.report, /a check did not finish/);
   assert.match(broken.problems.join(), /writing: no strong answer gets a 5/);
-  // Speaking is judged as before, on the AI's own mark.
-  assert.ok(result.rows.filter((item) => item.skill === 'speaking').every((item) => item.firstGrammar === item.marks.grammar_and_vocabulary));
+});
+
+test('speaking is judged on the final mark too, with the first mark beside it', async () => {
+  const ai = (answer) => ({ 'speaking-strong': 4, 'speaking-strong-harder': 3 })[answer.id];
+  const result = await runMarks({ pacing, create: fakeGroq(ai).create });
+  const marks = Object.fromEntries(result.rows.map((row) => [row.id, [row.firstGrammar, row.marks.grammar_and_vocabulary, row.checksFinished]]));
+  assert.deepEqual([marks['speaking-weak'], marks['speaking-strong'], marks['speaking-strong-harder']], [[2, 2, true], [4, 5, true], [3, 4, true]]);
+  assert.match(result.report, /\| speaking-strong \| 1 \| 5 \| 4 \|/);
+  assert.match(result.report, /final mark that the learner sees, after all the app's checks/);
+  const fake = fakeGroq(ai);
+  const broken = await runMarks({ pacing: { ...pacing, maxRetries: 0 }, create: async (params) => {
+    if (!isMarking(params)) throw Object.assign(new Error('down'), { status: 500 });
+    return fake.create(params);
+  } });
+  const row = broken.rows.find((item) => item.id === 'speaking-strong');
+  assert.deepEqual([row.marks.grammar_and_vocabulary, row.checksFinished], [4, false]);
 });
 
 test('a missing mark is counted, asked for once more, and never read as a mark', async () => {

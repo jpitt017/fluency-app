@@ -6,27 +6,20 @@ import test from 'node:test';
 import { validateWritingFeedback } from '../../lib/b1b2/feedback-schema.ts';
 import { MARKS_VERSION } from '../../lib/b1b2/model-marks.mjs';
 import { evaluateSpeakingTranscript } from '../../lib/b1b2/speaking-evaluation.ts';
-import { consistentGrammarVocabularyScore, hasWideVocabulary, wideVocabularyWords } from '../../lib/b1b2/speaking-score.mjs';
+import { consistentGrammarVocabularyScore } from '../../lib/b1b2/speaking-score.mjs';
 import { bandChangeGroups, sameMarkingRules } from '../../lib/b1b2/writing-revision.mjs';
 import { TASK42_FIXTURES } from '../fixtures/speaking/task42.mjs';
 
 const WIDE = TASK42_FIXTURES.F31.transcript.replace('a half an hour', 'half an hour');
-const clean = { transcript: WIDE, corrections: [], everyCheckFinished: true };
+const clean = { transcript: WIDE, everyCheckFinished: true };
 
-test('the jump to 5: only from 4, with every check finished and nothing found', () => {
+test('the jump to 5: only after every check, and with nothing found', () => {
   assert.equal(consistentGrammarVocabularyScore(4, clean), 5);
-  for (const score of [null, 0, 1, 2, 3, 5]) assert.equal(consistentGrammarVocabularyScore(score, clean), score);
-  assert.equal(consistentGrammarVocabularyScore(4, { ...clean, everyCheckFinished: false }), 4);
-  assert.equal(consistentGrammarVocabularyScore(4, { transcript: WIDE, corrections: [] }), 4, 'without news of the checks, no jump');
-  assert.equal(consistentGrammarVocabularyScore(4, { ...clean, corrections: [{ original: 'I go always', corrected_sentence: 'I always go' }] }), 4);
-});
-
-test('Spanish words, names and wrong spellings do not show a wide range of English', () => {
-  const spanish = 'I went to the supermercado with my abuela and we bought chorizo, jamon and tortilla for the fiesta in the barrio. She is embarazada and very beautifull and exited about the establishement.';
-  assert.deepEqual(wideVocabularyWords(spanish), []);
-  assert.equal(hasWideVocabulary(`${spanish} ${'I like it a lot and we go there every week. '.repeat(6)}`), false);
-  assert.deepEqual(wideVocabularyWords('A tranquil courtyard with a mañana feeling.').sort(), ['courtyard', 'tranquil']);
-  assert.ok(hasWideVocabulary(WIDE));
+  for (const score of [null, 0, 1, 2, 5]) assert.equal(consistentGrammarVocabularyScore(score, clean), score);
+  for (const score of [3, 4]) assert.equal(consistentGrammarVocabularyScore(score, { ...clean, everyCheckFinished: false }), score);
+  const found = [{ original: 'half an hour', corrected_sentence: 'a half hour' }];
+  assert.equal(consistentGrammarVocabularyScore(4, { ...clean, shown: found }), 4);
+  assert.equal(consistentGrammarVocabularyScore(4, { ...clean, doubted: found }), 4);
 });
 
 const reply = (content) => ({ choices: [{ message: { content: JSON.stringify(content) } }], usage: {} });
@@ -57,13 +50,16 @@ test('speaking: a clean strong answer goes from 4 to 5, and the saved copy says 
   assert.equal((await speak({ score: 2 })).mark, 2, 'a 2 is never raised');
 });
 
-test('speaking: no jump when a check failed, another model marked it, or a suggestion was dropped', async () => {
+test('speaking: no jump when a check failed, another model marked it, or a dropped suggestion leaves a doubt', async () => {
   const failed = await speak({ extra: () => { throw Object.assign(new Error('busy'), { status: 429 }); } });
   assert.equal(failed.mark, 4);
   assert.equal(failed.saved.length, 0, 'an answer with fewer checks is not kept');
   assert.equal((await speak({ fallback: true })).mark, 4);
-  const suggestion = { original: 'I go to almost every week', corrected_sentence: 'I visit almost every week', explanation: 'Use visit.', error_category: 'word_choice' };
-  assert.equal((await speak({ corrections: [suggestion] })).mark, 4, 'dropped, but something was found');
+  // "A place that I go to" is correct, so this false correction does not count.
+  const falseFix = { original: 'I go to almost every week', corrected_sentence: 'I visit almost every week', explanation: 'Use visit.', error_category: 'word_choice' };
+  assert.equal((await speak({ corrections: [falseFix] })).mark, 5);
+  const suggestion = { original: 'almost every week', corrected_sentence: 'nearly all weeks', explanation: 'Use nearly.', error_category: 'word_choice' };
+  assert.equal((await speak({ corrections: [suggestion] })).mark, 4, 'dropped, but nobody cleared the words');
   assert.equal((await speak({ extra: () => reply({ corrections: [suggestion] }) })).mark, 4, 'also when only the second check found it');
 });
 
