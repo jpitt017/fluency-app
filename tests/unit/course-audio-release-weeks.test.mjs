@@ -119,7 +119,7 @@ test('speaking release and revoke of Week 5 use its own folder, also in the save
   assert.equal(changed[4].path, '/rest/v1/syllabus_week_details?week_number=eq.5');
   const { payload } = changed[4].body;
   assert.deepEqual([payload.speaking.audioUrl, ...payload.speaking.shadowingChunks.map(({ audioUrl }) => audioUrl)], clips.map((name) => `http://127.0.0.1:1${PUBLIC}${name}`));
-  assert.deepEqual([payload.title, payload.speaking.prompt, payload.speaking.shadowingChunks[0].chunk], ['kept', 'kept', 'Sentence 1']);
+  assert.deepEqual([payload.title, payload.speaking.prompt, payload.speaking.shadowingChunks[0].chunk], ['kept', 'kept', weekDetails.weeks.find(({ number }) => number === 5).speaking.shadowingChunks[0].chunk]);
 
   const revoked = writes((await runRelease(['--speaking-revoke', '5'])).requests);
   assert.deepEqual(revoked.map(({ method }) => method), ['PATCH', 'DELETE'], 'the addresses go first');

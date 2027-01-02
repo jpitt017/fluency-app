@@ -215,8 +215,9 @@ and nothing re-reads it:
 - **one exception, and it is not a text:** the release step for the speaking
   clips writes their addresses to `syllabus_week_details`
   (`speaking.audioUrl` and `speaking.shadowingChunks[].audioUrl`) and removes
-  them when a week is revoked. `lib/curriculum/syllabus-cache.ts` reads only
-  those addresses. It plays a pronunciation clip only if the sentence in the
+  them when a week is revoked. From Week 5 it writes and removes the three
+  sentences (`speaking.shadowingChunks[].chunk`) with them.
+  `lib/curriculum/syllabus-cache.ts` reads only those addresses. It plays a pronunciation clip only if the sentence in the
   database is exactly the sentence in the JSON, and gives up after two seconds,
   so a slow database costs a week its clips but never its text;
 - Review cards are different: the example on a card comes from
@@ -407,7 +408,11 @@ for approval are the same for every week, and releasing audio does not open a dr
   the private voice samples and every other path (`delete-guard.mjs`).
 - **`speaking-release` needs the week's row in `syllabus_week_details`**, with a speaking
   section and its three pieces to repeat. It checks this first. Without it, the run stops
-  and copies nothing. Week 5 has no row yet.
+  and copies nothing. Migration 0113 adds an empty row for
+  each of Weeks 5–32 ([rollout](rollouts/weeks-5-32-audio-addresses-0113.md)); it is not
+  applied yet. From Week 5 the release also saves the three sentences from the course
+  file, in the same update, and stops first if there are not exactly three. If a sentence
+  changed after the recording, record the week again first.
 - **Several weeks in one run:** if one of them has no text, nothing is released.
 - **Word cards** are approved in groups of weeks: see "Word card clips", below.
 
@@ -815,7 +820,8 @@ week while it is on, because learners would hear the old sound with new captions
 
 ### Taking a week's speaking clips away
 
-`mode: speaking-revoke` clears the week's speaking addresses in the database, and then
+`mode: speaking-revoke` clears the week's speaking addresses in the database (from Week 5
+the three sentences too), and then
 deletes that week's public speaking clips: the talk and the three pronunciation clips.
 It never touches the listening files. A page can keep the old addresses for up to an
 hour, so a player can be silent for that time.

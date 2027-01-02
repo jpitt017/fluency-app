@@ -19,6 +19,7 @@ import {
   wordsPerMinute,
   countWords,
 } from './tts.mjs';
+import { weekDetails } from '../../../lib/curriculum/content/week-details.mjs';
 import { readCourse, weekSpeaker } from './course-text.mjs';
 import { DEFAULT_REVIEW_BUCKET, TRIAL_WEEKS, assertWrittenWeek, trialFolder } from './delete-guard.mjs';
 import { downloadFromReview, uploadToBucket } from './publish.mjs';
@@ -33,6 +34,19 @@ export function speakingClipKey(week, kind, index = null) {
     return `${trialFolder(week)}speaking-week-${week}-shadowing-${index}.mp3`;
   }
   throw new Error(`Refusing unknown speaking clip: week=${week}, kind=${kind}, index=${index}`);
+}
+
+/**
+ * From Week 5: the three sentences that speaking-release saves beside their addresses.
+ * Weeks 1–4 have theirs in the database already, so they get null.
+ */
+export function releasedSentences(week, course = weekDetails) {
+  if (TRIAL_WEEKS.includes(week)) return null;
+  const sentences = (course.weeks.find(({ number }) => number === week)?.speaking?.shadowingChunks ?? []).map((piece) => piece?.chunk);
+  if (sentences.length !== 3 || !sentences.every((text) => typeof text === 'string' && text.trim())) {
+    throw new Error(`Week ${week}: the course file needs exactly three sentences to repeat. Nothing was copied or changed`);
+  }
+  return sentences;
 }
 
 /** The clip texts and voices of the given weeks. */

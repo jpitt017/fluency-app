@@ -24,7 +24,8 @@
 #                       bucket, unreleased; the other 15 clips stay as they are.
 #                       Stops at 1,400 characters. Then speaking-release, week 4.
 #   speaking-release    copy one reviewed speaking week into the public bucket; update its curriculum audio URLs.
-#                       The week needs its row in syllabus_week_details first.
+#                       The week needs its row in syllabus_week_details first. From Week 5 it also saves
+#                       the three sentences from the course file there; speaking-revoke takes them out.
 #   speaking-revoke     remove one week's public speaking clips and clear its curriculum audio URLs.
 #                       production requires the same two-key acknowledgement.
 #   say-it-generate     record the "Say it" lines of the weeks in `weeks` and quick-check clips
