@@ -156,8 +156,9 @@ test('the workflow finds the approved run of each kind, and stops when there is 
   if (spawnSync('jq', ['--version']).status !== 0) return t.skip('jq is not installed');
   assert.match(run({ MODE: 'speaking-week-4-release' }).stdout, /^\d+ [0-9a-f]{64} speaking-review\n$/);
   assert.match(run({ MODE: 'vocab-release', WEEKS: '1, 2, 3, 4' }).stdout, /^\d+ [0-9a-f]{64} vocab-levelled\n$/);
-  // Week 5 has no approved run yet, and a part of a set is not a set.
-  for (const WEEKS of ['5', '1', '1,2,3,4,5', '']) {
+  assert.match(run({ MODE: 'vocab-release', WEEKS: '5' }).stdout, /^53211127422 [0-9a-f]{64} vocab-levelled\n$/);
+  // Weeks 6–8 have no approved run yet, and a part of a set is not a set.
+  for (const WEEKS of ['6,7,8', '1', '1,2,3,4,5', '']) {
     const refused = run({ MODE: 'vocab-release', WEEKS });
     assert.equal(refused.status, 1, WEEKS);
     assert.match(refused.stdout, /::error::No approved run.*For vocab-release, give weeks/, WEEKS);

@@ -204,8 +204,14 @@ test('Say it clips are levelled and released by the week in their name', async (
 
 // ------------------------------------------------------------- word cards
 
-test('Week 5 word cards: not approved, not released, and no card has an address', () => {
-  assert.deepEqual(WORD_CLIPS['5'], { released: false, run: null, artifactSha256: null, textSha256: null });
+test('Week 5 word cards: approved, not released, and no card has an address yet', () => {
+  assert.deepEqual(WORD_CLIPS['5'], {
+    released: false,
+    run: '53211127422',
+    artifactSha256: '11496541d6506c4e407987cd3e8630d568a20ecdd6964b04417a3e4479947620',
+    // A card that changes after the approval needs a new recording.
+    textSha256: spokenTextSha256(cards5),
+  });
   assert.equal(cards5.length, 15);
   const { vocabulary } = weekDetails.weeks.find(({ number }) => number === 5);
   for (const card of [...vocabulary.core, ...vocabulary.collocations, ...vocabulary.optional]) {
@@ -226,7 +232,8 @@ test('Week 5 is approved alone, and a later group does not change its approval',
   const approvals = { ...WORD_CLIPS, 5: entry, '6,7,8': { released: false, run: null, artifactSha256: null, textSha256: null } };
   const { client, files, fetchImpl } = fakeStorage();
   const options = { client, fetchImpl, artifactDir, url: PREVIEW, allowProductionRelease: false, wait: async () => {}, approvals };
-  await assert.rejects(releaseVocabClips({ ...options, set: '5', approvals: WORD_CLIPS }), /The word card clips of "5" are not approved yet/);
+  // The clips of any other run are refused.
+  await assert.rejects(releaseVocabClips({ ...options, set: '5', approvals: WORD_CLIPS }), /is not a levelled clip of run 53211127422/);
   await assert.rejects(releaseVocabClips({ ...options, set: '6,7,8' }), /are not approved yet/);
   // A part of a group, two groups together, or no week at all.
   for (const set of ['1', '1,2,3,4,5', '', undefined, 'constructor']) await assert.rejects(releaseVocabClips({ ...options, set }), /Give the weeks of one entry/, String(set));
