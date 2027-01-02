@@ -137,7 +137,7 @@ test('Learn it: seven marked forms, each with a box, and a picture that fits a g
   assert.ok(!JSON.stringify(weekDetails.weeks.filter((week) => week.number < 5)).match(/almost-sure|maybe-true|reported-words/));
 });
 
-test('Say it: six lines and two hearing checks, all without audio, so the checks stay hidden', () => {
+test('Say it: six lines with audio, and two hearing checks without, so the checks stay hidden', () => {
   assert.equal(grammar.sayIt.length, 6);
   for (const entry of grammar.sayIt) assert.deepEqual(sayItIssues(entry), [], entry.written);
   const all = weekDetails.weeks.flatMap((week) => week.grammar.sayIt);
@@ -146,7 +146,7 @@ test('Say it: six lines and two hearing checks, all without audio, so the checks
   assert.equal(grammar.sayItChecks.length, 2);
   for (const check of grammar.sayItChecks) assert.ok(check.options.includes(check.answer) && check.audioText.toLowerCase().includes(check.answer), check.id);
   assert.deepEqual(learnerSayItChecks(grammar.sayItChecks, 5), []);
-  assert.doesNotMatch(JSON.stringify(grammar), /audioUrl|https?:/);
+  assert.doesNotMatch(JSON.stringify(grammar), /https?:/);
 });
 
 test('weak be and me need no stress mark; a strong word without its mark is still found', () => {

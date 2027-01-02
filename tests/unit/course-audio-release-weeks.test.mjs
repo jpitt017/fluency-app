@@ -202,6 +202,14 @@ test('Say it clips are levelled and released by the week in their name', async (
   }
 });
 
+test('each Week 5 Say it line has the address of its own clip, and none is missing', () => {
+  const { grammar } = weekDetails.weeks.find(({ number }) => number === 5);
+  assert.deepEqual(
+    grammar.sayIt.map(({ written, audioUrl }) => [written, audioUrl]),
+    [1, 2, 3, 4, 5, 6].map((line) => [lines5.find(({ name }) => name === `say-it-w5-s${line}`).text, `${FOLDER}say-it-w5-s${line}.mp3`]),
+  );
+});
+
 // ------------------------------------------------------------- word cards
 
 test('Week 5 word cards: approved, not released, and no card has an address yet', () => {
