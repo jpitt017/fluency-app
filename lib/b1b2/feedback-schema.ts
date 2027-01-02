@@ -947,7 +947,7 @@ function sanitizeCorrections(
 /** Rejections that say nothing about the learner's text being wrong. */
 const HARMLESS_REJECTIONS = new Set(['capitals_only', 'no_change', 'task_tip_only', 'not_error', 'time_phrase_no_preposition',
   'group_noun_verb', 'already_fixed', 'not_in_text', 'missing_field', 'overlap', 'meaning_changed', 'stranded_preposition',
-  'shared_be_adjective', 'link_removed', 'layout', 'week_structure_correct', 'plural_to_singular', 'subject_dropped', 'content_lemma_changed']);
+  'shared_be_adjective', 'place_without_article', 'inverted_conditional', 'link_removed', 'layout', 'week_structure_correct', 'plural_to_singular', 'subject_dropped', 'content_lemma_changed']);
 
 /** One short line when the text is outside the task's range, else null. */
 export function writingLengthLine(wordCount: number, range: readonly [number, number] | null): string | null {
